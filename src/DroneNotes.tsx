@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Icon } from './Icon';
 import { appendDroneNote, type Drone } from './inventory-store';
 
 type Props = { drone: Drone; drones: Drone[]; owner: string; onChange: (drones: Drone[]) => boolean };
@@ -18,7 +19,7 @@ export function DroneNotes({ drone, drones, owner, onChange }: Props) {
   }
   const commits = [...drone.noteCommits].reverse();
   return <section className="note-history" aria-label="Історія приміток дрона">
-    <div className="heading"><div><h2>Історія приміток</h2><p className="caption">Зміни збірки, обслуговування й спостереження — окремими записами.</p></div><button className="primary" onClick={() => {setComposing(true); setMessage('');}}>+ Додати запис</button></div>
+    <div className="heading"><div><h2><Icon name="note"/>Історія приміток</h2><p className="caption">Зміни збірки, обслуговування й спостереження — окремими записами.</p></div><button className="primary" onClick={() => {setComposing(true); setMessage('');}}><Icon name="plus"/>Додати запис</button></div>
     {error && <p role="alert" className="warning">{error}</p>}{message && <p className="save-message" role="status">{message}</p>}
     {composing && <form className="surface note-composer" onSubmit={addNote}>
       <label>Заголовок запису<input required maxLength={120} placeholder="Замінено VTX на SKYZONE TX2501" value={title} onChange={e => setTitle(e.target.value)}/></label>

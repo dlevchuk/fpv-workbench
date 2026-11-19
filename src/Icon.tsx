@@ -1,0 +1,26 @@
+import type { ReactNode } from 'react';
+
+export type IconName = 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note';
+const shapes: Record<IconName, ReactNode> = {
+  drone: <><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="m9 9-3-3m9 3 3-3M9 15l-3 3m9-3 3 3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></>,
+  explorer: <><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 5V3h10M9 5v15"/></>,
+  home: <><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-7h4v7"/></>,
+  inventory: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6m6-6v6M9 15h6"/></>,
+  terminal: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></>,
+  radio: <><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"/><circle cx="12" cy="12" r="2"/></>,
+  chevron: <path d="m9 6 6 6-6 6"/>,
+  folder: <path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z"/>,
+  folderOpen: <><path d="M3 11V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v3"/><path d="M3 11h18l-3 9H5l-2-9Z"/></>,
+  file: <><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6"/></>,
+  branch: <><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 7v10m0-5h6a6 6 0 0 0 6-5"/></>,
+  user: <><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>,
+  plus: <path d="M12 5v14M5 12h14"/>,
+  download: <><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></>,
+  upload: <><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></>,
+  edit: <><path d="m15 4 5 5M4 15 15 4a3.5 3.5 0 0 1 5 5L9 20l-6 1 1-6Zm0 0 5 5"/></>,
+  trash: <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,
+  note: <><path d="M14 21H4V3h16v12l-6 6Zm0 0v-6h6M8 7h8m-8 4h5"/></>,
+};
+export function Icon({name,className=''}:{name:IconName;className?:string}) {
+  return <svg className={`icon ${className}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{shapes[name]}</svg>;
+}
