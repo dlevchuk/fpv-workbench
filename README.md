@@ -88,3 +88,11 @@ The `flights` array is included in JSON backup/restore. Older records without it
 - **CLI comparison:** a stacked distribution and counts summarize explicitly exported added/removed/changed/unchanged parameters. Click a count to filter rows; “All” resets the filter. Counts describe the full comparison, while text search additionally filters rows. Missing exported parameters are not interpreted as disabled firmware settings.
 
 Graphs use native SVG/CSS, keyboard-accessible controls and screen-reader summaries. No chart service or additional dependency is required; graphs derive from the same local records as the tables.
+
+## Demo workspace
+
+Click **Демо** in the title bar, or open `/?demo=1` on the running app. The same query parameter works on a deployed instance. This is a separate, in-memory workspace: personal records and their browser storage are never replaced by demo edits, imports or resets. Exit using **Вийти з демо**. The URL follows the mode so it can be copied for a presentation.
+
+The fictional FPV Demo Team has four models: Freestyle 5″, Explorer 7″, Cinewhoop 3.5″ and Micro 2.5″. They include 8 CLI snapshots, 26 flights totalling 2h 50m, and 8 immutable note entries. Statuses cover ready, repair and building. Freestyle demonstrates added/removed/changed/unchanged parameters and PID profile scoping; Explorer demonstrates different firmware versions; Micro demonstrates empty configuration/flight states. The demo channel calculator starts with six pilots and R/L/X bands enabled.
+
+Demo dates are relative to the browser’s current calendar day; IDs and values are reproducible for a fixed day. **Скинути демо** restores the seed after confirmation. Changes are kept only until reload, though switching out and back during the same page session retains demo edits. Use **Експорт кабінету** to download a `fpv-workbench-demo-*.json` backup if needed. Reloading a demo URL starts a fresh seed; nothing is automatically seeded into a personal cabinet. CLI fragments are marked as illustrative demo content, not configurations to apply to hardware.

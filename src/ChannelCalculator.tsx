@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { allocateChannels, bands, channels } from './channels';
 import { ChannelSpectrum } from './ChannelSpectrum';
 
-export function ChannelCalculator(){
-  const [enabled,setEnabled]=useState(['R']);
+export function ChannelCalculator({ demo = false }: { demo?: boolean }){
+  const [enabled,setEnabled]=useState(demo ? ['R','L','X'] : ['R']);
   const [anchor,setAnchor]=useState('R1');
-  const [pilots,setPilots]=useState(4);
+  const [pilots,setPilots]=useState(demo ? 6 : 4);
   const [excluded,setExcluded]=useState<string[]>([]);
   const available=channels.filter(c=>enabled.includes(c.band)&&!excluded.includes(c.id));
   let result:ReturnType<typeof allocateChannels>|null=null, error='';

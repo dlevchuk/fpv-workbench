@@ -12,11 +12,11 @@ export function downloadText(text: string, name: string, type = 'application/jso
 }
 const displayDate = (date: string | null) => date ? new Date(date).toLocaleString('uk-UA') : 'Не вказано';
 type Props = {
-  data: CabinetData; selectedId: string; blocked: boolean;
+  data: CabinetData; selectedId: string; blocked: boolean; demo?: boolean;
   onSelect: (id: string) => void; onSave: (data: CabinetData, restore?: boolean) => boolean;
   onDronesChange: (drones: Drone[]) => boolean; onOpenConfigs: (id: string, snapshotId?: string) => void;
 };
-export function Cabinet({ data, selectedId, blocked, onSelect, onSave, onDronesChange, onOpenConfigs }: Props) {
+export function Cabinet({ data, selectedId, blocked, onSelect, onSave, onDronesChange, onOpenConfigs, demo = false }: Props) {
   const [draft, setDraft] = useState<Drone | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -58,7 +58,7 @@ export function Cabinet({ data, selectedId, blocked, onSelect, onSave, onDronesC
     finally { if (importInput.current) importInput.current.value = ''; }
   }
   function backup() {
-    try { downloadText(encodeCabinet(data), `fpv-workbench-${new Date().toISOString().slice(0, 10)}.json`); }
+    try { downloadText(encodeCabinet(data), `fpv-workbench-${demo ? 'demo-' : ''}${new Date().toISOString().slice(0, 10)}.json`); }
     catch (e) { setError(e instanceof Error ? e.message : 'Помилка експорту.'); }
   }
   function exportUnreadable() {
@@ -66,7 +66,7 @@ export function Cabinet({ data, selectedId, blocked, onSelect, onSave, onDronesC
     catch { setError('Немає доступу до локального сховища.'); }
   }
   return <div className="workspace-page cabinet-page">
-    <div className="page-heading"><div><span className="eyebrow">PERSONAL WORKSPACE · LOCAL</span><h1>{drone && !draft ? drone.name : 'Мій кабінет'}</h1><p>{drone && !draft ? 'Картка дрона · інвентаризація, наліт, конфігурації та примітки' : `${data.profile.name || 'Ваш особистий простір'} · реєстр дронів та їхніх налаштувань`}</p></div><span className="status ready">Лише цей браузер</span></div>
+    <div className="page-heading"><div><span className="eyebrow">{demo ? 'DEMO WORKSPACE' : 'PERSONAL WORKSPACE · LOCAL'}</span><h1>{drone && !draft ? drone.name : demo ? 'Демо-кабінет' : 'Мій кабінет'}</h1><p>{drone && !draft ? 'Картка дрона · інвентаризація, наліт, конфігурації та примітки' : `${data.profile.name || 'Ваш особистий простір'} · реєстр дронів та їхніх налаштувань`}</p></div><span className={'status ' + (demo ? 'demo-status' : 'ready')}>{demo ? 'Демо-дані' : 'Лише цей браузер'}</span></div>
     {error && <p className="warning" role="alert">{error}</p>}{message && <p className="save-message" role="status">{message}</p>}
     <input ref={importInput} hidden className="backup-input" type="file" accept=".json,application/json" aria-label="Відновити резервну копію кабінету" onChange={e => void restore(e.target.files?.[0])}/>
     {draft ? <form onSubmit={saveDrone} className="drone-editor" aria-label="Редагування картки дрона">
@@ -91,6 +91,6 @@ export function Cabinet({ data, selectedId, blocked, onSelect, onSave, onDronesC
       <div className="inventory-toolbar"><label>Пошук у реєстрі<input placeholder="Назва, номер, компонент або примітка…" value={query} onChange={e => setQuery(e.target.value)}/></label><label>Статус<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">Усі статуси</option>{Object.entries(droneStatuses).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label></div>
       {data.drones.length ? <section className="surface inventory-list"><div className="heading"><h2>Мої дрони</h2><span className="caption" aria-live="polite">Знайдено {filtered.length} із {data.drones.length}</span></div><div className="inventory-table-wrap"><table className="inventory-table"><thead><tr><th>Дрон / інвентарний №</th><th>Статус</th><th>Flight controller</th><th>Наліт · год:хв:с</th><th>Конфігурації</th></tr></thead><tbody>{filtered.map(d => <tr key={d.id}><td><button className="drone-link" onClick={() => onSelect(d.id)}>{d.name}</button><small>{d.inventoryId || 'Без інвентарного номера'}{d.frameDiameterInches !== null ? ` · ${d.frameDiameterInches}″` : ''}</small></td><td><span className={'drone-status ' + d.status}>{droneStatuses[d.status]}</span></td><td>{d.fc || '—'}</td><td className="flight-time">{formatFlightTime(flightStats(d.flights).totalSeconds)}<small>Польотів: {d.flights.length}</small></td><td><button onClick={() => onOpenConfigs(d.id)} aria-label={`Конфігурації дрона ${d.name}`}>{d.snapshots.length} snapshot</button></td></tr>)}</tbody></table></div>{!filtered.length && <p>Нічого не знайдено. Змініть запит або статус.</p>}</section> : <section className="surface empty"><Icon name="drone" className="empty-icon"/><h2>Ваш флот починається тут</h2><p>Додайте дрон, запишіть його компоненти та зберігайте конфігурації й примітки в одній картці.</p><button className="primary" disabled={blocked} onClick={() => setDraft(newDrone())}>Додати перший дрон</button></section>}
     </>}
-    <footer>Локальний кабінет без реєстрації та синхронізації. Експорт кабінету зберігає всі моделі, компоненти, CLI, примітки та журнал польотів. Snapshot CLI, дата й коментар незмінні після створення.</footer>
+    <footer>{demo ? 'Демо-простір: зміни зберігаються тільки в пам’яті до перезавантаження.' : 'Локальний кабінет без реєстрації та синхронізації.'} Експорт кабінету зберігає всі моделі, компоненти, CLI, примітки та журнал польотів. Snapshot CLI, дата й коментар незмінні після створення.</footer>
   </div>;
 }
