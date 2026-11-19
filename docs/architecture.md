@@ -4,7 +4,7 @@ The React app now implements a local personal inventory, Config Vault and channe
 
 ## Data model
 
-`users → drones → snapshots`. Drone metadata is mutable. The local cabinet includes inventory/serial numbers, lifecycle status, eight component fields and editable drone notes; migration `0002_inventory.sql` adds the matching planned D1 columns. Firmware version belongs to each snapshot; show the latest snapshot's version on the drone card rather than storing a second potentially stale version on the drone.
+`users → drones → snapshots`. Drone metadata is mutable. The local cabinet includes inventory/serial numbers, lifecycle status, eight component fields and append-only note history; migration `0002_inventory.sql` adds the matching planned D1 columns. Firmware version belongs to each snapshot; show the latest snapshot's version on the drone card rather than storing a second potentially stale version on the drone.
 
 Snapshot CLI bytes, firmware metadata, creation date and notes are immutable. Only its display name may change. Deletion is explicit and permanent; ask for confirmation in the UI, including the snapshot count when deleting a drone. D1 trigger enforces immutability even outside the API.
 
@@ -62,3 +62,5 @@ Schema can be applied with SQLite for local validation; deployment and D1 integr
 
 - https://betaflight.com/docs/wiki/guides/current/Cli
 - https://betaflight.com/docs/wiki/guides/current/Profiles
+
+Local drone notes now use `noteCommits` (title, body, author, nullable imported date). Metadata updates preserve current history. See migration `0003_note_history.sql` for the planned backend table; the app still stores these records only in the browser.

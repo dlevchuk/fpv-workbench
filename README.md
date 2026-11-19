@@ -19,7 +19,7 @@ Open the URL printed by Vite. `npm test` runs parser and channel allocation test
 
 - Dark IDE-style React + TypeScript workspace: activity bar, collapsible explorer, file tabs, breadcrumbs and status bar.
 - Local personal cabinet with owner profile, inventory numbers, serial numbers, lifecycle statuses and component records.
-- Search and status filters, editable drone notes, and per-drone configuration history.
+- Search and status filters, append-only commit-style drone notes, and per-drone configuration history.
 - Full JSON cabinet export and restore, including CLI snapshots and comments.
 - Working Config Vault sharing the cabinet’s drone records.
 - Working analog A/B/E/F/R/L/X video channel allocator with fixed first-pilot channel, band selection and channel exclusion.
@@ -51,7 +51,7 @@ Tests compare the allocator against exhaustive combinations on irregular candida
 
 ## Local personal cabinet
 
-Open **Мій кабінет** / `my-drones.json`. Add a drone with optional inventory/serial numbers, lifecycle status, frame model and diameter in inches, FC, ESC, motor model and KV, receiver, VTX model, camera, battery and free-text notes. Frame diameter supports positive fractional inches; motor KV is a positive integer. Empty numeric fields are stored as null, including when migrating older records. Editing the card or its notes preserves all snapshots. Inventory numbers entered through the UI are checked for duplicates. Each drone card has Inventory, Configurations and Notes views; configuration import, comparison, renaming and deletion stay in Config Vault. Snapshot CLI, creation date and historical comment remain immutable.
+Open **Мій кабінет** / `my-drones.json`. Add a drone with optional inventory/serial numbers, lifecycle status, frame model and diameter in inches, FC, ESC, motor model and KV, receiver, VTX model, camera, battery and free-text notes. Frame diameter supports positive fractional inches; motor KV is a positive integer. Empty numeric fields are stored as null, including when migrating older records. Editing the card preserves snapshots and the complete note history. Inventory numbers entered through the UI are checked for duplicates. Each drone card has Inventory, Configurations and Notes history views; configuration import, comparison, renaming and deletion stay in Config Vault. Snapshot CLI, creation date and historical comment remain immutable.
 
 The owner profile is a local display name, not authentication. There is one cabinet per browser origin, with no login, cloud upload or cross-device synchronization. Vite preview and a future hosted URL have separate browser storage.
 
@@ -60,3 +60,9 @@ Existing `betaflight-vault:v1` drone arrays are validated and migrated in memory
 **Export cabinet** saves a versioned JSON file. **Restore** validates the complete file before asking to replace the current cabinet. It replaces rather than merges, so export current records first. Legacy array backups are also accepted. Snapshot text is limited to 512 KiB; notes to 8,000 characters; backup imports to 10 MiB. Browser quota failures leave in-memory records and saved data unchanged. Conflicting writes from another tab are rejected until refresh. Unreadable existing storage blocks normal writes and can be downloaded for recovery; validated backup restore requires explicit confirmation.
 
 Migration `migrations/0002_inventory.sql` extends the planned D1 schema. No D1 database or OAuth service is connected by this local-only feature.
+
+## Commit-style notes
+
+The drone’s Notes tab is an append-only timeline, newest entries first, grouped by local calendar date. A record has a required title (up to 120 characters), optional details (up to 8,000), a fixed copy of the owner’s display name, an automatic timestamp and a short display ID. The short ID is a record identifier, not a Git commit hash; these notes are not pushed to Git as individual commits.
+
+Existing plain-text notes migrate once into an imported entry with the exact original text. Their date remains unknown instead of inventing history. The old `notes` field is retained only as a compatibility archive; new notes use `noteCommits`. Cabinet backup/restore includes the timeline and accepts earlier backups without it. Existing records cannot be edited or deleted individually in the UI; corrections are new entries. Snapshot comments are unchanged. Planned D1 migration `0003_note_history.sql` adds the matching history table.
