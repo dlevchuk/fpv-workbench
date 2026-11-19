@@ -10,18 +10,30 @@ const modules: {id:Page; label:string; symbol:string; description:string}[] = [
 const pages = [{id:'overview' as Page,label:'Welcome',file:'welcome.md',symbol:'◈'}, ...modules.map(m=>({...m,file:m.id==='vault'?'config-vault.cli':m.id==='cabinet'?'my-drones.json':'channels.ts'}))];
 export function Workbench({vault,cabinet,page,onNavigate,notice}:{vault:ReactNode;cabinet:ReactNode;page:Page;onNavigate:(page:Page)=>void;notice:string}) {
   const setPage=onNavigate;
-  const [explorer,setExplorer]=useState(true);
+  const [explorer,setExplorer]=useState(() => !window.matchMedia('(max-width: 700px)').matches);
+  const [workspaceExpanded,setWorkspaceExpanded]=useState(true);
+  const [toolsExpanded,setToolsExpanded]=useState(true);
   const current=pages.find(p=>p.id===page)!;
   return <div className="ide-app">
     <header className="ide-titlebar"><span className="ide-brand">◈</span><strong>FPV Workbench</strong><span className="title-divider">/</span><span className="title-project">fpv-workspace</span><button className="title-account" onClick={()=>setPage('cabinet')}>▦ Мій кабінет</button></header>
     <div className="ide-layout">
       <nav className="activity-bar" aria-label="Інструменти">
-        <button aria-label="Показати або приховати провідник" aria-pressed={explorer} onClick={()=>setExplorer(!explorer)}>▱</button>
+        <button aria-label="Показати або приховати провідник" aria-pressed={explorer} aria-controls="project-explorer" aria-expanded={explorer} onClick={()=>setExplorer(!explorer)}>▱</button>
         {pages.map(m=><button key={m.id} aria-label={m.label} aria-current={page===m.id?'page':undefined} onClick={()=>setPage(m.id)}><span aria-hidden="true">{m.symbol}</span></button>)}
         <span className="activity-bottom" aria-hidden="true">◈</span>
       </nav>
-      <div className={'ide-workarea '+(!explorer?'explorer-hidden':'')}>
-        {explorer&&<aside className="project-explorer"><div className="explorer-title">EXPLORER <span>FPV</span></div><div className="tree-root">⌄ &nbsp; FPV-WORKSPACE</div><div className="tree-folder">⌄ &nbsp; tools</div>{pages.filter(m=>m.id!=='overview').map(m=><button key={m.id} className={'tree-item '+(page===m.id?'selected':'')} onClick={()=>setPage(m.id)}><span className={'file-symbol '+m.id}>{m.id==='vault'?'CLI':m.id==='cabinet'?'INV':'TS'}</span><span>{m.file}</span></button>)}<button className={'tree-item readme '+(page==='overview'?'selected':'')} onClick={()=>setPage('overview')}><span className="file-symbol">M↓</span>welcome.md</button><div className="explorer-note"><span className="eyebrow">WORKSPACE</span><p>Інвентаризація, конфігурації та канали — в одному просторі.</p></div></aside>}
+      <div className={'ide-workarea '+(explorer?'explorer-open':'explorer-hidden')}>
+        {explorer&&<aside id="project-explorer" className="project-explorer" aria-label="Explorer">
+          <div className="explorer-title">EXPLORER <span>FPV</span></div>
+          <button type="button" className="tree-root" aria-expanded={workspaceExpanded} aria-controls="explorer-workspace" onClick={()=>setWorkspaceExpanded(!workspaceExpanded)}><span className="tree-chevron" aria-hidden="true">{workspaceExpanded?'⌄':'›'}</span>FPV-WORKSPACE</button>
+          <div id="explorer-workspace" hidden={!workspaceExpanded}>
+            <button type="button" className="tree-folder" aria-expanded={toolsExpanded} aria-controls="explorer-tools" onClick={()=>setToolsExpanded(!toolsExpanded)}><span className="tree-chevron" aria-hidden="true">{toolsExpanded?'⌄':'›'}</span>tools</button>
+            <div id="explorer-tools" hidden={!toolsExpanded}>{pages.filter(m=>m.id!=='overview').map(m=><button key={m.id} className={'tree-item '+(page===m.id?'selected':'')} onClick={()=>setPage(m.id)}><span className={'file-symbol '+m.id}>{m.id==='vault'?'CLI':m.id==='cabinet'?'INV':'TS'}</span><span>{m.file}</span></button>)}</div>
+            <button className={'tree-item readme '+(page==='overview'?'selected':'')} onClick={()=>setPage('overview')}><span className="file-symbol">M↓</span>welcome.md</button>
+          </div>
+          <div className="explorer-note"><span className="eyebrow">WORKSPACE</span><p>Інвентаризація, конфігурації та канали — в одному просторі.</p></div>
+        </aside>}
+
         <div className="editor-area"><nav className="editor-tabs" aria-label="Вкладки інструментів">{pages.map(m=><button key={m.id} aria-current={page===m.id?'page':undefined} onClick={()=>setPage(m.id)}><span className={'file-symbol '+m.id}>{m.symbol}</span>{m.file}</button>)}</nav><div className="breadcrumbs"><span>fpv-workspace</span><span>/</span><span>{page==='overview'?'welcome.md':page==='cabinet'?'account':'tools'}</span>{page!=='overview'&&<><span>/</span><span>{current.file}</span></>}<span className="editor-mode">{page==='vault'?'CLI DIFF':page==='cabinet'?'PERSONAL INVENTORY':page==='overview'?'PREVIEW':'CHANNEL ALLOCATOR'}</span></div>
         <div className="editor-content">{notice&&<p className="warning storage-error" role="alert">{notice}</p>}<div hidden={page!=='cabinet'}>{cabinet}</div><div hidden={page!=='vault'}>{vault}</div><div hidden={page!=='calculators'} className="workspace-page"><ChannelCalculator/></div>{page==='overview'&&<div className="workspace-page">{page==='overview'?<><div className="welcome-heading"><span className="welcome-comment">// your flight engineering workspace</span><h1>FPV Workbench<span className="cursor-mark">_</span></h1><p>Збирайте. Налаштовуйте. Досліджуйте.</p></div><div className="welcome-columns"><section><h2>Start</h2><button className="welcome-action" onClick={()=>setPage('cabinet')}><span>▦</span><div>Мій кабінет<small>Інвентаризація дронів, компоненти та примітки</small></div></button><button className="welcome-action" onClick={()=>setPage('vault')}><span>＋</span><div>Відкрити Config Vault<small>Моделі дронів та історія CLI</small></div></button><button className="welcome-action" onClick={()=>setPage('calculators')}><span>±</span><div>Розподілити відеоканали<small>Оптимальні частоти для одночасного польоту</small></div></button><section className="workspace-note"><span className="eyebrow">LOCAL FIRST</span><p>Ваші конфігурації залишаються у браузері. Експортуйте важливі snapshot для резервної копії.</p></section></section><section><h2>Workbench tools</h2><div className="module-grid">{modules.map(m=><button key={m.id} className="module-card" onClick={()=>setPage(m.id)}><div className="module-top"><span className="module-symbol">{m.symbol}</span><span className="status ready">Local MVP</span></div><h2>{m.label}</h2><p>{m.description}</p></button>)}</div></section></div></>:null}</div>}</div></div>
       </div>
