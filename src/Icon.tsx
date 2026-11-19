@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note';
+export type IconName = 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock';
 const shapes: Record<IconName, ReactNode> = {
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   drone: <><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="m9 9-3-3m9 3 3-3M9 15l-3 3m9-3 3 3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></>,
   explorer: <><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 5V3h10M9 5v15"/></>,
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-7h4v7"/></>,

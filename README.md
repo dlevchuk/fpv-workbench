@@ -68,3 +68,11 @@ The drone’s Notes tab is an append-only timeline, newest entries first, groupe
 Existing plain-text notes migrate once into an imported entry with the exact original text. Their date remains unknown instead of inventing history. The old `notes` field is retained only as a compatibility archive; new notes use `noteCommits`. Cabinet backup/restore includes the timeline and accepts earlier backups without it. Existing records cannot be edited or deleted individually in the UI; corrections are new entries. Snapshot comments are unchanged. Planned D1 migration `0003_note_history.sql` adds the matching history table.
 
 Frame model, ESC, motor model and battery are no longer shown or edited in the inventory UI. Existing values remain in the data format and cabinet backups for compatibility; the UI search uses only current component fields.
+
+## Flight time tracking
+
+Each drone card has a **Наліт** tab with a manual flight journal. Record the local calendar date, whole minutes and seconds, and an optional flight note. The UI shows per-drone total time, flight count, last flight date, and newest flights first. Flights can be corrected or deleted with confirmation; totals are derived from records rather than separately editable counters. The inventory list shows each drone’s accumulated time and the cabinet summarizes the fleet total. Time is displayed as hours:minutes:seconds, including totals above 24 hours.
+
+A single flight must last 1 second to 24 hours. Dates are stored as calendar strings, without UTC date shifts; creation timestamps are separate. This is manual tracking, not an automatic timer or telemetry import. General commit-style notes remain immutable, while flight comments are editable with their corresponding flight.
+
+The `flights` array is included in JSON backup/restore. Older records without it start with an empty journal; no historical time is assumed. Metadata and note edits preserve the latest flights. Planned D1 migration `0004_drone_flights.sql` adds the backend table but no cloud service is connected.

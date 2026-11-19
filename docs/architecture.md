@@ -64,3 +64,5 @@ Schema can be applied with SQLite for local validation; deployment and D1 integr
 - https://betaflight.com/docs/wiki/guides/current/Profiles
 
 Local drone notes now use `noteCommits` (title, body, author, nullable imported date). Metadata updates preserve current history. See migration `0003_note_history.sql` for the planned backend table; the app still stores these records only in the browser.
+
+Local flight tracking uses a per-drone `flights` array (id, calendar date, durationSeconds, notes, createdAt). Totals are computed from records. Backup validation and metadata updates preserve the journal. See `0004_drone_flights.sql` for the planned D1 representation.

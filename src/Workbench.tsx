@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 
 export type Page = 'overview' | 'cabinet' | 'vault' | 'calculators';
 const modules: {id:Page; label:string; icon:IconName; description:string}[] = [
-  {id:'cabinet',label:'Мій кабінет',icon:'inventory',description:'Реєстр дронів, інвентарні номери, компоненти, статуси та примітки.'},
+  {id:'cabinet',label:'Мій кабінет',icon:'inventory',description:'Реєстр дронів, інвентарні номери, компоненти, наліт, статуси та примітки.'},
   {id:'vault',label:'Config Vault',icon:'terminal',description:'Моделі дронів, історія CLI та порівняння налаштувань.'},
   {id:'calculators',label:'Розподіл каналів',icon:'radio',description:'Відеоканали для групи пілотів із максимальною відстанню між частотами.'},
 ];
