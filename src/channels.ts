@@ -1,0 +1,39 @@
+export type Channel = { id: string; band: string; frequency: number };
+// Standard analog 5.8 GHz table; a device may support only a subset.
+// Source: https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands
+export const bands: Record<string, number[]> = {
+  A: [5865,5845,5825,5805,5785,5765,5745,5725],
+  B: [5733,5752,5771,5790,5809,5828,5847,5866],
+  E: [5705,5685,5665,5645,5885,5905,5925,5945],
+  F: [5740,5760,5780,5800,5820,5840,5860,5880],
+  R: [5658,5695,5732,5769,5806,5843,5880,5917],
+};
+export const channels: Channel[] = Object.entries(bands).flatMap(([band, values])=>values.map((frequency,i)=>({id:`${band}${i+1}`,band,frequency})));
+
+/** Exact max-min frequency spacing with a mandatory anchor. Aliases share one frequency. */
+export function allocateChannels(available: Channel[], anchorId: string, count: number) {
+  if (!Number.isInteger(count) || count < 2) throw new Error('Оберіть щонайменше 2 пілотів.');
+  if (available.some(c=>!Number.isSafeInteger(c.frequency)||c.frequency<=0)) throw new Error('Некоректна частота.');
+  const anchor=available.find(c=>c.id===anchorId);
+  if (!anchor) throw new Error('Оберіть канал першого пілота серед доступних.');
+  const unique=new Map<number,Channel>();
+  for(const channel of available) if(!unique.has(channel.frequency)) unique.set(channel.frequency,channel);
+  unique.set(anchor.frequency,anchor);
+  const sorted=[...unique.values()].sort((a,b)=>a.frequency-b.frequency);
+  if(count>sorted.length) throw new Error(`Недостатньо унікальних частот: доступно ${sorted.length}, потрібно ${count}.`);
+  function select(gap:number) {
+    const picked:Channel[]=[];
+    let last=-Infinity;
+    // Earliest-fit maximizes capacity on each independent side of the fixed anchor.
+    for(const c of sorted) if(c.frequency<=anchor!.frequency-gap && c.frequency-last>=gap){picked.push(c);last=c.frequency;}
+    last=anchor!.frequency;
+    for(const c of sorted) if(c.frequency>anchor!.frequency && c.frequency-last>=gap){picked.push(c);last=c.frequency;}
+    return picked;
+  }
+  let low=1, high=sorted[sorted.length-1].frequency-sorted[0].frequency;
+  while(low<=high){const mid=Math.floor((low+high)/2);if(select(mid).length>=count-1)low=mid+1;else high=mid-1;}
+  const assigned=[anchor,...select(high).slice(0,count-1)];
+  const ordered=[...assigned].sort((a,b)=>a.frequency-b.frequency);
+  const minGap=Math.min(...ordered.slice(1).map((c,i)=>c.frequency-ordered[i].frequency));
+  return {assigned,minGap};
+}

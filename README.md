@@ -1,8 +1,8 @@
 # FPV Workbench
 
-A workspace for FPV drone configuration, calculations and diagnostics.
+A local workspace for FPV drone configuration and analog video channel allocation.
 
-The first module, **Betaflight Config Vault**, manages drone models and immutable CLI snapshots. Calculators, wiring tools and log analysis are planned; they are not implemented yet.
+**Betaflight Config Vault** manages drone models and immutable CLI snapshots. **Channel Allocator** distributes analog 5.8 GHz video channels between 2–8 pilots.
 
 ## Start
 
@@ -13,13 +13,14 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. `npm test` runs parser tests; `npm run build` checks TypeScript and builds `dist/`.
+Open the URL printed by Vite. `npm test` runs parser and channel allocation tests; `npm run build` checks TypeScript and builds `dist/`.
 
 ## Included
 
 - Dark IDE-style React + TypeScript workspace: activity bar, collapsible explorer, file tabs, breadcrumbs and status bar.
 - Working Config Vault with multiple drone models.
-- Clearly labelled design concepts for calculators, wiring and flight logs (illustrative data only).
+- Working analog video channel allocator with fixed first-pilot channel, band selection and channel exclusion.
+- Exact maximum-minimum frequency spacing; identical-frequency aliases cannot be assigned twice.
 - Snapshot import from UTF-8 file or pasted CLI, names, dates and notes.
 - Browser-local storage; rename and delete models/snapshots.
 - Side-by-side semantic comparison with original line numbers, search and firmware warnings.
@@ -36,3 +37,11 @@ This is a local MVP, not a deployed cloud service. GitHub OAuth, Hono API, D1 in
 The parser understands explicit settings and several command families; unsupported commands remain in the original text. Missing settings in `diff all` do not necessarily mean removal: they can use firmware defaults. Different versions or targets cannot be treated as equivalent effective configurations. Never use this comparison as an automatic firmware migration or restoration tool.
 
 The schema uses BLOB for exact uploaded bytes in the future API. The current local UI accepts UTF-8 only and exports submitted text; no CLI is executed.
+
+## Channel allocator
+
+Choose the pilot count, the first pilot’s channel, and the bands/channels supported by everyone’s equipment. Raceband alone is enabled initially. Results update immediately. The first channel is fixed; the algorithm maximizes the smallest pairwise separation in MHz using binary search and an exact earliest-fit feasibility check on each side of the fixed frequency. Duplicate frequencies (e.g. F8 and R7) count as one. Ties are deterministic; total distance is not a secondary optimization objective.
+
+The standard analog A/B/E/F/R frequency table is from [Betaflight CLI reference](https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands). This is central-frequency spacing only, not an RF interference simulation: bandwidth, power and intermodulation are not modeled. Digital video systems are outside this calculator’s scope.
+
+Tests compare the allocator against exhaustive combinations on irregular candidate sets for every anchor and group size, and cover aliases, Raceband and invalid inputs.
