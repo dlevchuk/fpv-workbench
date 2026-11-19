@@ -5,8 +5,7 @@ export const droneStatuses = {
 };
 export type DroneStatus = keyof typeof droneStatuses;
 export const componentFields = {
-  frame: 'Модель рами', fc: 'Flight controller', esc: 'ESC', motors: 'Модель моторів',
-  receiver: 'Приймач', vtx: 'Модель VTX', camera: 'Камера', battery: 'Акумулятор',
+  fc: 'Flight controller', receiver: 'Приймач', vtx: 'Модель VTX', camera: 'Камера',
 } as const;
 export type Drone = {
   id: string; name: string; inventoryId: string; serial: string; status: DroneStatus;
