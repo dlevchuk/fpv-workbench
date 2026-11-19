@@ -1,4 +1,4 @@
-# Betaflight Config Vault — foundation
+# FPV Workbench — Betaflight Config Vault module
 
 This deliverable defines the D1 schema, API contract and a tested TypeScript parser. It is not a deployed application: UI, OAuth and Worker handlers are the next implementation stage.
 

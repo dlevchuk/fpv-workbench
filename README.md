@@ -1,6 +1,8 @@
-# Betaflight Config Vault
+# FPV Workbench
 
-A local-first workspace for FPV drone models and immutable Betaflight CLI snapshots.
+A workspace for FPV drone configuration, calculations and diagnostics.
+
+The first module, **Betaflight Config Vault**, manages drone models and immutable CLI snapshots. Calculators, wiring tools and log analysis are planned; they are not implemented yet.
 
 ## Start
 
