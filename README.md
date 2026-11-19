@@ -2,7 +2,7 @@
 
 A local workspace for FPV drone configuration and analog video channel allocation.
 
-**Betaflight Config Vault** manages drone models and immutable CLI snapshots. **Channel Allocator** distributes analog 5.8 GHz video channels between 2–8 pilots.
+**Betaflight Config Vault** manages drone models and immutable CLI snapshots. **Channel Allocator** distributes analog video channels (4.99–5.945 GHz) between 2–8 pilots.
 
 ## Start
 
@@ -19,7 +19,7 @@ Open the URL printed by Vite. `npm test` runs parser and channel allocation test
 
 - Dark IDE-style React + TypeScript workspace: activity bar, collapsible explorer, file tabs, breadcrumbs and status bar.
 - Working Config Vault with multiple drone models.
-- Working analog video channel allocator with fixed first-pilot channel, band selection and channel exclusion.
+- Working analog A/B/E/F/R/L/X video channel allocator with fixed first-pilot channel, band selection and channel exclusion.
 - Exact maximum-minimum frequency spacing; identical-frequency aliases cannot be assigned twice.
 - Snapshot import from UTF-8 file or pasted CLI, names, dates and notes.
 - Browser-local storage; rename and delete models/snapshots.
@@ -42,6 +42,6 @@ The schema uses BLOB for exact uploaded bytes in the future API. The current loc
 
 Choose the pilot count, the first pilot’s channel, and the bands/channels supported by everyone’s equipment. Raceband alone is enabled initially. Results update immediately. The first channel is fixed; the algorithm maximizes the smallest pairwise separation in MHz using binary search and an exact earliest-fit feasibility check on each side of the fixed frequency. Duplicate frequencies (e.g. F8 and R7) count as one. Ties are deterministic; total distance is not a secondary optimization objective.
 
-The standard analog A/B/E/F/R frequency table is from [Betaflight CLI reference](https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands). This is central-frequency spacing only, not an RF interference simulation: bandwidth, power and intermodulation are not modeled. Digital video systems are outside this calculator’s scope.
+The standard analog A/B/E/F/R frequency table is from [Betaflight CLI reference](https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands). L (5362–5621 MHz) and X (4990–5200 MHz) follow the [SKYZONE TX2501 manual](https://flymod.net/download/skyzone_tx2501_cnc_58g_25w_l_x_band_vtx_manual). These bands are opt-in; Raceband remains the default. This is central-frequency spacing only, not an RF interference simulation: bandwidth, power and intermodulation are not modeled. Digital video systems are outside this calculator’s scope.
 
 Tests compare the allocator against exhaustive combinations on irregular candidate sets for every anchor and group size, and cover aliases, Raceband and invalid inputs.

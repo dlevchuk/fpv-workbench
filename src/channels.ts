@@ -1,12 +1,15 @@
 export type Channel = { id: string; band: string; frequency: number };
-// Standard analog 5.8 GHz table; a device may support only a subset.
-// Source: https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands
+// Analog A/B/E/F/R plus SKYZONE TX2501 L/X; device support varies.
+// A/B/E/F/R: https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands
+// L/X: https://flymod.net/download/skyzone_tx2501_cnc_58g_25w_l_x_band_vtx_manual
 export const bands: Record<string, number[]> = {
   A: [5865,5845,5825,5805,5785,5765,5745,5725],
   B: [5733,5752,5771,5790,5809,5828,5847,5866],
   E: [5705,5685,5665,5645,5885,5905,5925,5945],
   F: [5740,5760,5780,5800,5820,5840,5860,5880],
   R: [5658,5695,5732,5769,5806,5843,5880,5917],
+  L: [5362,5399,5436,5473,5510,5547,5584,5621],
+  X: [4990,5020,5050,5080,5110,5140,5170,5200],
 };
 export const channels: Channel[] = Object.entries(bands).flatMap(([band, values])=>values.map((frequency,i)=>({id:`${band}${i+1}`,band,frequency})));
 

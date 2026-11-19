@@ -25,7 +25,7 @@ test('matches exhaustive optimum for every anchor and group size on irregular fr
 test('Raceband and identical-frequency aliases',()=>{
  const result=allocateChannels(channels.filter(c=>c.band==='R'),'R1',4);
  assert.equal(result.minGap,74);
- assert.equal(allocateChannels(channels,'R1',2).assigned[1].frequency,5945);
+ assert.equal(allocateChannels(channels.filter(c=>!['L','X'].includes(c.band)),'R1',2).assigned[1].frequency,5945);
  const duplicates=channels.filter(c=>['R7','F8','R1'].includes(c.id));
  assert.throws(()=>allocateChannels(duplicates,'R1',3),/Недостатньо/);
  assert.equal(allocateChannels(duplicates,'R7',2).assigned[0].id,'R7');
@@ -35,4 +35,17 @@ test('rejects missing anchor, invalid counts and invalid frequencies',()=>{
  for(const count of [0,1,2.5,NaN,Infinity])assert.throws(()=>allocateChannels(channels,'R1',count));
  assert.throws(()=>allocateChannels(make([NaN,5800]),'C0',2));
  assert.throws(()=>allocateChannels(channels.filter(c=>c.id!=='R1'),'R1',2));
+});
+
+test('L and X allocation follows the TX2501 table and supports mixed bands',()=>{
+ const low=channels.filter(c=>c.band==='L'), x=channels.filter(c=>c.band==='X');
+ assert.deepEqual(low.map(c=>c.frequency),[5362,5399,5436,5473,5510,5547,5584,5621]);
+ assert.deepEqual(x.map(c=>c.frequency),[4990,5020,5050,5080,5110,5140,5170,5200]);
+ assert.equal(allocateChannels(low,'L1',4).minGap,74);
+ assert.equal(allocateChannels(x,'X1',4).minGap,60);
+ const mixed=[...low,...x];
+ const result=allocateChannels(mixed,'L4',4);
+ assert.equal(result.minGap,brute(mixed,'L4',4));
+ assert.equal(result.assigned[0].id,'L4');
+ assert.equal(allocateChannels(channels,'R1',2).assigned[1].id,'X1');
 });
