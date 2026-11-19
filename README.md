@@ -80,3 +80,11 @@ The `flights` array is included in JSON backup/restore. Older records without it
 ## Workspace navigation
 
 **Мої дрони** is a single top-level Explorer entry combining inventory, flight time, configuration history/CLI comparison and notes. CLI comparison opens from a drone card or its configuration history, with the same workspace tab active and `Мої дрони / Конфігурації` breadcrumbs. Config Vault is an internal view, not a separate tool or sidebar entry. `tools` contains only the channel allocator.
+
+## Contextual infographics
+
+- **Channels:** a common MHz axis aligns each assigned pilot with the other frequencies. The first pilot is distinguished as fixed. Expand neighboring intervals to see proportionally scaled gaps; minimum gaps are labelled and highlighted. This shows center-frequency spacing, not occupied bandwidth or interference predictions.
+- **Flight time:** a step chart groups recorded flights by calendar day and accumulates exact seconds across all history. Calendar spacing is proportional. The most recent 30 flight days are shown, with earlier time retained in cumulative totals. Select a day for its recorded duration, flight count and all-time total. Empty journals show no fabricated graph.
+- **CLI comparison:** a stacked distribution and counts summarize explicitly exported added/removed/changed/unchanged parameters. Click a count to filter rows; “All” resets the filter. Counts describe the full comparison, while text search additionally filters rows. Missing exported parameters are not interpreted as disabled firmware settings.
+
+Graphs use native SVG/CSS, keyboard-accessible controls and screen-reader summaries. No chart service or additional dependency is required; graphs derive from the same local records as the tables.
