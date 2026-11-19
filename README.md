@@ -17,7 +17,9 @@ Open the URL printed by Vite. `npm test` runs parser tests; `npm run build` chec
 
 ## Included
 
-- React + TypeScript interface with multiple drone models.
+- Dark React + TypeScript workspace with module navigation.
+- Working Config Vault with multiple drone models.
+- Clearly labelled design concepts for calculators, wiring and flight logs (illustrative data only).
 - Snapshot import from UTF-8 file or pasted CLI, names, dates and notes.
 - Browser-local storage; rename and delete models/snapshots.
 - Side-by-side semantic comparison with search and firmware warnings.
