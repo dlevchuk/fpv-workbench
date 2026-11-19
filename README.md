@@ -17,12 +17,12 @@ Open the URL printed by Vite. `npm test` runs parser tests; `npm run build` chec
 
 ## Included
 
-- Dark React + TypeScript workspace with module navigation.
+- Dark IDE-style React + TypeScript workspace: activity bar, collapsible explorer, file tabs, breadcrumbs and status bar.
 - Working Config Vault with multiple drone models.
 - Clearly labelled design concepts for calculators, wiring and flight logs (illustrative data only).
 - Snapshot import from UTF-8 file or pasted CLI, names, dates and notes.
 - Browser-local storage; rename and delete models/snapshots.
-- Side-by-side semantic comparison with search and firmware warnings.
+- Side-by-side semantic comparison with original line numbers, search and firmware warnings.
 - Original CLI export, preserving submitted text and line endings.
 - D1 schema and API design in `migrations/` and `docs/architecture.md`.
 - GitHub Actions for tests and production build.
