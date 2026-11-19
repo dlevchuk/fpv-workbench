@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask';
+export type IconName = 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location';
 const shapes: Record<IconName, ReactNode> = {
+  weather: <><path d="M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0 0 10Z"/><path d="M5 3V1m-4 4h2m1-3 2 2"/></>,
+  location: <><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
   flask: <><path d="M9 3h6m-5 0v6l-6 9a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-9V3M7 15h10"/></>,
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   drone: <><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="m9 9-3-3m9 3 3-3M9 15l-3 3m9-3 3 3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></>,
