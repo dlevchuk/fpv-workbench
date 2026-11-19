@@ -1,8 +1,8 @@
 # FPV Workbench
 
-A local workspace for FPV drone configuration and analog video channel allocation.
+A local workspace for FPV drone inventory, configuration history, notes and analog video channel allocation.
 
-**Betaflight Config Vault** manages drone models and immutable CLI snapshots. **Channel Allocator** distributes analog video channels (4.99–5.945 GHz) between 2–8 pilots.
+**My Cabinet** maintains a personal drone inventory with component details and notes. **Betaflight Config Vault** manages immutable CLI snapshots for the same drones. **Channel Allocator** distributes analog video channels (4.99–5.945 GHz) between 2–8 pilots.
 
 ## Start
 
@@ -18,7 +18,10 @@ Open the URL printed by Vite. `npm test` runs parser and channel allocation test
 ## Included
 
 - Dark IDE-style React + TypeScript workspace: activity bar, collapsible explorer, file tabs, breadcrumbs and status bar.
-- Working Config Vault with multiple drone models.
+- Local personal cabinet with owner profile, inventory numbers, serial numbers, lifecycle statuses and component records.
+- Search and status filters, editable drone notes, and per-drone configuration history.
+- Full JSON cabinet export and restore, including CLI snapshots and comments.
+- Working Config Vault sharing the cabinet’s drone records.
 - Working analog A/B/E/F/R/L/X video channel allocator with fixed first-pilot channel, band selection and channel exclusion.
 - Exact maximum-minimum frequency spacing; identical-frequency aliases cannot be assigned twice.
 - Snapshot import from UTF-8 file or pasted CLI, names, dates and notes.
@@ -45,3 +48,15 @@ Choose the pilot count, the first pilot’s channel, and the bands/channels supp
 The standard analog A/B/E/F/R frequency table is from [Betaflight CLI reference](https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands). L (5362–5621 MHz) and X (4990–5200 MHz) follow the [SKYZONE TX2501 manual](https://flymod.net/download/skyzone_tx2501_cnc_58g_25w_l_x_band_vtx_manual). These bands are opt-in; Raceband remains the default. This is central-frequency spacing only, not an RF interference simulation: bandwidth, power and intermodulation are not modeled. Digital video systems are outside this calculator’s scope.
 
 Tests compare the allocator against exhaustive combinations on irregular candidate sets for every anchor and group size, and cover aliases, Raceband and invalid inputs.
+
+## Local personal cabinet
+
+Open **Мій кабінет** / `my-drones.json`. Add a drone with optional inventory/serial numbers, lifecycle status, frame model and diameter in inches, FC, ESC, motor model and KV, receiver, VTX model, camera, battery and free-text notes. Frame diameter supports positive fractional inches; motor KV is a positive integer. Empty numeric fields are stored as null, including when migrating older records. Editing the card or its notes preserves all snapshots. Inventory numbers entered through the UI are checked for duplicates. Each drone card has Inventory, Configurations and Notes views; configuration import, comparison, renaming and deletion stay in Config Vault. Snapshot CLI, creation date and historical comment remain immutable.
+
+The owner profile is a local display name, not authentication. There is one cabinet per browser origin, with no login, cloud upload or cross-device synchronization. Vite preview and a future hosted URL have separate browser storage.
+
+Existing `betaflight-vault:v1` drone arrays are validated and migrated in memory to the version-2 cabinet format; the next explicit save writes the new format under the same key. IDs, CLI text/line endings, comments and dates are preserved. New inventory fields start empty and the old drone status is “not specified”; historical creation dates are not invented.
+
+**Export cabinet** saves a versioned JSON file. **Restore** validates the complete file before asking to replace the current cabinet. It replaces rather than merges, so export current records first. Legacy array backups are also accepted. Snapshot text is limited to 512 KiB; notes to 8,000 characters; backup imports to 10 MiB. Browser quota failures leave in-memory records and saved data unchanged. Conflicting writes from another tab are rejected until refresh. Unreadable existing storage blocks normal writes and can be downloaded for recovery; validated backup restore requires explicit confirmation.
+
+Migration `migrations/0002_inventory.sql` extends the planned D1 schema. No D1 database or OAuth service is connected by this local-only feature.

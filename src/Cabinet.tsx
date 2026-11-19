@@ -1,0 +1,88 @@
+import { Fragment, useRef, useState, type FormEvent } from 'react';
+import { componentFields, decodeCabinet, droneStatuses, encodeCabinet, newDrone, storageKey, updateDroneDetails, type CabinetData, type Drone, type DroneStatus } from './inventory-store';
+import { parseCli } from './cli';
+
+export function downloadText(text: string, name: string, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const displayDate = (date: string | null) => date ? new Date(date).toLocaleString('uk-UA') : 'Не вказано';
+type Props = {
+  data: CabinetData; selectedId: string; blocked: boolean;
+  onSelect: (id: string) => void; onSave: (data: CabinetData, restore?: boolean) => boolean;
+  onDronesChange: (drones: Drone[]) => boolean; onOpenConfigs: (id: string, snapshotId?: string) => void;
+};
+export function Cabinet({ data, selectedId, blocked, onSelect, onSave, onDronesChange, onOpenConfigs }: Props) {
+  const [draft, setDraft] = useState<Drone | null>(null);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
+  const [tab, setTab] = useState<'inventory' | 'configs' | 'notes'>('inventory');
+  const [ownerName, setOwnerName] = useState(data.profile.name);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const importInput = useRef<HTMLInputElement>(null);
+  const drone = data.drones.find(d => d.id === selectedId);
+  const filtered = data.drones.filter(d => (status === 'all' || status === d.status) &&
+    [d.name, d.inventoryId, d.serial, d.notes, d.frameDiameterInches ?? '', d.motorKv ?? '', ...Object.keys(componentFields).map(k => d[k as keyof typeof componentFields])].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const snapshots = data.drones.reduce((sum, d) => sum + d.snapshots.length, 0);
+  function saveDrone(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!draft) return;
+    try {
+      if (onDronesChange(updateDroneDetails(data.drones, draft))) {
+        const id = draft.id;
+        setDraft(null); setError(''); onSelect(id); setMessage('Картку дрона збережено.');
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Не вдалося зберегти картку.'); }
+  }
+
+  function deleteDrone(d: Drone) {
+    if (confirm(`Видалити «${d.name}», його примітки та ${d.snapshots.length} конфігурацій? Цю дію не можна скасувати.`) && onDronesChange(data.drones.filter(item => item.id !== d.id))) onSelect('');
+  }
+  async function restore(file: File | undefined) {
+    if (!file) return;
+    setError(''); setMessage('');
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error('Резервна копія перевищує 10 MiB.');
+      const restored = decodeCabinet(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
+      const configCount = restored.drones.reduce((n, d) => n + d.snapshots.length, 0);
+      if (!confirm(`Відновити ${restored.drones.length} дронів і ${configCount} конфігурацій? Поточний кабінет (${data.drones.length} дронів) буде повністю замінено. Спочатку експортуйте поточні дані, якщо вони потрібні.`)) return;
+      if (onSave(restored, true)) { setOwnerName(restored.profile.name); setProfileOpen(false); setDraft(null); onSelect(''); setMessage('Кабінет відновлено з резервної копії.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Не вдалося відновити копію.'); }
+    finally { if (importInput.current) importInput.current.value = ''; }
+  }
+  function backup() {
+    try { downloadText(encodeCabinet(data), `fpv-workbench-${new Date().toISOString().slice(0, 10)}.json`); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Помилка експорту.'); }
+  }
+  function exportUnreadable() {
+    try { downloadText(localStorage.getItem(storageKey) ?? '', 'fpv-workbench-unreadable-storage.json'); }
+    catch { setError('Немає доступу до локального сховища.'); }
+  }
+  return <div className="workspace-page cabinet-page">
+    <div className="page-heading"><div><span className="eyebrow">PERSONAL WORKSPACE · LOCAL</span><h1>{drone && !draft ? drone.name : 'Мій кабінет'}</h1><p>{drone && !draft ? 'Картка дрона · інвентаризація, конфігурації та примітки' : `${data.profile.name || 'Ваш особистий простір'} · реєстр дронів та їхніх налаштувань`}</p></div><span className="status ready">Лише цей браузер</span></div>
+    {error && <p className="warning" role="alert">{error}</p>}{message && <p className="save-message" role="status">{message}</p>}
+    <input ref={importInput} hidden className="backup-input" type="file" accept=".json,application/json" aria-label="Відновити резервну копію кабінету" onChange={e => void restore(e.target.files?.[0])}/>
+    {draft ? <form onSubmit={saveDrone} className="drone-editor" aria-label="Редагування картки дрона">
+      <div className="heading"><h2>{data.drones.some(d => d.id === draft.id) ? 'Редагувати дрон' : 'Новий дрон'}</h2><span className="caption">* Обов’язкове поле</span></div>
+      <div className="form-grid"><label>Назва *<input required maxLength={120} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })}/></label><label>Інвентарний номер<input maxLength={120} placeholder="FPV-001" value={draft.inventoryId} onChange={e => setDraft({ ...draft, inventoryId: e.target.value })}/></label><label>Статус<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as DroneStatus })}>{Object.entries(droneStatuses).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label><label>Серійний номер<input maxLength={120} value={draft.serial} onChange={e => setDraft({ ...draft, serial: e.target.value })}/></label></div>
+      <h2 className="form-section">Компоненти</h2><div className="form-grid">{Object.entries(componentFields).map(([field, title]) => <Fragment key={field}><label>{title}<input maxLength={120} value={draft[field as keyof typeof componentFields]} onChange={e => setDraft({ ...draft, [field]: e.target.value })}/></label>{field === 'frame' && <label>Діаметр рами (дюйми)<input type="number" min="0.1" step="any" placeholder="5" value={draft.frameDiameterInches ?? ''} onChange={e => setDraft({ ...draft, frameDiameterInches: e.target.value === '' ? null : e.target.valueAsNumber })}/></label>}{field === 'motors' && <label>KV моторів<input type="number" min="1" step="1" placeholder="1750" value={draft.motorKv ?? ''} onChange={e => setDraft({ ...draft, motorKv: e.target.value === '' ? null : e.target.valueAsNumber })}/></label>}</Fragment>)}</div>
+      <label>Примітки до дрона<textarea rows={5} maxLength={8000} value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} placeholder="Особливості збірки, обслуговування, що потрібно перевірити…"/></label><div className="actions"><button className="primary" type="submit">Зберегти картку</button><button type="button" onClick={() => {setDraft(null); setError('');}}>Скасувати</button></div>
+    </form> : drone ? <>
+      <div className="actions"><button onClick={() => onSelect('')}>Усі дрони</button><button onClick={() => setDraft({ ...drone })}>Редагувати картку</button><button className="primary" onClick={() => onOpenConfigs(drone.id)}>Відкрити Config Vault</button><button className="danger-action" onClick={() => deleteDrone(drone)}>Видалити дрон</button></div>
+      <div className="drone-summary"><span className={'drone-status ' + drone.status}>{droneStatuses[drone.status]}</span><span>Інвентарний № <strong>{drone.inventoryId || 'не вказано'}</strong></span><span>{drone.snapshots.length} конфігурацій</span></div>
+      <div className="detail-tabs" aria-label="Розділи картки дрона">{([{ id: 'inventory', title: 'Інвентаризація' }, { id: 'configs', title: `Конфігурації (${drone.snapshots.length})` }, { id: 'notes', title: 'Примітки' }] as const).map(t => <button key={t.id} aria-pressed={tab === t.id} onClick={() => {setTab(t.id); setMessage('');}}>{t.title}</button>)}</div>
+      {tab === 'inventory' && <><section className="surface"><h2>Паспорт та комплектація</h2><dl className="drone-specs"><div><dt>Серійний номер</dt><dd>{drone.serial || '—'}</dd></div>{Object.entries(componentFields).map(([field, title]) => <div key={field}><dt>{title}</dt><dd>{drone[field as keyof typeof componentFields] || '—'}</dd></div>)}<div><dt>Діаметр рами</dt><dd>{drone.frameDiameterInches !== null ? `${drone.frameDiameterInches}″` : '—'}</dd></div><div><dt>KV моторів</dt><dd>{drone.motorKv !== null ? `${drone.motorKv} KV` : '—'}</dd></div><div><dt>Остання версія Betaflight у snapshot</dt><dd>{drone.snapshots.length ? parseCli(drone.snapshots[drone.snapshots.length - 1].cli).version || 'Невідома' : 'Немає конфігурацій'}</dd></div><div><dt>Додано до кабінету</dt><dd>{displayDate(drone.createdAt)}</dd></div><div><dt>Картку оновлено</dt><dd>{displayDate(drone.updatedAt)}</dd></div></dl></section></>}
+      {tab === 'configs' && <section className="surface"><div className="heading"><h2>Історія конфігурацій</h2><button onClick={() => onOpenConfigs(drone.id)}>Імпортувати / порівняти CLI</button></div>{drone.snapshots.length ? <div className="snapshot-records">{[...drone.snapshots].reverse().map(s => <article className="snapshot-record" key={s.id}><div className="heading"><div><strong>{s.name}</strong><small>{displayDate(s.date)} · Betaflight {parseCli(s.cli).version || 'невідома'}</small></div><div className="actions"><button onClick={() => onOpenConfigs(drone.id, s.id)}>Порівняти</button><button onClick={() => downloadText(s.cli, `${s.id}.txt`, 'text/plain;charset=utf-8')}>Експорт CLI</button></div></div>{s.notes && <p className="preserve-lines">{s.notes}</p>}</article>)}</div> : <div className="empty"><h2>Конфігурацій ще немає</h2><p>Додайте diff all або dump через Config Vault. Він буде прив’язаний саме до цього дрона.</p></div>}</section>}
+      {tab === 'notes' && <section className="surface"><h2>Примітки до дрона</h2><form key={drone.id + drone.updatedAt} onSubmit={e => {e.preventDefault(); const notes = String(new FormData(e.currentTarget).get('notes') || ''); if (onDronesChange(data.drones.map(d => d.id === drone.id ? { ...d, notes, updatedAt: new Date().toISOString() } : d))) setMessage('Примітки збережено.');}}><label>Збірка, обслуговування та спостереження<textarea name="notes" rows={10} maxLength={8000} defaultValue={drone.notes}/></label><button className="primary">Зберегти примітки</button></form></section>}
+    </> : <>
+      <div className="cabinet-stats"><div><span>Дронів у реєстрі</span><strong>{data.drones.length}</strong></div><div><span>Готові до польоту</span><strong>{data.drones.filter(d => d.status === 'ready').length}</strong></div><div><span>Збережено конфігурацій</span><strong>{snapshots}</strong></div></div>
+      <div className="actions"><button className="primary" disabled={blocked} onClick={() => {setDraft(newDrone()); setMessage('');}}>+ Додати дрон</button><button onClick={() => {setOwnerName(data.profile.name); setProfileOpen(!profileOpen);}}>Профіль власника</button><button disabled={blocked} onClick={backup}>Експорт кабінету</button><button onClick={() => importInput.current?.click()}>Відновити з копії</button>{blocked && <button onClick={exportUnreadable}>Завантажити непрочитані дані</button>}</div>
+      {profileOpen && <form className="surface profile-form" onSubmit={e => {e.preventDefault(); if (onSave({ ...data, profile: { name: ownerName.trim() } })) {setProfileOpen(false); setMessage('Профіль збережено.');}}}><label>Ім’я власника / назва команди<input maxLength={120} value={ownerName} onChange={e => setOwnerName(e.target.value)}/></label><div className="actions"><button className="primary">Зберегти профіль</button><button type="button" onClick={() => setProfileOpen(false)}>Скасувати</button></div></form>}
+      <div className="inventory-toolbar"><label>Пошук у реєстрі<input placeholder="Назва, номер, компонент або примітка…" value={query} onChange={e => setQuery(e.target.value)}/></label><label>Статус<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">Усі статуси</option>{Object.entries(droneStatuses).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label></div>
+      {data.drones.length ? <section className="surface inventory-list"><div className="heading"><h2>Мої дрони</h2><span className="caption" aria-live="polite">Знайдено {filtered.length} із {data.drones.length}</span></div><div className="inventory-table-wrap"><table className="inventory-table"><thead><tr><th>Дрон / інвентарний №</th><th>Статус</th><th>Flight controller</th><th>Конфігурації</th></tr></thead><tbody>{filtered.map(d => <tr key={d.id}><td><button className="drone-link" onClick={() => onSelect(d.id)}>{d.name}</button><small>{d.inventoryId || 'Без інвентарного номера'}{d.frame ? ' · ' + d.frame : ''}</small></td><td><span className={'drone-status ' + d.status}>{droneStatuses[d.status]}</span></td><td>{d.fc || '—'}</td><td><button onClick={() => onOpenConfigs(d.id)} aria-label={`Конфігурації дрона ${d.name}`}>{d.snapshots.length} snapshot</button></td></tr>)}</tbody></table></div>{!filtered.length && <p>Нічого не знайдено. Змініть запит або статус.</p>}</section> : <section className="surface empty"><span className="mark">◈</span><h2>Ваш флот починається тут</h2><p>Додайте дрон, запишіть його компоненти та зберігайте конфігурації й примітки в одній картці.</p><button className="primary" disabled={blocked} onClick={() => setDraft(newDrone())}>Додати перший дрон</button></section>}
+    </>}
+    <footer>Локальний кабінет без реєстрації та синхронізації. Експорт кабінету зберігає всі моделі, компоненти, CLI та примітки. Snapshot CLI, дата й коментар незмінні після створення.</footer>
+  </div>;
+}
