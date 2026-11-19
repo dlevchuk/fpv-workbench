@@ -51,7 +51,7 @@ Tests compare the allocator against exhaustive combinations on irregular candida
 
 ## Local personal cabinet
 
-Open **Мій кабінет** / `my-drones.json`. Add a drone with optional inventory/serial numbers, lifecycle status, frame diameter in inches, motor KV, FC, receiver, VTX model and camera, with a separate commit-style note history. Frame diameter supports positive fractional inches; motor KV is a positive integer. Empty numeric fields are stored as null, including when migrating older records. Editing the card preserves snapshots and the complete note history. Inventory numbers entered through the UI are checked for duplicates. Each drone card has Inventory, Configurations and Notes history views; configuration import, comparison, renaming and deletion stay in Config Vault. Snapshot CLI, creation date and historical comment remain immutable.
+Open **Мої дрони** in Explorer (or **Мій кабінет** in the title bar). Add a drone with optional inventory/serial numbers, lifecycle status, frame diameter in inches, motor KV, FC, receiver, VTX model and camera, with a separate commit-style note history. Frame diameter supports positive fractional inches; motor KV is a positive integer. Empty numeric fields are stored as null, including when migrating older records. Editing the card preserves snapshots and the complete note history. Inventory numbers entered through the UI are checked for duplicates. Each drone card has Inventory, Configurations and Notes history views; configuration import, comparison, renaming and deletion stay in Config Vault. Snapshot CLI, creation date and historical comment remain immutable.
 
 The owner profile is a local display name, not authentication. There is one cabinet per browser origin, with no login, cloud upload or cross-device synchronization. Vite preview and a future hosted URL have separate browser storage.
 
@@ -76,3 +76,7 @@ Each drone card has a **Наліт** tab with a manual flight journal. Record th
 A single flight must last 1 second to 24 hours. Dates are stored as calendar strings, without UTC date shifts; creation timestamps are separate. This is manual tracking, not an automatic timer or telemetry import. General commit-style notes remain immutable, while flight comments are editable with their corresponding flight.
 
 The `flights` array is included in JSON backup/restore. Older records without it start with an empty journal; no historical time is assumed. Metadata and note edits preserve the latest flights. Planned D1 migration `0004_drone_flights.sql` adds the backend table but no cloud service is connected.
+
+## Workspace navigation
+
+**Мої дрони** is a single top-level Explorer entry combining inventory, flight time, configuration history/CLI comparison and notes. CLI comparison opens from a drone card or its configuration history, with the same workspace tab active and `Мої дрони / Конфігурації` breadcrumbs. Config Vault is an internal view, not a separate tool or sidebar entry. `tools` contains only the channel allocator.
