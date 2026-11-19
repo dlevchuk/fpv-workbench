@@ -1,6 +1,6 @@
 export type DroneFlight = { id: string; date: string; durationSeconds: number; notes: string; createdAt: string };
 export type NoteCommit = { id: string; title: string; body: string; author: string; createdAt: string | null };
-export type Snapshot = { id: string; name: string; notes: string; cli: string; date: string };
+export type Snapshot = { id: string; name: string; notes: string; cli: string; date: string; verified?: boolean };
 export const droneStatuses = {
   unknown: 'Не вказано', ready: 'Готовий до польоту', building: 'У збірці', repair: 'На ремонті', retired: 'Списаний',
 };
@@ -53,7 +53,8 @@ function validateDrone(input: unknown, legacy: boolean): Drone {
     if (new TextEncoder().encode(cli).length > 524288) throw new Error('CLI exceeds 512 KiB');
     const created = date(s.date);
     if (!created) throw new Error('Відсутня дата конфігурації.');
-    return { id: text(s.id, 200, true), name: text(s.name, 120, true), notes: text(s.notes, 8000), cli, date: created };
+    if (s.verified !== undefined && typeof s.verified !== 'boolean') throw new Error('Некоректна позначка перевірки конфігурації.');
+    return { ...(s.verified === undefined ? {} : { verified: s.verified }), id: text(s.id, 200, true), name: text(s.name, 120, true), notes: text(s.notes, 8000), cli, date: created };
   });
   uniqueIds(snapshots);
   const legacyNotes = text(d.notes, 8000);

@@ -70,5 +70,6 @@ export function createDemoCabinet(reference = new Date()): CabinetData {
   const micro = drone('demo-micro', 'Micro 2.5″', 'DEMO-004');
   Object.assign(micro, { status: 'building', fc: 'F411 AIO', frameDiameterInches: 2.5, motorKv: 4500, camera: '', createdAt: stamp(-5), updatedAt: stamp(-5) });
   micro.noteCommits = [note('demo-micro-note-1', 'Початок збірки', 'Приклад порожньої історії конфігурацій і польотів. Можна імпортувати CLI або додати перший політ.', -5)];
+  freestyle.snapshots[freestyle.snapshots.length-1].verified=true;
   return { version: 2, profile: { name: owner }, drones: [freestyle, explorer, cine, micro] };
 }

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Workbench, type Page } from './Workbench';
+import { Workbench, type Page, type DemoStep } from './Workbench';
 import { Cabinet } from './Cabinet';
 import { ConfigVault } from './ConfigVault';
 import { decodeCabinet, emptyCabinet, encodeCabinet, saveCabinet, storageKey, type CabinetData, type Drone } from './inventory-store';
@@ -27,6 +27,9 @@ function App() {
   const [page, setPage] = useState<Page>('cabinet');
   const [selected, setSelected] = useState('');
   const [snapshot, setSnapshot] = useState('');
+  const [cabinetTab,setCabinetTab]=useState<'inventory'|'configs'>('inventory');
+  const [demoAction,setDemoAction]=useState(0);
+  const [demoStep,setDemoStep]=useState<DemoStep>('drone');
   const previousRaw = useRef(initial.raw);
   const [blocked, setBlocked] = useState(Boolean(initial.error));
   function commit(next: CabinetData, restore = false) {
@@ -47,27 +50,34 @@ function App() {
     }
   }
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
-  function navigate(next: Page) { if (next === 'cabinet') setSelected(''); setPage(next); }
+  function navigate(next: Page) { if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');} setPage(next); }
   function openConfigs(id: string, snapshotId = '') { setSelected(id); setSnapshot(snapshotId); setPage('vault'); }
+  function showDemoStep(step:DemoStep) {
+    if(!demo)return;
+    const drone=activeData.drones.find(d=>d.snapshots.length>=2);
+    if(!drone){setDemoError('Для сценарію потрібен дрон із двома snapshot. Скиньте демо, щоб відновити приклади.');return;}
+    setDemoAction(n=>n+1);setDemoStep(step);setDemoError('');setSelected(drone.id);setCabinetTab(step==='history'?'configs':'inventory');
+    setSnapshot(step==='compare'?drone.snapshots[drone.snapshots.length-1].id:'');setPage(step==='compare'?'vault':'cabinet');
+  }
   function changeDemo() {
     const next = !demo;
     const url = new URL(window.location.href);
     if (next) url.searchParams.set('demo', '1'); else url.searchParams.delete('demo');
     window.history.replaceState(null, '', url);
-    setDemo(next); setPage('cabinet'); setSelected(''); setSnapshot('');
+    setDemo(next); setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   function resetDemo() {
     if (!demo || !confirm('Відновити початковий демо-набір? Зміни в демо буде скинуто; особистий кабінет не зміниться.')) return;
     setDemoData(createDemoCabinet()); setDemoError(''); setDemoRevision(n => n + 1);
-    setPage('cabinet'); setSelected(''); setSnapshot('');
+    setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   return <Workbench key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} notice={demo ? demoError : error}
-    demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
-    cabinet={<Cabinet key={selected} data={activeData} selectedId={selected} onSelect={setSelected} demo={demo}
+    demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
+    cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
-    vault={<ConfigVault key={selected} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
+    vault={<ConfigVault key={`${selected}-${demoAction}`} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}
-      onOpenCabinet={id => {setSelected(id); setPage('cabinet');}}/>}/>
+      onOpenCabinet={id => {setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
 
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);

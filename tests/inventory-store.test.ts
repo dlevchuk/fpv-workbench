@@ -100,3 +100,12 @@ test('empty, oversized and malformed history entries are rejected',()=>{
  const invalid=structuredClone(data);invalid.drones[0].noteCommits[0].createdAt='bad';assert.throws(()=>encodeCabinet(invalid));
  const duplicate=structuredClone(data);duplicate.drones[0].noteCommits.push(duplicate.drones[0].noteCommits[0]);assert.throws(()=>encodeCabinet(duplicate),/ідентифікатори/);
 });
+
+test('verified snapshot metadata roundtrips without changing CLI, dates or notes; invalid flags are rejected',()=>{
+ const data=decodeCabinet(JSON.stringify(legacy));const before=structuredClone(data.drones[0].snapshots[0]);
+ data.drones[0].snapshots[0].verified=true;
+ const saved=decodeCabinet(encodeCabinet(data)).drones[0].snapshots[0];
+ assert.deepEqual(saved,{...before,verified:true});
+ data.drones[0].snapshots[0].verified=false;assert.equal(decodeCabinet(encodeCabinet(data)).drones[0].snapshots[0].verified,false);
+ data.drones[0].snapshots[0].verified='true' as never;assert.throws(()=>encodeCabinet(data),/позначка/);
+});

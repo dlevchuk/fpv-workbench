@@ -99,8 +99,23 @@ Demo dates are relative to the browser’s current calendar day; IDs and values 
 
 ## Flight weather
 
-`tools / weather.ts` fetches up to 48 upcoming hourly forecast slots directly from [Open-Meteo](https://open-meteo.com/en/docs), without an API key. Browser geolocation runs only after clicking **Визначити моє місце**; permission denial has a manual latitude/longitude fallback. Geolocation needs HTTPS in production (localhost is supported). Coordinates are sent to the weather provider and are not persisted in cabinet storage. Weather is live even in the demo workspace.
+`tools / weather.ts` fetches up to 48 upcoming hourly forecast slots directly from [Open-Meteo](https://open-meteo.com/en/docs), without an API key. Browser geolocation runs only after clicking **Визначити моє місце**; permission denial has a manual latitude/longitude fallback. Geolocation needs HTTPS in production (localhost is supported). Coordinates are sent to the weather provider. Explicitly saved flight locations are kept separately in browser storage; they are not included in cabinet backups. Weather is live even in the demo workspace.
 
 The view includes temperature, 10 m wind/gusts in m/s, precipitation probability/amount, visibility and cloud cover. Missing values remain unknown. Interface attention thresholds are stated in the UI; they are not aircraft operating limits. Cloud graphics show the approximate convective condensation level `125 × (T − Td)` metres AGL, not an observed cloud ceiling or cloud thickness; the estimate assumes well-mixed air and can exist even when the forecast is clear. Sources and method references are linked in the screen.
 
 The hosted free API is for [non-commercial use](https://open-meteo.com/en/terms), subject to provider limits; data requires CC BY 4.0 attribution. Internet is required. There is no backend proxy, background location tracking or automatic polling.
+
+
+## Configuration and flight shortcuts
+
+Every snapshot history entry summarizes explicit added, removed-from-export and changed parameters relative to its predecessor. **Порівняти з попереднім** selects adjacent snapshots, clears search/status filters and preserves firmware/target warnings. The first snapshot has no predecessor. **Перевірена** is an optional owner-controlled boolean label, not automatic flight approval; CLI bytes, snapshot date and notes stay unchanged. The flag survives existing cabinet exports/imports, and old data without the field remains valid.
+
+The inventory register provides **Додати політ** per drone without leaving the register. Its compact form shares the same validation as the flight journal and can repeat the last flight's duration. Per-drone journals show current calendar week (Monday through today) and current month totals in exact seconds; future dates are excluded from those period totals. The all-time journal remains unchanged.
+
+Explorer uses readable tool names while editor tabs retain filenames. In demo mode, a three-step guide opens a sample drone, its snapshot history and the comparison of its last two snapshots. Guide actions can be repeated and hints hidden. The seeded Freestyle's last snapshot demonstrates the owner-controlled verified label.
+
+## Flight locations and wind graph
+
+Weather supports explicit city search using [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), based on GeoNames, with Ukrainian result names when available. Choosing a result or a saved location fetches a new forecast. Up to 50 named places may be saved locally with **Зберегти місце** and individually removed. Reopening the tool never automatically requests geolocation or a forecast. In demo mode places stay in memory and do not read or write the personal location store. Invalid or concurrently changed location storage is not overwritten.
+
+The responsive wind/gust graph uses the same hourly values as the table, shows gaps for missing values, and shares the selected hour with the forecast selector through its range control. No additional libraries or backend services are required.
