@@ -88,7 +88,8 @@ public class WorkbenchFilesPlugin extends Plugin {
             call.getData().remove("text");
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
             Intent intent = new Intent(Intent.ACTION_SEND).setType(NativeTextFiles.mime(call.getString("mime")))
-                .putExtra(Intent.EXTRA_STREAM, uri).setClipData(ClipData.newRawUri("Export", uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.setClipData(ClipData.newRawUri("Export", uri));
             launch(call, Intent.createChooser(intent, "Поділитися файлом").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "shared");
         } catch (Exception error) { call.reject("Не вдалося відкрити меню «Поділитися».", "FILE_SHARE", error); }
     }

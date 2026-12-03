@@ -69,21 +69,16 @@ test('native cabinet import, save and share preserve CLI; cancelling the CLI pic
  const shared=await page.evaluate(()=>(window as NativeWindow).nativeState.exports[3]);expect(shared.text).toBe(cli);expect(shared.mime).toBe('text/plain');
 });
 
-test('native demo never migrates or overwrites a personal preview cabinet',async({page})=>{
+test('Android ignores demo URLs and opens personal storage without demo controls',async({page})=>{
  const legacy=JSON.stringify({...seed,profile:{name:'Legacy owner'}});
  await page.addInitScript(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});
  await page.goto('/?demo=1');
- await expect(page.getByRole('heading',{name:'Демо-кабінет',exact:true})).toBeVisible();
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(0);
- await page.evaluate(text=>(window as NativeWindow).nativeState.files.cabinet=text,JSON.stringify({...seed,profile:{name:'Imported demo'}}));
- page.once('dialog',dialog=>dialog.accept());
- await page.getByRole('button',{name:'Відновити з копії',exact:true}).click();
- await expect(page.getByText('Imported demo · реєстр дронів та їхніх налаштувань',{exact:true})).toBeVisible();
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(0);
- expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(legacy);
- await page.getByRole('button',{name:'Вийти з демо',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
  await expect(page.getByText('Legacy owner · реєстр дронів та їхніх налаштувань',{exact:true})).toBeVisible();
+ await expect(page.locator('.demo-toggle,.demo-banner,.demo-walkthrough')).toHaveCount(0);
  expect(await page.evaluate(({key})=>JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key],{key})).toBe(legacy);
+ await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
+ await expect(page.getByRole('button',{name:/деморежим/})).toHaveCount(0);
 });
 
 test('native location is requested only by a tap and saved places persist in SQLite',async({page})=>{

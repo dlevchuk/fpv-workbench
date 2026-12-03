@@ -22,3 +22,13 @@ test('concurrent migration uses committed native data, and disk failures never r
  await assert.rejects(readWithMigration(failed.store,'cabinet',JSON.parse,()=>'{"legacy":true}'),/disk full/);assert.equal(failed.state.value,null);
  const corrupt=memory('{broken');await assert.rejects(readWithMigration(corrupt.store,'cabinet',JSON.parse,()=>'{"valid":true}'));assert.equal(corrupt.state.value,'{broken');
 });
+
+test('Android upgrade fixture covers the cabinet data retained across APK replacement',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {decodeCabinet}=await import('../src/inventory-store.ts');
+ const data=decodeCabinet(await readFile(new URL('./fixtures/android-upgrade.json',import.meta.url),'utf8'));
+ assert.equal(data.profile.name,'Upgrade verification');
+ assert.equal(data.drones[0].flights[0].durationSeconds,255);
+ assert.equal(data.drones[0].noteCommits.length,1);
+ assert.ok(data.drones[0].snapshots[0].cli.includes('\r\n'));
+});

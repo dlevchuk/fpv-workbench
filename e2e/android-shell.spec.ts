@@ -23,18 +23,12 @@ test('Android touch navigation and Back follow the screen hierarchy',async({page
   await back(page);
   await expect(page.getByRole('heading',{name:'Інструменти',exact:true})).toBeVisible();
   await back(page);
-  await expect(page.getByRole('heading',{name:'Демо-кабінет',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
   await back(page);
   await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.minimized)).toBe(1);
   await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Налаштування',exact:true})).toBeVisible();
   await back(page);
-  const guide=page.getByRole('navigation',{name:'Знайомство з Workbench'});
-  await guide.getByRole('button',{name:/3\. Порівняти конфіги/}).click();
-  await back(page);
-  await expect(page.getByRole('heading',{name:'Freestyle 5″',exact:true})).toBeVisible();
-  await back(page);
-  await expect(page.getByRole('heading',{name:'Демо-кабінет',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 

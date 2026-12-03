@@ -1,4 +1,4 @@
-import {useAndroidBack,minimizeAndroid} from './android';
+import {isAndroid,useAndroidBack,minimizeAndroid} from './android';
 import {androidBackDestination} from './navigation';
 import {documents,readDocument} from './storage';
 import React, { useEffect, useRef, useState } from 'react';
@@ -23,7 +23,7 @@ function App() {
   const [ready,setReady]=useState(false);
   const [saving,setSaving]=useState(false);
   const savingLock=useRef(false);
-  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
+  const [demo, setDemo] = useState(() => !isAndroid && new URLSearchParams(window.location.search).get('demo') === '1');
   const [demoData, setDemoData] = useState(createDemoCabinet);
   const [demoError, setDemoError] = useState('');
   const [demoRevision, setDemoRevision] = useState(0);
@@ -79,6 +79,7 @@ function App() {
     setSnapshot(step==='compare'?drone.snapshots[drone.snapshots.length-1].id:'');setPage(step==='compare'?'vault':'cabinet');
   }
   function changeDemo() {
+    if(isAndroid)return;
     const next = !demo;
     const url = new URL(window.location.href);
     if (next) url.searchParams.set('demo', '1'); else url.searchParams.delete('demo');
