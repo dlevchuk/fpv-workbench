@@ -1,28 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 
-type NativeState={listeners:Record<string,()=>void>;minimized:number};
-type NativeWindow=Window&{androidBridge:object;nativeState:NativeState;Capacitor:object};
+import {installNativeBridge,type NativeWindow} from './native-bridge';
 
-test.beforeEach(async({page})=>{
-  await page.addInitScript(()=>{
-    const win=window as NativeWindow;
-    win.androidBridge={};
-    win.nativeState={listeners:{},minimized:0};
-    let id=0;
-    win.Capacitor={
-      PluginHeaders:[{name:'App',methods:[{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'promise'},{name:'minimizeApp',rtype:'promise'}]}],
-      nativeCallback:(_plugin:string,method:string,_options:unknown,callback:()=>void)=>{
-        if(method!=='addListener')throw new Error('Unexpected native callback');
-        const key=String(++id);win.nativeState.listeners[key]=callback;return key;
-      },
-      nativePromise:async(_plugin:string,method:string,options:{callbackId?:string})=>{
-        if(method==='removeListener')delete win.nativeState.listeners[options.callbackId!];
-        else if(method==='minimizeApp')win.nativeState.minimized++;
-        else throw new Error('Unexpected native method: '+method);
-      },
-    };
-  });
-});
+test.beforeEach(async({page})=>{await installNativeBridge(page);});
 async function back(page:Page){
   await expect.poll(()=>page.evaluate(()=>Object.keys((window as NativeWindow).nativeState.listeners).length)).toBe(1);
   await page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
