@@ -112,4 +112,11 @@ test('Android safe area keeps controls inside system bars and follows viewport c
   // Older WebView: native padding already consumed insets; do not add them twice.
   await setInsets(0,0,0,0);
   await expectBounds(0,0,0,0);
+  // Demo hints must not displace the navigation when screen height is limited.
+  await page.setViewportSize({width:393,height:300});
+  await page.goto('/?demo=1');
+  await setInsets(32,0,24,0);
+  await expectBounds(32,0,24,0);
+  await expect(page.locator('.demo-walkthrough')).toBeHidden();
+  expect(await page.locator('.ide-layout').evaluate(el=>el.clientHeight>0)).toBe(true);
 });
