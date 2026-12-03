@@ -71,3 +71,45 @@ test('Android Back protects an unsaved drone card and consumes cancellation',asy
   await expect(page.getByRole('form',{name:'Редагування картки дрона'})).toBeHidden();
   await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
 });
+
+
+test('Android safe area keeps controls inside system bars and follows viewport changes',async({page},testInfo)=>{
+  await page.setViewportSize({width:393,height:851});
+  await page.goto('/');
+  const header=page.locator('.ide-titlebar');
+  const nav=page.getByRole('navigation',{name:'Навігація Android'});
+  async function setInsets(top:number,right:number,bottom:number,left:number){
+    await page.evaluate(({top,right,bottom,left})=>{
+      for(const [side,value] of Object.entries({top,right,bottom,left}))document.documentElement.style.setProperty('--safe-area-inset-'+side,value+'px');
+    },{top,right,bottom,left});
+  }
+  async function expectBounds(top:number,right:number,bottom:number,left:number){
+    const viewport=page.viewportSize()!;
+    await expect.poll(async()=>Math.round((await header.boundingBox())!.y)).toBe(top);
+    const headerBox=(await header.boundingBox())!;
+    const navBox=(await nav.boundingBox())!;
+    expect(Math.round(headerBox.x)).toBe(left);
+    expect(Math.round(headerBox.x+headerBox.width)).toBe(viewport.width-right);
+    expect(Math.round(navBox.y+navBox.height)).toBe(viewport.height-bottom);
+    expect(await page.evaluate(()=>({width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}))).toEqual({width:viewport.width,height:viewport.height});
+  }
+  // Modern WebView: Capacitor reports the system bars/cutout as CSS insets.
+  await setInsets(32,0,24,0);
+  await expectBounds(32,0,24,0);
+  const screenshot=testInfo.outputPath('android-safe-area.png');
+  await page.screenshot({path:screenshot});
+  await testInfo.attach('Android safe area preview',{path:screenshot,contentType:'image/png'});
+  // Landscape cutout and side bars must also be respected.
+  await page.setViewportSize({width:851,height:393});
+  await setInsets(0,20,16,40);
+  await expectBounds(0,20,16,40);
+  // A shorter visible area still keeps navigation accessible and scrolls the form.
+  await page.setViewportSize({width:393,height:420});
+  await setInsets(32,0,0,0);
+  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
+  await expectBounds(32,0,0,0);
+  expect(await page.locator('.editor-content').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  // Older WebView: native padding already consumed insets; do not add them twice.
+  await setInsets(0,0,0,0);
+  await expectBounds(0,0,0,0);
+});

@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.dlevchuk.fpvworkbench',
   appName: 'FPV Workbench',
   webDir: 'dist',
-  plugins: { SystemBars: { style: 'DARK', insetsHandling: 'native' } },
+  plugins: { SystemBars: { style: 'DARK', insetsHandling: 'css' } },
 };
 
 export default config;
