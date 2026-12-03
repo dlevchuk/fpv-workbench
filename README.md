@@ -6,14 +6,16 @@ A local workspace for FPV drone inventory, configuration history, notes and anal
 
 ## Start
 
-Node.js 22.18+ required (Node 24 recommended).
+Node.js 24 is the development and CI version (`.nvmrc`).
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. `npm test` runs parser and channel allocation tests; `npm run build` checks TypeScript and builds `dist/`.
+Open the URL printed by Vite. `npm run check` runs unit tests, TypeScript and the production build. `npm run test:e2e` runs desktop/mobile browser smoke tests against `dist/` (install Chromium first with `npx playwright install chromium`).
+
+All changes go through a branch and pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, CI checks and review process.
 
 ## Included
 
