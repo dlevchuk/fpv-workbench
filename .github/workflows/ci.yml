@@ -41,7 +41,7 @@ jobs:
         run: npm run check
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Browser smoke tests against the production build
         run: npm run test:e2e
