@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "profile": {
+    "name": "Upgrade verification"
+  },
+  "drones": [
+    {
+      "id": "upgrade-drone",
+      "name": "Upgrade verification drone",
+      "inventoryId": "",
+      "serial": "",
+      "status": "unknown",
+      "frame": "",
+      "fc": "",
+      "esc": "",
+      "motors": "",
+      "receiver": "",
+      "vtx": "",
+      "camera": "",
+      "battery": "",
+      "frameDiameterInches": null,
+      "motorKv": null,
+      "notes": "",
+      "noteCommits": [
+        {
+          "id": "upgrade-note",
+          "title": "Before update",
+          "body": "Зберегти після оновлення",
+          "author": "Upgrade verification",
+          "createdAt": "2026-11-19T10:00:00Z"
+        }
+      ],
+      "flights": [
+        {
+          "id": "upgrade-flight",
+          "date": "2026-11-19",
+          "durationSeconds": 255,
+          "notes": "Retention test",
+          "createdAt": "2026-11-19T10:00:00Z"
+        }
+      ],
+      "createdAt": "2026-11-19T10:00:00Z",
+      "updatedAt": null,
+      "snapshots": [
+        {
+          "id": "upgrade-snapshot",
+          "name": "Stable",
+          "notes": "Unicode 🚁",
+          "cli": "# Betaflight / STM32F405 4.5.1\r\nset craft_name = Upgrade\r\n",
+          "date": "2026-11-19T10:00:00Z"
+        }
+      ]
+    }
+  ]
+}

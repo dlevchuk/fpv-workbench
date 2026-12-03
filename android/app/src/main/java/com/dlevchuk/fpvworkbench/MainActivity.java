@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(WorkbenchStoragePlugin.class);
+        registerPlugin(WorkbenchFilesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

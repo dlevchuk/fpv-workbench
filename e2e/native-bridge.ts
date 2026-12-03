@@ -1,0 +1,42 @@
+import type {Page} from '@playwright/test';
+export type NativeState={listeners:Record<string,()=>void>;minimized:number;storageWrites:number;failWrite:boolean;exports:{text:string;name:string;mime:string;mode:string}[];files:Record<string,string>;cancelFile:boolean;locationAllowed:boolean;locationRequests:number;positions:number};
+export type NativeWindow=Window&{androidBridge:object;nativeState:NativeState;Capacitor:object};
+export async function installNativeBridge(page:Page){
+ await page.addInitScript(()=>{
+  const win=window as NativeWindow;
+  win.androidBridge={};win.nativeState={listeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0};
+  let id=0;
+  const promise=(name:string)=>({name,rtype:'promise'});
+  win.Capacitor={
+   PluginHeaders:[{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
+   nativeCallback:(_plugin:string,method:string,_options:unknown,callback:()=>void)=>{if(method!=='addListener')throw new Error('Unexpected callback');const key=String(++id);win.nativeState.listeners[key]=callback;return key;},
+   nativePromise:async(plugin:string,method:string,options:Record<string,unknown>)=>{
+    const state=win.nativeState;
+    if(plugin==='App'){
+     if(method==='removeListener')delete state.listeners[options.callbackId as string];
+     else if(method==='minimizeApp')state.minimized++;
+     else throw new Error('Unexpected App call');return;
+    }
+    if(plugin==='WorkbenchStorage'){
+     const documents=JSON.parse(sessionStorage.getItem('mock-native-documents')??'{}');const key=options.key as string;
+     if(method==='read')return {value:documents[key]??null};
+     if(method==='write'){
+      if(state.failWrite)throw new Error('SQLite disk full');
+      if((documents[key]??null)!==options.expected)throw Object.assign(new Error('Concurrent change'),{code:'CONFLICT'});
+      documents[key]=options.value;sessionStorage.setItem('mock-native-documents',JSON.stringify(documents));state.storageWrites++;return;
+     }
+    }
+    if(plugin==='WorkbenchFiles'){
+     if(state.cancelFile)return {cancelled:true};
+     if(method==='open'){const text=state.files[options.kind as string];if(text===undefined)throw new Error('Missing file fixture');return {text,cancelled:false};}
+     if(method==='save'||method==='share'){state.exports.push({text:options.text as string,name:options.name as string,mime:options.mime as string,mode:method});return {cancelled:false};}
+    }
+    if(plugin==='Geolocation'){
+     if(method==='requestPermissions'){state.locationRequests++;return {location:state.locationAllowed?'granted':'denied',coarseLocation:state.locationAllowed?'granted':'denied'};}
+     if(method==='getCurrentPosition'){state.positions++;return {timestamp:Date.now(),coords:{latitude:50.45,longitude:30.52,accuracy:1000}};}
+    }
+    throw new Error('Unexpected native call: '+plugin+'.'+method);
+   },
+  };
+ });
+}
