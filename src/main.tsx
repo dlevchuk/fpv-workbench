@@ -1,61 +1,73 @@
-import {useAndroidBack,minimizeAndroid} from './android';
+import {isAndroid,useAndroidBack,minimizeAndroid} from './android';
 import {androidBackDestination} from './navigation';
-import React, { useRef, useState } from 'react';
+import {documents,readDocument} from './storage';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workbench, type Page, type DemoStep } from './Workbench';
 import { Cabinet } from './Cabinet';
 import { ConfigVault } from './ConfigVault';
-import { decodeCabinet, emptyCabinet, encodeCabinet, saveCabinet, storageKey, type CabinetData, type Drone } from './inventory-store';
+import { decodeCabinet, emptyCabinet, encodeCabinet, storageKey, type CabinetData, type Drone } from './inventory-store';
 import { createDemoCabinet } from './demo';
 import './style.css';
 
-function readInitial() {
+async function readInitial() {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = await readDocument(storageKey,decodeCabinet);
     return { data: raw ? decodeCabinet(raw) : emptyCabinet(), raw, error: '' };
   } catch {
     return { data: emptyCabinet(), raw: null, error: 'Не вдалося прочитати кабінет. Дані не перезаписано. Відновіть резервну копію або перевірте доступ до сховища.' };
   }
 }
 function App() {
-  const [initial] = useState(readInitial);
-  const [data, setData] = useState(initial.data);
-  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).get('demo') === '1');
+  const [data, setData] = useState(emptyCabinet);
+  const [ready,setReady]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const savingLock=useRef(false);
+  const [demo, setDemo] = useState(() => !isAndroid && new URLSearchParams(window.location.search).get('demo') === '1');
   const [demoData, setDemoData] = useState(createDemoCabinet);
   const [demoError, setDemoError] = useState('');
   const [demoRevision, setDemoRevision] = useState(0);
   const activeData = demo ? demoData : data;
-  const [error, setError] = useState(initial.error);
+  const [error, setError] = useState('');
   const [page, setPage] = useState<Page>('cabinet');
   const [selected, setSelected] = useState('');
   const [snapshot, setSnapshot] = useState('');
   const [cabinetTab,setCabinetTab]=useState<'inventory'|'configs'>('inventory');
   const [demoAction,setDemoAction]=useState(0);
   const [demoStep,setDemoStep]=useState<DemoStep>('drone');
-  const previousRaw = useRef(initial.raw);
-  const [blocked, setBlocked] = useState(Boolean(initial.error));
-  function commit(next: CabinetData, restore = false) {
+  const previousRaw = useRef<string|null>(null);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(()=>{
+    if(demo||ready)return;
+    let cancelled=false;
+    void readInitial().then(initial=>{if(cancelled)return;setData(initial.data);previousRaw.current=initial.raw;setError(initial.error);setBlocked(Boolean(initial.error));setReady(true);});
+    return ()=>{cancelled=true;};
+  },[demo,ready]);
+  async function commit(next: CabinetData, restore = false) {
     if (demo) {
       try { setDemoData(decodeCabinet(encodeCabinet(next))); setDemoError(''); return true; }
       catch (e) { setDemoError(e instanceof Error ? e.message : 'Не вдалося оновити демо.'); return false; }
     }
+    if(savingLock.current){setError('Зачекайте завершення поточного збереження.');return false;}
+    savingLock.current=true;setSaving(true);
     try {
       if (blocked && !restore) throw new Error('Збереження заблоковане, щоб не перезаписати непрочитані дані. Скористайтеся відновленням резервної копії.');
-      const expected = restore ? localStorage.getItem(storageKey) : previousRaw.current;
-      const raw = saveCabinet(localStorage, next, expected);
+      const expected = restore ? await documents.read(storageKey) : previousRaw.current;
+      const raw = encodeCabinet(next);
+      await documents.write(storageKey,raw,expected);
       previousRaw.current = raw;
       setData(next); setError(''); setBlocked(false);
       return true;
     } catch (e) {
       setError(e instanceof DOMException && e.name === 'QuotaExceededError' ? 'Сховище браузера переповнене. Дані не збережено; експортуйте кабінет для резервної копії.' : e instanceof Error ? e.message : 'Не вдалося зберегти дані.');
       return false;
-    }
+    } finally {savingLock.current=false;setSaving(false);}
   }
   useAndroidBack(()=>{
     const destination=androidBackDestination(page,selected);
     if(destination){setSelected(destination.selected);setCabinetTab('inventory');setPage(destination.page);}
     else minimizeAndroid();
-  });
+  },()=>!savingLock.current);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
   function navigate(next: Page) { if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');} setPage(next); }
   function openConfigs(id: string, snapshotId = '') { setSelected(id); setSnapshot(snapshotId); setPage('vault'); }
@@ -67,6 +79,7 @@ function App() {
     setSnapshot(step==='compare'?drone.snapshots[drone.snapshots.length-1].id:'');setPage(step==='compare'?'vault':'cabinet');
   }
   function changeDemo() {
+    if(isAndroid)return;
     const next = !demo;
     const url = new URL(window.location.href);
     if (next) url.searchParams.set('demo', '1'); else url.searchParams.delete('demo');
@@ -78,7 +91,8 @@ function App() {
     setDemoData(createDemoCabinet()); setDemoError(''); setDemoRevision(n => n + 1);
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
-  return <Workbench key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} notice={demo ? demoError : error}
+  if(!demo&&!ready)return <div className="loading-workspace" role="status">Завантаження кабінету…</div>;
+  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
     cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}

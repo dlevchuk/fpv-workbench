@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
 import { appendDroneNote, type Drone } from './inventory-store';
 
-type Props = { active?:boolean; drone: Drone; drones: Drone[]; owner: string; onChange: (drones: Drone[]) => boolean };
+type Props = { active?:boolean; drone: Drone; drones: Drone[]; owner: string; onChange: (drones: Drone[]) => Promise<boolean> };
 export function DroneNotes({ drone, drones, owner, onChange, active=true }: Props) {
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState('');
@@ -11,10 +11,10 @@ export function DroneNotes({ drone, drones, owner, onChange, active=true }: Prop
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   useAndroidBackGuard(active,()=>{if(!composing)return false;if(!(title||body)||confirm('Скасувати незбережений запис?')){setComposing(false);setTitle('');setBody('');setError('');}return true;});
-  function addNote(e: FormEvent<HTMLFormElement>) {
+  async function addNote(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(''); setMessage('');
     try {
-      if (onChange(appendDroneNote(drones, drone.id, {title, body}, owner))) {
+      if (await onChange(appendDroneNote(drones, drone.id, {title, body}, owner))) {
         setTitle(''); setBody(''); setComposing(false); setMessage('Запис додано до історії.');
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Не вдалося додати примітку.'); }
