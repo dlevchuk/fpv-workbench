@@ -1,33 +1,47 @@
-import {useRef,useState} from 'react';
+import {documents,readDocument} from './storage';
+import {currentPosition} from './location';
+import {isAndroid} from './android';
+import {useEffect,useRef,useState} from 'react';
 import {WindChart} from './WindChart';
 import {decodePlaces,geocodingUrl,parseLocations,placesKey,type WeatherPlace} from './weather-locations';
 import {Icon} from './Icon';
 import {cloudBase,forecastUrl,parseForecast,weatherConcerns,type Forecast} from './weather';
 
 export function FlightWeather({demo=false}:{demo?:boolean}){
-  const [placeStorage]=useState(()=>{if(demo)return {raw:null,places:[] as WeatherPlace[],error:''};try{const raw=localStorage.getItem(placesKey);return {raw,places:raw?decodePlaces(raw):[],error:''};}catch{return {raw:null,places:[] as WeatherPlace[],error:'Збережені місця недоступні. Їх не перезаписано; прогноз і пошук працюють.'};}});
-  const previousPlaces=useRef(placeStorage.raw);
-  const [savedPlaces,setSavedPlaces]=useState(placeStorage.places);
-  const [placesError,setPlacesError]=useState(placeStorage.error);
+  const previousPlaces=useRef<string|null>(null);
+  const [savedPlaces,setSavedPlaces]=useState<WeatherPlace[]>([]);
+  const [placesError,setPlacesError]=useState('');
+  const [placesReady,setPlacesReady]=useState(demo);
+  const [placesBlocked,setPlacesBlocked]=useState(false);
+  const [placesSaving,setPlacesSaving]=useState(false);
+  const placesLock=useRef(false);
+  useEffect(()=>{
+    if(demo)return;
+    let cancelled=false;
+    void readDocument(placesKey,decodePlaces).then(raw=>{if(cancelled)return;previousPlaces.current=raw;setSavedPlaces(raw?decodePlaces(raw):[]);setPlacesReady(true);}).catch(()=>{if(cancelled)return;setPlacesError('Збережені місця недоступні. Їх не перезаписано; прогноз і пошук працюють.');setPlacesBlocked(true);setPlacesReady(true);});
+    return ()=>{cancelled=true;};
+  },[demo]);
   const [query,setQuery]=useState('');const [results,setResults]=useState<WeatherPlace[]>([]);
   const [searchBusy,setSearchBusy]=useState(false);const [searchError,setSearchError]=useState('');
   const searchRequest=useRef(0);
   const [location,setLocation]=useState<WeatherPlace|null>(null);
   const [placeMessage,setPlaceMessage]=useState('');
-  function changePlaces(next:WeatherPlace[]) {
+  async function changePlaces(next:WeatherPlace[]) {
+    if(placesLock.current){setPlacesError('Зачекайте завершення збереження місць.');return false;}
+    placesLock.current=true;setPlacesSaving(true);
     try{
       const valid=decodePlaces(JSON.stringify(next));
-      if(!demo){if(placeStorage.error)throw new Error(placeStorage.error);if(localStorage.getItem(placesKey)!==previousPlaces.current)throw new Error('Місця змінилися в іншій вкладці. Оновіть сторінку.');const raw=JSON.stringify(valid);localStorage.setItem(placesKey,raw);previousPlaces.current=raw;}
+      if(!demo){if(!placesReady||placesBlocked)throw new Error('Збережені місця недоступні. Дані не перезаписано.');const raw=JSON.stringify(valid);await documents.write(placesKey,raw,previousPlaces.current);previousPlaces.current=raw;}
       setSavedPlaces(valid);setPlacesError('');return true;
-    }catch(e){setPlacesError(e instanceof Error?e.message:'Не вдалося зберегти місце.');return false;}
+    }catch(e){setPlacesError(e instanceof Error?e.message:'Не вдалося зберегти місце.');return false;}finally{placesLock.current=false;setPlacesSaving(false);}
   }
-  function savePlace(){
+  async function savePlace(){
     if(!location)return;
     const name=prompt('Назва місця польотів',location.name)?.trim();if(!name)return;
     if(name.length>120){setPlacesError('Назва місця: до 120 символів.');return;}
     const existing=savedPlaces.find(p=>p.latitude===location.latitude&&p.longitude===location.longitude);
     const place={...location,id:existing?.id??crypto.randomUUID(),name};
-    if(changePlaces(existing?savedPlaces.map(p=>p.id===existing.id?place:p):[...savedPlaces,place]))setPlaceMessage('Місце збережено'+(demo?' у демо до перезавантаження.':' у цьому браузері.'));
+    if(await changePlaces(existing?savedPlaces.map(p=>p.id===existing.id?place:p):[...savedPlaces,place]))setPlaceMessage('Місце збережено'+(demo?' у демо до перезавантаження.':isAndroid?' на цьому пристрої.':' у цьому браузері.'));
   }
   async function searchPlaces(){
     const id=++searchRequest.current;setSearchBusy(true);setSearchError('');setResults([]);
@@ -50,13 +64,12 @@ export function FlightWeather({demo=false}:{demo?:boolean}){
     }catch(e){if(request.current===id)setError(e instanceof Error&&e.name==='TimeoutError'?'Час очікування минув. Повторіть запит.':e instanceof Error?e.message:'Не вдалося отримати прогноз.');}
     finally{if(request.current===id)setBusy(false);}
   }
-  function locate(){
+  async function locate(){
     const id=++request.current;setError('');setForecast(null);setBusy(true);
-    if(!navigator.geolocation){setError('Геолокація недоступна. Введіть координати вручну.');setBusy(false);return;}
-    navigator.geolocation.getCurrentPosition(position=>{
-      if(request.current!==id)return;
-      const lat=position.coords.latitude,lon=position.coords.longitude;setLatitude(String(lat));setLongitude(String(lon));void load(lat,lon,id);
-    },e=>{if(request.current!==id)return;setBusy(false);setError(e.code===1?'Доступ до геопозиції не надано. Дозвольте його в налаштуваннях браузера або введіть координати вручну.':'Не вдалося визначити місце. Введіть координати вручну.');},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+    try{
+      const position=await currentPosition();if(request.current!==id)return;
+      const lat=position.coords.latitude,lon=position.coords.longitude;setLatitude(String(lat));setLongitude(String(lon));await load(lat,lon,id);
+    }catch(error){if(request.current!==id)return;setBusy(false);setError(error instanceof Error?error.message:'Не вдалося визначити місце. Введіть координати вручну.');}
   }
   const hour=forecast?.hours[selected];const base=hour?cloudBase(hour.temperature_2m,hour.dew_point_2m):null;
   const concerns=hour?weatherConcerns(hour):[];
@@ -64,12 +77,12 @@ export function FlightWeather({demo=false}:{demo?:boolean}){
   const time=(value:number)=>new Intl.DateTimeFormat('uk-UA',{timeZone:forecast!.timezone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(value);
   const ceiling=Math.max(1000,Math.ceil((base??0)/500)*500+500);
   return <section className="flight-weather"><div className="welcome-heading"><span className="welcome-comment">// tools / flight-weather</span><h1>Погода для польотів</h1><p>Погодинний прогноз на найближчі 48 годин для вашого місця.</p></div>
-    <section className="weather-location"><button disabled={busy} onClick={locate}><Icon name="location"/>{busy?'Отримуємо дані…':'Визначити моє місце'}</button><p>Браузер попросить дозвіл, якщо його ще не надано. Координати передаються Open-Meteo лише для прогнозу та зберігаються в браузері лише після дії «Зберегти місце».</p>
+    <section className="weather-location"><button disabled={busy} onClick={locate}><Icon name="location"/>{busy?'Отримуємо дані…':'Визначити моє місце'}</button><p>{isAndroid?'Android попросить дозвіл на приблизне місце лише за цією кнопкою.':'Браузер попросить дозвіл, якщо його ще не надано.'} Координати передаються Open-Meteo лише для прогнозу та зберігаються на пристрої лише після дії «Зберегти місце».</p>
     <form className="weather-search" onSubmit={e=>{e.preventDefault();void searchPlaces();}}><label>Населений пункт<input type="search" required minLength={2} maxLength={120} placeholder="Київ, Львів, Berlin…" value={query} onChange={e=>{setQuery(e.target.value);searchRequest.current++;setSearchBusy(false);setResults([]);setSearchError('');}}/></label><button disabled={searchBusy} type="submit">{searchBusy?'Шукаємо…':'Знайти місце'}</button></form>
     {searchError&&<p role="status">{searchError}</p>}{results.length>0&&<ul className="weather-place-results" aria-label="Результати пошуку місць">{results.map(p=><li key={p.id}><button disabled={busy} onClick={()=>choosePlace(p)}>{p.name}<small>{p.latitude.toFixed(4)}°, {p.longitude.toFixed(4)}°</small></button></li>)}</ul>}
     <form onSubmit={e=>{e.preventDefault();const id=++request.current;setError('');setForecast(null);setBusy(true);void load(latitude.trim()?Number(latitude):NaN,longitude.trim()?Number(longitude):NaN,id);}}><label>Широта<input type="number" step="any" min="-90" max="90" required placeholder="50.4501" value={latitude} onChange={e=>setLatitude(e.target.value)}/></label><label>Довгота<input type="number" step="any" min="-180" max="180" required placeholder="30.5234" value={longitude} onChange={e=>setLongitude(e.target.value)}/></label><button disabled={busy} type="submit">Показати прогноз</button></form></section>
-    <section className="saved-weather-places"><div className="heading"><h2>Місця польотів</h2>{forecast&&<button onClick={savePlace}>Зберегти місце</button>}</div><p className="caption">{demo?'Демо-місця зберігаються лише до перезавантаження.':'До 50 місць у цьому браузері. Відкриття місця завантажує свіжий прогноз.'}</p>{!savedPlaces.length&&<p className="caption">Збережіть місце після отримання прогнозу.</p>}
-    {savedPlaces.length>0&&<ul className="weather-place-results" aria-label="Збережені місця">{savedPlaces.map(p=><li key={p.id}><button disabled={busy} onClick={()=>choosePlace(p)}>{p.name}<small>{p.latitude.toFixed(4)}°, {p.longitude.toFixed(4)}°</small></button><button aria-label={`Видалити місце ${p.name}`} onClick={()=>{if(confirm(`Видалити місце «${p.name}»?`))changePlaces(savedPlaces.filter(item=>item.id!==p.id));}}><Icon name="trash"/></button></li>)}</ul>}{placesError&&<p className="warning" role="alert">{placesError}</p>}{placeMessage&&<p role="status">{placeMessage}</p>}</section>
+    <section className="saved-weather-places"><div className="heading"><h2>Місця польотів</h2>{forecast&&<button disabled={!placesReady||placesSaving||placesBlocked} onClick={()=>void savePlace()}>Зберегти місце</button>}</div><p className="caption">{demo?'Демо-місця зберігаються лише до перезавантаження.':isAndroid?'До 50 місць у SQLite на пристрої. Відкриття місця завантажує свіжий прогноз.':'До 50 місць у цьому браузері. Відкриття місця завантажує свіжий прогноз.'}</p>{!savedPlaces.length&&<p className="caption">Збережіть місце після отримання прогнозу.</p>}
+    {savedPlaces.length>0&&<ul className="weather-place-results" aria-label="Збережені місця">{savedPlaces.map(p=><li key={p.id}><button disabled={busy} onClick={()=>choosePlace(p)}>{p.name}<small>{p.latitude.toFixed(4)}°, {p.longitude.toFixed(4)}°</small></button><button aria-label={`Видалити місце ${p.name}`} disabled={!placesReady||placesSaving} onClick={()=>{if(confirm(`Видалити місце «${p.name}»?`))changePlaces(savedPlaces.filter(item=>item.id!==p.id));}}><Icon name="trash"/></button></li>)}</ul>}{placesError&&<p className="warning" role="alert">{placesError}</p>}{placeMessage&&<p role="status">{placeMessage}</p>}</section>
     {error&&<p className="warning" role="alert">{error}</p>}
     {!forecast&&!busy&&!error&&<div className="weather-empty"><Icon name="weather"/><h2>Оберіть місце польотів</h2><p>Дозвольте геолокацію або вкажіть координати. Автоматичних запитів до місця немає.</p></div>}
     {forecast&&hour&&<><div className="weather-meta"><strong>{place}</strong><span>{forecast.timezone} · оновлено {updated?.toLocaleTimeString('uk-UA')}</span></div>
