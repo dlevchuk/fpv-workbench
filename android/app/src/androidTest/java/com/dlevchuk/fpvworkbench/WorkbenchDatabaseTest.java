@@ -2,6 +2,7 @@ package com.dlevchuk.fpvworkbench;
 
 import static org.junit.Assert.*;
 import android.content.Context;
+import android.net.Uri;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -30,6 +31,12 @@ public class WorkbenchDatabaseTest {
                 assertNotNull(activity.getBridge().getPlugin("Geolocation"));
             });
         }
+    }
+    @Test public void documentPickerRejectsRawFilePaths() {
+        assertTrue(WorkbenchFilesPlugin.isDocumentUri(Uri.parse("content://provider/document/1")));
+        assertFalse(WorkbenchFilesPlugin.isDocumentUri(Uri.parse("file:///data/private.db")));
+        assertFalse(WorkbenchFilesPlugin.isDocumentUri(Uri.parse("https://example.com/data")));
+        assertFalse(WorkbenchFilesPlugin.isDocumentUri(null));
     }
     @Test public void persistsExactDocumentAcrossReopen() throws Exception {
         String raw = "{\"cli\":\"# Україна 🚁\\r\\nset x = 1\\r\\n\"}";

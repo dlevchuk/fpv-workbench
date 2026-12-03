@@ -32,7 +32,7 @@ public class WorkbenchFilesPlugin extends Plugin {
         if (call == null) return;
         if (result.getResultCode() != Activity.RESULT_OK) { cancelled(call); return; }
         Uri uri = result.getData() == null ? null : result.getData().getData();
-        if (uri == null) { call.reject("Файл не обрано.", "FILE_READ"); return; }
+        if (!isDocumentUri(uri)) { call.reject("Файл недоступний через системний провайдер.", "FILE_READ"); return; }
         getBridge().execute(() -> {
         try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
             String text = NativeTextFiles.read(stream, NativeTextFiles.limit(call.getString("kind")));
@@ -65,7 +65,7 @@ public class WorkbenchFilesPlugin extends Plugin {
         try {
             if (result.getResultCode() != Activity.RESULT_OK) { cancelled(call); return; }
             Uri uri = result.getData() == null ? null : result.getData().getData();
-            if (uri == null) { call.reject("Місце збереження не обрано.", "FILE_SAVE"); return; }
+            if (!isDocumentUri(uri)) { call.reject("Місце збереження недоступне через системний провайдер.", "FILE_SAVE"); return; }
             try (InputStream source = new FileInputStream(pending); OutputStream stream = getContext().getContentResolver().openOutputStream(uri)) {
                 if (stream == null) throw new java.io.IOException("Файл недоступний.");
                 byte[] buffer = new byte[8192]; int count;
@@ -93,6 +93,7 @@ public class WorkbenchFilesPlugin extends Plugin {
         } catch (Exception error) { call.reject("Не вдалося відкрити меню «Поділитися».", "FILE_SHARE", error); }
     }
     @ActivityCallback private void shared(PluginCall call, ActivityResult result) { if (call != null) call.resolve(); }
+    static boolean isDocumentUri(Uri uri) { return uri != null && "content".equals(uri.getScheme()); }
     private void launch(PluginCall call, Intent intent, String callback) {
         getBridge().executeOnMainThread(() -> {
             try { startActivityForResult(call, intent, callback); }
