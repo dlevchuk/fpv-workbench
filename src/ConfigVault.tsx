@@ -14,7 +14,7 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
-  useAndroidBackGuard(active,()=>{if(!creating)return false;if(!draft||confirm('Закрити незбережений snapshot?'))setCreating(false);return true;});
+  useAndroidBackGuard(active,()=>{if(!creating)return false;if(confirm('Закрити незбережений snapshot?'))setCreating(false);return true;});
   useEffect(() => { setNext(snapshotId); }, [snapshotId]);
   const drone = drones.find(d => d.id === selectedId) || drones[0];
   const snapshots = drone?.snapshots || [];

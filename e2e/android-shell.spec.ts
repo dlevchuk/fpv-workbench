@@ -28,12 +28,16 @@ async function back(page:Page){
   await page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
 }
 
-test('Android touch navigation and Back follow the screen hierarchy',async({page})=>{
+test('Android touch navigation and Back follow the screen hierarchy',async({page},testInfo)=>{
   await page.goto('/?demo=1');
   const nav=page.getByRole('navigation',{name:'Навігація Android'});
   await expect(nav).toBeVisible();
   await expect(page.getByRole('navigation',{name:'Вкладки інструментів',includeHidden:true})).toBeHidden();
   await nav.getByRole('button',{name:'Інструменти',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Інструменти',exact:true})).toBeVisible();
+  const screenshot=testInfo.outputPath('android-tools.png');
+  await page.screenshot({path:screenshot});
+  await testInfo.attach('Android tools preview',{path:screenshot,contentType:'image/png'});
   await page.getByRole('button',{name:/Погода для польотів Прогноз/}).click();
   await expect(page.getByRole('heading',{name:'Погода для польотів',exact:true})).toBeVisible();
   await back(page);

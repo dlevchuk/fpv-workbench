@@ -5,11 +5,13 @@ Android-застосунок використовує ті самі React-екр
 ## Що входить у цей PR
 
 - Android-проєкт у `android/`, app ID `com.dlevchuk.fpvworkbench`, версія preview `0.1.0`.
-- Capacitor 9, Android 8.0+ (API 26), compile/target SDK 37, Java 21.
+- Capacitor 8, Android 8.0+ (API 26), compile/target SDK 36, Java 21.
 - Темний інтерфейс із нижньою навігацією: Дрони, Інструменти, Налаштування. Вебверсія зберігає Explorer та IDE-вкладки.
 - Native Back: конфіги → картка → реєстр; погодний інструмент/джерела/канали → інструменти → реєстр. На головному екрані застосунок згортається.
 - Відкриті форми картки, snapshot, примітки й польоту споживають Back і запитують підтвердження перед втратою заповнених даних.
 - CI складає debug APK та запускає Android Lint. Автоматична публікація чи release-підпис відсутні.
+
+![Android tools preview: screenshot from the browser smoke test with mocked native bridge](images/android-preview.png)
 
 ## Тестова збірка
 
@@ -21,7 +23,7 @@ CI використовує звичайний автоматично створ
 
 ## Локальна розробка
 
-Потрібні Node.js 24, Android Studio з підтримкою Capacitor 9 та SDK 37, JDK 21. `ANDROID_HOME` має вказувати на SDK; шлях можна також задати в незакоміченому `android/local.properties`.
+Потрібні Node.js 24, Android Studio з підтримкою Capacitor 8 та SDK 36, JDK 21. `ANDROID_HOME` має вказувати на SDK; шлях можна також задати в незакоміченому `android/local.properties`.
 
 ```sh
 npm ci
