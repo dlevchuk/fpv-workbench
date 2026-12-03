@@ -4,6 +4,12 @@ A local workspace for FPV drone inventory, configuration history, notes and anal
 
 **My Cabinet** maintains a personal drone inventory with component details and notes. **Betaflight Config Vault** manages immutable CLI snapshots for the same drones. **Channel Allocator** distributes analog video channels (4.99–5.945 GHz) between 2–8 pilots.
 
+## Android download
+
+[**Download the signed Android APK**](https://github.com/dlevchuk/fpv-workbench/releases)
+
+Open a release and download `fpv-workbench-<version>-android.apk` under **Assets**. `SHA256SUMS` provides its checksum. Android 8.0+; preview builds use a stable test signature and contain no demo mode. The repository is private, so downloads require repository access.
+
 ## Start
 
 Node.js 24 is the development and CI version (`.nvmrc`).
@@ -124,4 +130,4 @@ The responsive wind/gust graph uses the same hourly values as the table, shows g
 
 ## Android preview
 
-The same React application can be bundled as an Android app with Capacitor. Android has touch navigation and native Back handling while the browser retains its IDE layout. Build with `npm run android:debug`, or download **fpv-workbench-preview-signed** from a successful trusted CI run. Android now stores the cabinet and flight locations in SQLite, imports/exports through the system file picker, shares files through Android Sharesheet, and requests approximate native location only on a button tap. Preview data is migrated without deleting the original WebView copy. Android has no demo mode or bundled demo records. Preview APKs use a stable test signature; CI verifies native persistence and signed APK replacement without losing cabinet data. Production release signing and real-device acceptance checks remain separate. See [Android development and limitations](docs/android.md).
+The same React application can be bundled as an Android app with Capacitor. Android has touch navigation and native Back handling while the browser retains its IDE layout. Build with `npm run android:debug`, or download the signed APK from [GitHub Releases](https://github.com/dlevchuk/fpv-workbench/releases). Android now stores the cabinet and flight locations in SQLite, imports/exports through the system file picker, shares files through Android Sharesheet, and requests approximate native location only on a button tap. Preview data is migrated without deleting the original WebView copy. Android has no demo mode or bundled demo records. Preview APKs use a stable test signature; CI verifies native persistence and signed APK replacement without losing cabinet data. Production release signing and real-device acceptance checks remain separate. See [Android development and limitations](docs/android.md).

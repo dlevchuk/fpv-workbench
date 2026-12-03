@@ -81,3 +81,15 @@ cd android
 Згенеровані web-асети, локальні SDK-шляхи, keystore та APK не комітяться. Gradle wrapper і checksum зберігаються у Git.
 
 `@capacitor/cli` залежить від `tar` 7; вузький override `tar` 8.1+ прибирає npm audit advisories. При оновленні CLI перевірте, чи override ще потрібен.
+
+## GitHub Releases
+
+Підписані APK доступні у [Releases](https://github.com/dlevchuk/fpv-workbench/releases). Виберіть реліз і файл `fpv-workbench-<version>-android.apk` у **Assets**; поруч є `SHA256SUMS`. На відміну від CI-артефактів, assets релізу не мають семиденного строку зберігання. Репозиторій приватний: для завантаження потрібен доступ до нього.
+
+Для наступного випуску:
+
+1. У PR оновіть версію `package.json` / `package-lock.json`, `versionName` і збільште `versionCode` в `android/app/build.gradle`; додайте `docs/releases/v<version>.md`.
+2. Після зеленого CI та злиття PR створіть тег на перевіреному `main`: `git tag v<version>` та `git push origin v<version>`.
+3. Tag-run повторно виконає web/Android перевірки, перевірку підпису та оновлення зі збереженням даних. Тільки після успіху обох CI jobs він опублікує preview release з підписаним APK і SHA-256.
+
+Тег має точно відповідати версії npm і Android та вказувати на commit у `main`. APK береться з того самого успішного tag-run; окремого неперевіреного складання немає. Право `contents: write` має тільки job публікації. Наявний реліз автоматично не перезаписується — для зміни вмісту потрібна нова версія. Публікація позначена prerelease, поки застосунок є Android preview.
