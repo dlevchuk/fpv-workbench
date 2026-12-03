@@ -48,6 +48,12 @@ public class WorkbenchDatabaseTest {
         database.write(WorkbenchDatabase.CABINET, "third", "second");
         assertEquals("third", database.read(WorkbenchDatabase.CABINET));
     }
+    @Test public void readsHistoriesLargerThanACursorWindow() throws Exception {
+        String large = "x".repeat(3 * 1024 * 1024);
+        database.write(WorkbenchDatabase.CABINET, large, null);
+        database.close(); database = new WorkbenchDatabase(context, name);
+        assertEquals(large, database.read(WorkbenchDatabase.CABINET));
+    }
     @Test public void invalidWritesPreserveOtherDocuments() throws Exception {
         database.write(WorkbenchDatabase.PLACES, "[]", null);
         assertThrows(IllegalArgumentException.class, () -> database.write("unknown", "x", null));

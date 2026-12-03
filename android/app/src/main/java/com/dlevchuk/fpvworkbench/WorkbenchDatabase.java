@@ -2,7 +2,8 @@ package com.dlevchuk.fpvworkbench;
 
 import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
+import android.database.sqlite.SQLiteDoneException;
+import android.database.sqlite.SQLiteStatement;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.nio.charset.StandardCharsets;
@@ -26,9 +27,11 @@ final class WorkbenchDatabase extends SQLiteOpenHelper {
     }
     synchronized String read(String key) {
         validateKey(key);
-        try (Cursor cursor = getReadableDatabase().query("documents", new String[]{"value"}, "key = ?", new String[]{key}, null, null, null)) {
-            return cursor.moveToFirst() ? cursor.getString(0) : null;
-        }
+        // Scalar queries avoid CursorWindow's small per-row limit for large CLI histories.
+        try (SQLiteStatement statement = getReadableDatabase().compileStatement("SELECT value FROM documents WHERE key = ?")) {
+            statement.bindString(1, key);
+            return statement.simpleQueryForString();
+        } catch (SQLiteDoneException missing) { return null; }
     }
     synchronized void write(String key, String value, String expected) throws Conflict {
         validateKey(key);
