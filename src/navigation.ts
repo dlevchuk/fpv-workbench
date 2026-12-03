@@ -1,0 +1,8 @@
+export type Page = 'overview' | 'cabinet' | 'vault' | 'calculators' | 'weather' | 'resources' | 'tools' | 'settings';
+
+export function androidBackDestination(page:Page, selected:string):{page:Page;selected:string}|null {
+  if(page==='vault')return {page:'cabinet',selected};
+  if(page==='cabinet')return selected?{page:'cabinet',selected:''}:null;
+  if(page==='weather'||page==='calculators'||page==='resources')return {page:'tools',selected:''};
+  return {page:'cabinet',selected:''};
+}

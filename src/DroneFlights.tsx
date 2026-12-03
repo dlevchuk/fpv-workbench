@@ -1,3 +1,4 @@
+import {useAndroidBackGuard} from './android';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
 import { flightPeriodStats } from './insights';
@@ -9,8 +10,8 @@ function today() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 const displayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('uk-UA');
-type Props = { drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => boolean; compact?: boolean; onClose?:(saved?:boolean)=>void };
-export function DroneFlights({ drone, drones, onChange, compact=false, onClose }: Props) {
+type Props = { active?:boolean; drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => Promise<boolean>; compact?: boolean; onClose?:(saved?:boolean)=>void };
+export function DroneFlights({ drone, drones, onChange, compact=false, onClose, active=true }: Props) {
   const [open, setOpen] = useState(compact);
   const [editing, setEditing] = useState<string | undefined>();
   const [day, setDay] = useState(today);
@@ -18,6 +19,7 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose }
   const [seconds, setSeconds] = useState('0');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState(''), [message, setMessage] = useState('');
+  useAndroidBackGuard(active,()=>{if(!open)return false;if(!(minutes||notes||seconds!=='0')||confirm('Скасувати незбережені зміни польоту?')){setOpen(false);setError('');onClose?.();}return true;});
   const stats = flightStats(drone.flights);
   const periods = flightPeriodStats(drone.flights,today());
   const ordered = [...drone.flights].reverse().sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
@@ -27,20 +29,20 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose }
     setSeconds(flight ? String(flight.durationSeconds % 60) : '0'); setNotes(flight?.notes ?? '');
     setError(''); setMessage(''); setOpen(true);
   }
-  function save(e: FormEvent<HTMLFormElement>) {
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(''); setMessage('');
     try {
       const m = Number(minutes), s = Number(seconds);
       if (!minutes || !seconds || !Number.isInteger(m) || m < 0 || !Number.isInteger(s) || s < 0 || s > 59) throw new Error('Вкажіть цілі хвилини та секунди від 0 до 59.');
-      if (onChange(saveDroneFlight(drones, drone.id, { date: day, durationSeconds: m * 60 + s, notes }, editing))) {
+      if (await onChange(saveDroneFlight(drones, drone.id, { date: day, durationSeconds: m * 60 + s, notes }, editing))) {
         setOpen(false); onClose?.(true); setMessage(editing ? 'Політ оновлено. Наліт перераховано.' : 'Політ додано. Наліт оновлено.');
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Не вдалося зберегти політ.'); }
   }
-  function remove(flight: DroneFlight) {
+  async function remove(flight: DroneFlight) {
     if (!confirm(`Видалити політ за ${displayDay(flight.date)} тривалістю ${formatFlightTime(flight.durationSeconds)}? Його час буде віднято від сумарного нальоту.`)) return;
     try {
-      if (onChange(removeDroneFlight(drones, drone.id, flight.id))) { setError(''); setMessage('Політ видалено. Наліт перераховано.'); }
+      if (await onChange(removeDroneFlight(drones, drone.id, flight.id))) { setError(''); setMessage('Політ видалено. Наліт перераховано.'); }
     } catch (e) { setError(e instanceof Error ? e.message : 'Не вдалося видалити політ.'); }
   }
   return <section aria-label="Наліт дрона" className="drone-flights">
