@@ -75,7 +75,7 @@ npm run android:debug
 cd android
 ./gradlew --no-daemon lintDebug testDebugUnitTest
 # З підключеним тестовим пристроєм або емулятором:
-./gradlew --no-daemon connectedDebugAndroidTest
+./gradlew --no-daemon :app:connectedDebugAndroidTest
 ```
 
 Згенеровані web-асети, локальні SDK-шляхи, keystore та APK не комітяться. Gradle wrapper і checksum зберігаються у Git.

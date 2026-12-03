@@ -131,7 +131,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -memory 1536
           working-directory: android
           script: |
-            ./gradlew --no-daemon --max-workers=2 connectedDebugAndroidTest
+            ./gradlew --no-daemon --max-workers=2 :app:connectedDebugAndroidTest
             if [ -f "$RUNNER_TEMP/fpv-workbench-preview.apk" ]; then python3 ../scripts/android-upgrade-test.py "$RUNNER_TEMP/fpv-baseline.apk" "$RUNNER_TEMP/fpv-workbench-preview.apk"; fi
 
       - name: Upload native test reports
