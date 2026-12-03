@@ -1,14 +1,16 @@
+import {useAndroidBackGuard} from './android';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
 import { appendDroneNote, type Drone } from './inventory-store';
 
-type Props = { drone: Drone; drones: Drone[]; owner: string; onChange: (drones: Drone[]) => boolean };
-export function DroneNotes({ drone, drones, owner, onChange }: Props) {
+type Props = { active?:boolean; drone: Drone; drones: Drone[]; owner: string; onChange: (drones: Drone[]) => boolean };
+export function DroneNotes({ drone, drones, owner, onChange, active=true }: Props) {
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  useAndroidBackGuard(active,()=>{if(!composing)return false;if(!(title||body)||confirm('Скасувати незбережений запис?')){setComposing(false);setTitle('');setBody('');setError('');}return true;});
   function addNote(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError(''); setMessage('');
     try {

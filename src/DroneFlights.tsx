@@ -1,3 +1,4 @@
+import {useAndroidBackGuard} from './android';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
 import { flightPeriodStats } from './insights';
@@ -9,8 +10,8 @@ function today() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 const displayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('uk-UA');
-type Props = { drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => boolean; compact?: boolean; onClose?:(saved?:boolean)=>void };
-export function DroneFlights({ drone, drones, onChange, compact=false, onClose }: Props) {
+type Props = { active?:boolean; drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => boolean; compact?: boolean; onClose?:(saved?:boolean)=>void };
+export function DroneFlights({ drone, drones, onChange, compact=false, onClose, active=true }: Props) {
   const [open, setOpen] = useState(compact);
   const [editing, setEditing] = useState<string | undefined>();
   const [day, setDay] = useState(today);
@@ -18,6 +19,7 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose }
   const [seconds, setSeconds] = useState('0');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState(''), [message, setMessage] = useState('');
+  useAndroidBackGuard(active,()=>{if(!open)return false;if(!(minutes||notes||seconds!=='0')||confirm('Скасувати незбережені зміни польоту?')){setOpen(false);setError('');onClose?.();}return true;});
   const stats = flightStats(drone.flights);
   const periods = flightPeriodStats(drone.flights,today());
   const ordered = [...drone.flights].reverse().sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
