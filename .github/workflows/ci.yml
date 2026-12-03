@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -57,14 +57,14 @@ jobs:
           retention-days: 7
 
       - name: Check GitHub Actions security
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
 
   android:
     name: Android debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,19 +72,19 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Set up Java
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
@@ -96,12 +96,66 @@ jobs:
 
       - name: Build and lint debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug lintDebug
+        run: ./gradlew --no-daemon --max-workers=2 assembleDebug lintDebug testDebugUnitTest
+
+      - name: Build APKs with the stable preview signature
+        id: preview
+        if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)
+        working-directory: android
+        env:
+          PREVIEW_KEYSTORE_BASE64: ${{ secrets.FPV_PREVIEW_KEYSTORE }}
+          FPV_PREVIEW_PASSWORD: ${{ secrets.FPV_PREVIEW_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export FPV_PREVIEW_KEYSTORE="$RUNNER_TEMP/fpv-preview.p12"
+          trap 'rm -f "$FPV_PREVIEW_KEYSTORE"' EXIT
+          printf '%s' "$PREVIEW_KEYSTORE_BASE64" | base64 --decode > "$FPV_PREVIEW_KEYSTORE"
+          chmod 600 "$FPV_PREVIEW_KEYSTORE"
+          ./gradlew --no-daemon --max-workers=2 assemblePreview -PfpvVersionCode=3 -PfpvVersionName=0.3.0-upgrade-baseline
+          cp app/build/outputs/apk/preview/app-preview.apk "$RUNNER_TEMP/fpv-baseline.apk"
+          ./gradlew --no-daemon --max-workers=2 assemblePreview
+          cp app/build/outputs/apk/preview/app-preview.apk "$RUNNER_TEMP/fpv-workbench-preview.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/fpv-workbench-preview.apk"
+          echo 'built=true' >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM for Android tests
+        run: sudo chmod a+rw /dev/kvm
+
+      - name: Verify native SQLite persistence on Android
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none -memory 1536
+          working-directory: android
+          script: |
+            ./gradlew --no-daemon --max-workers=2 :app:connectedDebugAndroidTest
+            if [ -f "$RUNNER_TEMP/fpv-workbench-preview.apk" ]; then python3 ../scripts/android-upgrade-test.py "$RUNNER_TEMP/fpv-baseline.apk" "$RUNNER_TEMP/fpv-workbench-preview.apk"; fi
+
+      - name: Upload native test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-test-reports
+          path: android/app/build/reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload test APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fpv-workbench-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload signed preview APK
+        if: steps.preview.outputs.built == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fpv-workbench-preview-signed
+          path: ${{ runner.temp }}/fpv-workbench-preview.apk
           if-no-files-found: error
           retention-days: 7
