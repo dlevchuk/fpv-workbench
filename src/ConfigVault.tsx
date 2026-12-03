@@ -1,3 +1,4 @@
+import {useAndroidBackGuard} from './android';
 import { useEffect, useState, type FormEvent } from 'react';
 import { parseCli, compareCli } from './cli';
 import { Icon } from './Icon';
@@ -6,13 +7,14 @@ import { DiffSummary, type ChangeFilter } from './DiffSummary';
 import { downloadText } from './Cabinet';
 import { droneStatuses, type Drone, type Snapshot } from './inventory-store';
 
-type Props = { drones: Drone[]; selectedId: string; snapshotId: string; onSelect: (id: string) => void; onChange: (drones: Drone[]) => boolean; onOpenCabinet: (id: string) => void };
-export function ConfigVault({ drones, selectedId, snapshotId, onSelect, onChange, onOpenCabinet }: Props) {
+type Props = { active?:boolean; drones: Drone[]; selectedId: string; snapshotId: string; onSelect: (id: string) => void; onChange: (drones: Drone[]) => boolean; onOpenCabinet: (id: string) => void };
+export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSelect, onChange, onOpenCabinet }: Props) {
   const [base, setBase] = useState(''), [next, setNext] = useState(snapshotId), [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  useAndroidBackGuard(active,()=>{if(!creating)return false;if(confirm('Закрити незбережений snapshot?'))setCreating(false);return true;});
   useEffect(() => { setNext(snapshotId); }, [snapshotId]);
   const drone = drones.find(d => d.id === selectedId) || drones[0];
   const snapshots = drone?.snapshots || [];

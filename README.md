@@ -121,3 +121,7 @@ Explorer uses readable tool names while editor tabs retain filenames. In demo mo
 Weather supports explicit city search using [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), based on GeoNames, with Ukrainian result names when available. Choosing a result or a saved location fetches a new forecast. Up to 50 named places may be saved locally with **Зберегти місце** and individually removed. Reopening the tool never automatically requests geolocation or a forecast. In demo mode places stay in memory and do not read or write the personal location store. Invalid or concurrently changed location storage is not overwritten.
 
 The responsive wind/gust graph uses the same hourly values as the table, shows gaps for missing values, and shares the selected hour with the forecast selector through its range control. No additional libraries or backend services are required.
+
+## Android preview
+
+The same React application can be bundled as an Android app with Capacitor. Android has touch navigation and native Back handling while the browser retains its IDE layout. Build with `npm run android:debug`, or download **fpv-workbench-debug** from a successful CI run. This first-stage preview is for test data; persistent native storage, system file sharing and native geolocation follow in separate PRs. See [Android development and limitations](docs/android.md).

@@ -1,3 +1,5 @@
+import {useAndroidBack,minimizeAndroid} from './android';
+import {androidBackDestination} from './navigation';
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workbench, type Page, type DemoStep } from './Workbench';
@@ -49,6 +51,11 @@ function App() {
       return false;
     }
   }
+  useAndroidBack(()=>{
+    const destination=androidBackDestination(page,selected);
+    if(destination){setSelected(destination.selected);setCabinetTab('inventory');setPage(destination.page);}
+    else minimizeAndroid();
+  });
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
   function navigate(next: Page) { if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');} setPage(next); }
   function openConfigs(id: string, snapshotId = '') { setSelected(id); setSnapshot(snapshotId); setPage('vault'); }
@@ -73,9 +80,9 @@ function App() {
   }
   return <Workbench key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
-    cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
+    cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
-    vault={<ConfigVault key={`${selected}-${demoAction}`} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
+    vault={<ConfigVault key={`${selected}-${demoAction}`} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}
       onOpenCabinet={id => {setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
 
