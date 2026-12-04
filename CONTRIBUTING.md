@@ -64,7 +64,8 @@ CI використовує Node.js 24, `npm ci`, unit-тести, TypeScript, p
 | Запуск | Android-перевірки | APK |
 | --- | --- | --- |
 | PR у `main` | Збірка застосунку, lint, JVM unit-тести | Без preview-підпису, емулятора та публікації APK |
-| Push у `main` | Пропущені; швидкі web-перевірки зберігаються | Не збирається |
+| Push у `main` з новою версією | Повний набір, підпис та upgrade на емуляторі | Автоматичні тег, preview Release, APK і SHA256SUMS після успіху |
+| Push у `main` з уже випущеною версією | Пропущені; web-перевірки зберігаються | Наявний реліз не змінюється |
 | Тег `v*` | Повний набір, емулятор і оновлення зі збереженням даних | Підписаний APK, SHA-256 і GitHub Release |
 | Щопонеділка або ручний запуск CI | Такий самий повний набір | Підписаний CI-артефакт на 7 днів, без Release |
 
@@ -82,4 +83,4 @@ Actions зафіксовані commit SHA. npm-кеш вимкнений для 
 
 Android-код розвивається в тому самому репозиторії та проходить той самий PR-процес. Інструкції й поточні обмеження: [docs/android.md](docs/android.md).
 
-Для змін Android-коду або Capacitor-залежностей запускайте `npm run android:sync`; за наявності JDK/SDK — `npm run android:debug` і `./gradlew --no-daemon lintDebug` у `android/`. У PR job **Android debug APK** перевіряє збірку, lint і JVM-тести; підписаний APK створюється лише в повному запуску (тег, ручний або щотижневий). Для злиття потрібні зелені **CI checks** і **Android debug APK**. Якщо JDK/SDK локально відсутні, явно вказуйте це у PR та перевіряйте результат Android-job на GitHub.
+Для змін Android-коду або Capacitor-залежностей запускайте `npm run android:sync`; за наявності JDK/SDK — `npm run android:debug` і `./gradlew --no-daemon lintDebug` у `android/`. У PR job **Android debug APK** перевіряє збірку, lint і JVM-тести; підписаний APK створюється у повному запуску (нова версія в `main`, тег, ручний або щотижневий). Для злиття потрібні зелені **CI checks** і **Android debug APK**. Якщо JDK/SDK локально відсутні, явно вказуйте це у PR та перевіряйте результат Android-job на GitHub.
