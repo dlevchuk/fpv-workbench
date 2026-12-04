@@ -59,7 +59,7 @@ test('native cabinet import, save and share preserve CLI; cancelling the CLI pic
  await page.evaluate(text=>{const state=(window as NativeWindow).nativeState;state.cancelFile=false;state.files.cli=text;},cli);
  await page.getByRole('button',{name:'Імпортувати CLI з файлу',exact:true}).click();
  await expect(draft).toHaveValue(cli.replace(/\r\n/g,'\n'));
- await page.getByRole('button',{name:'Зберегти snapshot',exact:true}).click();
+ await page.getByRole('button',{name:'Переглянути CLI',exact:true}).click();await page.getByRole('button',{name:'Зберегти snapshot',exact:true}).click();
  await expect(page.getByRole('combobox',{name:'Порівняти з',exact:true}).locator('option:checked')).toHaveText('Imported CLI');
  await page.getByRole('button',{name:'Експорт оригіналу',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.exports.length)).toBe(3);

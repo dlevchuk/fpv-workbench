@@ -179,3 +179,8 @@ export function editDroneNote(drones:Drone[],droneId:string,noteId:string,input:
  if(!drones.find(d=>d.id===droneId)?.noteCommits.some(n=>n.id===noteId))throw new Error(t("Запис не знайдено."));
  return drones.map(d=>d.id!==droneId?d:{...d,noteCommits:d.noteCommits.map(n=>n.id!==noteId?n:{...n,title,body,modifiedAt:new Date().toISOString()})});
 }
+
+export function updateSnapshotMetadata(drones:Drone[],droneId:string,snapshotId:string,input:{name:string;notes:string;verified:boolean}){
+ const name=text(input.name.trim(),120,true),notes=text(input.notes,8000);if(typeof input.verified!=='boolean'||!drones.find(d=>d.id===droneId)?.snapshots.some(s=>s.id===snapshotId))throw new Error(t('Некоректний формат даних.'));
+ return drones.map(d=>d.id!==droneId?d:{...d,snapshots:d.snapshots.map(s=>s.id!==snapshotId?s:{...s,name,notes,verified:input.verified})});
+}

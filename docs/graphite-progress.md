@@ -26,12 +26,16 @@ The redesign is being delivered in reviewable increments. The current increment 
 - Local photos, complete ZIP export/import preview, atomic restore and previous-state recovery.
 - Durable channel settings included in backups.
 
-## Next increments
+## Completed product features
 
-1. Verified offline preset catalog.
-2. Mobile unified CLI comparison and complete snapshot metadata editing.
-3. Interactive multi-layer weather chart, local forecast cache and remaining flight journal refinements.
-4. Complete settings/update checks and destructive reset.
-5. Physical Pixel 7a checks and a separately authorized signed Release.
+- Offline preset catalog with ten hardware variants, manufacturer sources and verification date. Presets create independent editable drafts; no factory CLI or third-party photos are bundled. Quad is explicitly labeled as an illustration.
+- CLI import preview, immutable source/date, editable name/comment/verified metadata, responsive unified/side-by-side comparison, swap, search and change counts.
+- Flight journal grouped by day with all/7/30/custom list filters; independent 7/30 calendar-day chart including zero-flight days.
+- Interactive weather chart with a shared time axis and separate wind/cloud/rain scales, selectable layers, 6/12/24/48-hour windows, day/night shading and selected-hour details. AGL remains an estimate. Last successful forecast is cached locally; failed refresh preserves its original timestamp.
+- Saved-place rename and channel-result copy/share.
+- Settings with complete ZIP backup, actual native version/build, bundled release notes and manual anonymous GitHub stable/preview checks. No downgrade links or automatic requests.
+- Explicit delete-all flow offers ZIP first and requires typing `ВИДАЛИТИ`. It clears app-owned local data/internal backups only; external ZIP exports remain untouched.
 
-No merge or new GitHub Release is included in this increment.
+## Verification and release gates
+
+Local unit/browser checks and full Android CI are recorded in the accompanying PR. Physical Pixel 7a upgrade and system UI verification are separate checks; an emulator result does not substitute for them. A signed GitHub Release requires a separately reviewed tag. No merge or Release publication is included in this increment.

@@ -32,7 +32,7 @@ test('drone photo and all historical data roundtrip through ZIP; invalid import 
 
 test('language changes protect drafts and preserve stored names, notes and CLI',async({page})=>{
  await page.addInitScript(({seed,cabinetKey})=>{if(!localStorage.getItem(cabinetKey))localStorage.setItem(cabinetKey,JSON.stringify(seed));},{seed,cabinetKey});
- await page.goto('/');await page.getByRole('button',{name:'Додати дрон',exact:true}).click();await page.getByLabel('Назва *',{exact:true}).fill('Мій дрон');
+ await page.goto('/');await page.getByRole('button',{name:'Додати дрон',exact:true}).click();await page.getByRole('button',{name:'Власна збірка',exact:true}).click();await page.getByLabel('Назва *',{exact:true}).fill('Мій дрон');
  await page.getByRole('button',{name:'Скасувати',exact:true}).focus();await page.keyboard.press('Shift+Tab');await expect(page.getByLabel('Серійний номер',{exact:true})).toBeFocused();await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Скасувати',exact:true})).toBeFocused();
  page.once('dialog',d=>d.dismiss());await page.keyboard.press('Escape');await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Мій дрон');
  page.once('dialog',d=>d.dismiss());await page.locator('#workbench-language').evaluate((el:HTMLSelectElement)=>{el.value='en';el.dispatchEvent(new Event('change',{bubbles:true}));});await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Мій дрон');expect(await page.evaluate(()=>localStorage.getItem('fpv-workbench:language:v1'))).toBeNull();
