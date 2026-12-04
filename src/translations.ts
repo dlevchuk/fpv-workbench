@@ -67,6 +67,8 @@ export const english:Record<string,string>={
  "Інструкції до обладнання й основи роботи з LiPo.": "Equipment manuals and LiPo basics.",
  "Інструкції та файли для контролерів, стеків, відеопередавачів й іншого обладнання.": "Manuals and files for flight controllers, stacks, video transmitters and other equipment.",
  "Інструменти": "Tools",
+ "Назад": "Back",
+ "Розподіл відеоканалів": "Video channel allocation",
  "Інтервали між сусідніми каналами": "Adjacent channel gaps",
  "Історія snapshot": "Snapshot history",
  "Історія конфігурацій": "Config history",

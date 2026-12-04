@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location' | 'book' | 'external' | 'settings';
+export type IconName = 'back' | 'tools' | 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location' | 'book' | 'external' | 'settings';
 const shapes: Record<IconName, ReactNode> = {
+  back: <path d="M20 12H4m7-7-7 7 7 7"/>,
+  tools: <path d="M21 6a6 6 0 0 1-8 7l-7 7a2 2 0 1 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4Z"/>,
   settings: <><path d="m9 3-1 3-3 1-2 3 2 2-1 3 2 3 3-1 3 2 3-2 3 1 2-3-1-3 2-2-2-3-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></>,
   book: <><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></>,
   external: <><path d="M14 3h7v7m0-7L10 14M10 3H4v17h17v-6"/></>,

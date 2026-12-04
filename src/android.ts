@@ -5,12 +5,16 @@ import {App} from '@capacitor/app';
 export const isAndroid=Capacitor.getPlatform()==='android';
 const backEvent='fpv:android-back';
 
+export function dispatchAndroidBack(onBack:()=>void) {
+  if(window.dispatchEvent(new Event(backEvent,{cancelable:true})))onBack();
+}
+
 export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
   const latest=useRef({onBack,canHandle});latest.current={onBack,canHandle};
   useEffect(()=>{
     if(!isAndroid)return;
     const listener=App.addListener('backButton',()=>{
-      if(latest.current.canHandle()&&window.dispatchEvent(new Event(backEvent,{cancelable:true})))latest.current.onBack();
+      if(latest.current.canHandle())dispatchAndroidBack(latest.current.onBack);
     });
     void listener.catch(error=>console.error('Android back listener:',error));
     return ()=>{void listener.then(handle=>handle.remove()).catch(error=>console.error('Android back cleanup:',error));};

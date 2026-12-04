@@ -1,6 +1,6 @@
 import {clearDemoPhotos} from './files';
 import {t} from './i18n.ts';
-import {isAndroid,useAndroidBack,minimizeAndroid,requestLeave} from './android';
+import {isAndroid,useAndroidBack,minimizeAndroid,requestLeave,dispatchAndroidBack} from './android';
 import {androidBackDestination} from './navigation';
 import {commitDocuments,documents,readDocument} from './storage';
 import React, { useEffect,useLayoutEffect, useRef, useState } from 'react';
@@ -67,11 +67,15 @@ function App() {
       return false;
     } finally {savingLock.current=false;setSaving(false);}
   }
-  useAndroidBack(()=>{
+  function goBack() {
     const destination=androidBackDestination(page,selected);
     if(destination){setSelected(destination.selected);setCabinetTab('inventory');setPage(destination.page);}
     else minimizeAndroid();
-  },()=>!savingLock.current);
+  }
+  useAndroidBack(goBack,()=>!savingLock.current);
+  function pressBack() {
+    if(!savingLock.current)dispatchAndroidBack(goBack);
+  }
   useEffect(()=>{if(!selected||demo||!ready||blocked)return;const current=data.drones.find(d=>d.id===selected);if(current)void commit({...data,drones:data.drones.map(d=>d.id===selected?{...d,lastOpenedAt:new Date().toISOString()}:d)});},[selected]);
   useLayoutEffect(()=>{document.querySelectorAll<HTMLElement>('.editor-content').forEach(el=>{el.scrollTop=0;el.scrollLeft=0;});window.scrollTo(0,0);},[page,selected,cabinetTab,demoAction,demo,ready]);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
@@ -99,7 +103,7 @@ function App() {
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
-  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} notice={demo ? demoError : error}
+  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
     cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
