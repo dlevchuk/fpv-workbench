@@ -101,6 +101,12 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
 
+      - name: Fetch the published migration baseline
+        if: github.event_name != 'pull_request'
+        run: |
+          curl --fail --location --max-time 60 --max-filesize 30000000 --output "$RUNNER_TEMP/fpv-baseline.apk" https://github.com/dlevchuk/fpv-workbench/releases/download/v0.3.0/fpv-workbench-0.3.0-android.apk
+          printf '%s  %s\n' ae6d126563fe7e205bc0110ef033923d8a2e031fdc0284caeaa6edf76784cb49 "$RUNNER_TEMP/fpv-baseline.apk" | sha256sum --check
+
       - name: Build APKs with the stable preview signature
         id: preview
         if: github.event_name != 'pull_request'
@@ -114,8 +120,6 @@ jobs:
           trap 'rm -f "$FPV_PREVIEW_KEYSTORE"' EXIT
           printf '%s' "$PREVIEW_KEYSTORE_BASE64" | base64 --decode > "$FPV_PREVIEW_KEYSTORE"
           chmod 600 "$FPV_PREVIEW_KEYSTORE"
-          ./gradlew --no-daemon --max-workers=2 :app:assemblePreview -PfpvVersionCode=3 -PfpvVersionName=0.3.0-upgrade-baseline
-          cp app/build/outputs/apk/preview/app-preview.apk "$RUNNER_TEMP/fpv-baseline.apk"
           ./gradlew --no-daemon --max-workers=2 :app:assemblePreview
           cp app/build/outputs/apk/preview/app-preview.apk "$RUNNER_TEMP/fpv-workbench-preview.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/fpv-workbench-preview.apk"

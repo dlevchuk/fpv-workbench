@@ -25,5 +25,10 @@ public class WorkbenchStoragePlugin extends Plugin {
         } catch (WorkbenchDatabase.Conflict error) { call.reject("Дані змінилися. Відкрийте застосунок повторно перед збереженням.", "CONFLICT"); }
         catch (Exception error) { call.reject("Не вдалося зберегти SQLite. Попередні дані залишилися без змін. " + error.getMessage(), "STORAGE_WRITE", error); }
     }
+    @PluginMethod public void commit(PluginCall call) {
+        getBridge().execute(()->{try{database.commit(call.getArray("changes"),Boolean.TRUE.equals(call.getBoolean("backup")));call.resolve();}
+        catch(WorkbenchDatabase.Conflict error){call.reject("Дані змінилися.","CONFLICT");}
+        catch(Exception error){call.reject("Відновлення не виконано. Попередні дані збережено.","STORAGE_WRITE",error);}});
+    }
     @Override protected void handleOnDestroy() { if (database != null) database.close(); }
 }

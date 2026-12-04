@@ -23,7 +23,7 @@ test('Android touch navigation and Back follow the screen hierarchy',async({page
   await back(page);
   await expect(page.getByRole('heading',{name:'Інструменти',exact:true})).toBeVisible();
   await back(page);
-  await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Мої дрони',exact:true})).toBeVisible();
   await back(page);
   await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.minimized)).toBe(1);
   await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
@@ -43,7 +43,7 @@ test('Android Back protects an unsaved drone card and consumes cancellation',asy
   page.once('dialog',dialog=>dialog.accept());
   await back(page);
   await expect(page.getByRole('form',{name:'Редагування картки дрона'})).toBeHidden();
-  await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Мої дрони',exact:true})).toBeVisible();
 });
 
 
@@ -82,7 +82,8 @@ test('Android safe area keeps controls inside system bars and follows viewport c
   await setInsets(32,0,0,0);
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await expectBounds(32,0,0,0);
-  expect(await page.locator('.editor-content').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  expect(await page.locator('.full-screen-form').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Скасувати',exact:true}).click();
   // Older WebView: native padding already consumed insets; do not add them twice.
   await setInsets(0,0,0,0);
   await expectBounds(0,0,0,0);

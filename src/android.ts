@@ -17,13 +17,16 @@ export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
   },[]);
 }
 
-/** Visible editors consume Back before the top-level navigation changes. */
-export function useAndroidBackGuard(active:boolean, handle:()=>boolean) {
-  useEffect(()=>{
-    if(!isAndroid||!active)return;
-    const listener=(event:Event)=>{if(handle()){event.preventDefault();event.stopImmediatePropagation();}};
-    window.addEventListener(backEvent,listener);
-    return ()=>window.removeEventListener(backEvent,listener);
-  },[active,handle]);
+const leaveEvent='fpv:leave-editor';
+export function requestLeave(){return window.dispatchEvent(new Event(leaveEvent,{cancelable:true}));}
+/** Undefined means no editor; true closes it; false preserves the draft. */
+export function useAndroidBackGuard(active:boolean,handle:()=>boolean|undefined){
+ useEffect(()=>{
+  if(!active)return;
+  const back=(event:Event)=>{if(handle()!==undefined){event.preventDefault();event.stopImmediatePropagation();}};
+  const leave=(event:Event)=>{if(handle()===false){event.preventDefault();event.stopImmediatePropagation();}};
+  window.addEventListener(backEvent,back);window.addEventListener(leaveEvent,leave);
+  return()=>{window.removeEventListener(backEvent,back);window.removeEventListener(leaveEvent,leave);};
+ },[active,handle]);
 }
 export function minimizeAndroid(){void App.minimizeApp().catch(error=>console.error('Android minimize:',error));}

@@ -1,6 +1,6 @@
 # Graphite / Quad implementation
 
-The redesign is being delivered in reviewable increments. This branch provides the Android and web shell foundation; it does not complete stage 1 or migrate cabinet data.
+The redesign is being delivered in reviewable increments. The current increment adds inventory v3, protected full-screen editors, local photos, UA/EN/system languages and transactional ZIP backup/restore. See [cabinet v3](cabinet-v3.md) for migration, limits and validation details.
 
 ## Implemented
 
@@ -16,12 +16,22 @@ The redesign is being delivered in reviewable increments. This branch provides t
 
 ![Android settings](design/graphite-settings.png)
 
+## Implemented after the shell foundation
+
+- Centralized UA/EN/system language preference and locale formatting on both platforms.
+- Full-screen editors with keyboard focus trapping and shared discard protection.
+- Drone card/list, model/frame/photo, three statuses, archive and typed permanent deletion.
+- Editable/searchable commit-style notes retaining original and modified dates.
+- Schema v3 migration with an exact pre-migration rollback copy; web documents move to IndexedDB transactions.
+- Local photos, complete ZIP export/import preview, atomic restore and previous-state recovery.
+- Durable channel settings included in backups.
+
 ## Next increments
 
-1. Complete stage 1: centralized UA/EN/system translations, full-screen forms, dirty-form navigation guard, large-font/keyboard/landscape verification.
-2. Versioned cabinet schema and pre-migration backup, persistent photos, atomic ZIP restore. Resolve old status mapping before migration.
-3. Drone list/detail, notes and flights; then offline presets and mobile CLI comparison.
-4. Channel preferences, interactive weather/cache, updates and complete settings.
-5. Previous-release migration, full native checks and physical Pixel 7a validation before release.
+1. Verified offline preset catalog.
+2. Mobile unified CLI comparison and complete snapshot metadata editing.
+3. Interactive multi-layer weather chart, local forecast cache and remaining flight journal refinements.
+4. Complete settings/update checks and destructive reset.
+5. Physical Pixel 7a checks and a separately authorized signed Release.
 
-No data migration, new APK release or merge is included in this increment. Existing JSON export remains available in the cabinet until ZIP support is implemented.
+No merge or new GitHub Release is included in this increment.

@@ -1,3 +1,4 @@
+import {t} from './i18n.ts';
 import type { DroneFlight } from './inventory-store';
 
 export function buildFlightTimeline(flights: DroneFlight[]) {
@@ -13,7 +14,7 @@ export function buildFlightTimeline(flights: DroneFlight[]) {
   });
   return { points: all.slice(-30), totalDays: all.length };
 }
-export const changeLabels = { added: 'Додано', removed: 'Видалено з експорту', changed: 'Змінено', unchanged: 'Без змін' } as const;
+export const changeLabels = { added: t("Додано"), removed: t("Видалено з експорту"), changed: t("Змінено"), unchanged: t("Без змін") } as const;
 export type ChangeKind = keyof typeof changeLabels;
 export function summarizeChanges(changes: { status: string }[]) {
   const counts: Record<ChangeKind, number> = { added: 0, removed: 0, changed: 0, unchanged: 0 };
@@ -24,7 +25,7 @@ export function summarizeChanges(changes: { status: string }[]) {
 /** Calendar week (Monday onward) and month, excluding future-dated records. */
 export function flightPeriodStats(flights: DroneFlight[], day: string) {
   const date = new Date(day+'T00:00:00Z');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==day) throw new Error('Некоректна дата підсумку.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==day) throw new Error(t("Некоректна дата підсумку."));
   date.setUTCDate(date.getUTCDate() - (date.getUTCDay()+6)%7);
   const weekStart=date.toISOString().slice(0,10), monthStart=day.slice(0,7)+'-01';
   const sum=(start:string)=>flights.filter(f=>f.date>=start&&f.date<=day).reduce((s,f)=>({count:s.count+1,seconds:s.seconds+f.durationSeconds}),{count:0,seconds:0});

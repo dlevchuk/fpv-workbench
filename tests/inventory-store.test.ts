@@ -5,22 +5,22 @@ const cli = '# Betaflight / STM32F405 4.5.1 Jun\r\nset motor_pwm_protocol = DSHO
 const legacy = [{id:'d1',name:'Freestyle',frame:'5 inch',fc:'F405',notes:'До ремонту\nПеревірити мотор',snapshots:[{id:'s1',name:'Stable',notes:'До налаштування',cli,date:'2026-11-19T10:00:00Z'}]}];
 test('legacy migration preserves all existing CLI, notes, IDs and dates',()=>{
  const data=decodeCabinet(JSON.stringify(legacy));
- assert.equal(data.version,2);
+ assert.equal(data.version,3);
  const d=data.drones[0];
  assert.equal(d.id,'d1');assert.equal(d.notes,legacy[0].notes);assert.equal(d.fc,'F405');
- assert.equal(d.inventoryId,'');assert.equal(d.status,'unknown');assert.equal(d.createdAt,null);
+ assert.equal(d.inventoryId,'');assert.equal(d.status,'maintenance');assert.equal(d.createdAt,null);
  assert.deepEqual(d.snapshots,legacy[0].snapshots);
  assert.equal(d.snapshots[0].cli,cli);
 });
 test('backup roundtrip includes profile, components, statuses, notes and unchanged original snapshots',()=>{
  const data=decodeCabinet(JSON.stringify(legacy));
- data.profile.name='FPV Team';Object.assign(data.drones[0],{inventoryId:'FPV-001',serial:'ABC',status:'repair',esc:'55A',motors:'2207',vtx:'TX2501',camera:'Analog',receiver:'ELRS',battery:'6S'});
+ data.profile.name='FPV Team';Object.assign(data.drones[0],{serial:'ABC',status:'maintenance',model:'Custom',frame:'5″',vtx:'TX2501',camera:'Analog',receiver:'ELRS'});
  const roundtrip=decodeCabinet(encodeCabinet(data));
  assert.deepEqual(roundtrip,data);
  assert.deepEqual(roundtrip.drones[0].snapshots,legacy[0].snapshots);
 });
 test('invalid backups are rejected before they can enter storage or reach the CLI parser UI',()=>{
- for(const value of [null,{}, {version:3,profile:{name:''},drones:[]},[null]])assert.throws(()=>decodeCabinet(JSON.stringify(value)));
+ for(const value of [null,{}, {version:99,profile:{name:''},drones:[]},[null]])assert.throws(()=>decodeCabinet(JSON.stringify(value)));
  const data=decodeCabinet(JSON.stringify(legacy));
  data.drones[0].status='__proto__' as never;assert.throws(()=>encodeCabinet(data));
  data.drones[0].status='ready';data.drones[0].snapshots[0].date='bad';assert.throws(()=>encodeCabinet(data));
@@ -45,18 +45,14 @@ test('failed storage writes and concurrent changes preserve previous data',()=>{
 });
 test('new inventory entries start with empty components and isolated snapshot histories',()=>{
  const a=newDrone(),b=newDrone();a.snapshots.push(legacy[0].snapshots[0]);
- assert.notEqual(a.id,b.id);assert.equal(b.snapshots.length,0);assert.equal(a.status,'unknown');
+ assert.notEqual(a.id,b.id);assert.equal(b.snapshots.length,0);assert.equal(a.status,'maintenance');
  const state=emptyCabinet();state.drones=[{...a,name:'Test'}];assert.doesNotThrow(()=>encodeCabinet(state));
 });
 
-test('frame diameter and motor KV survive backup; missing new fields stay empty',()=>{
- const state=decodeCabinet(JSON.stringify(legacy));
- assert.equal(state.drones[0].frameDiameterInches,null);assert.equal(state.drones[0].motorKv,null);
- Object.assign(state.drones[0],{frameDiameterInches:7.5,motorKv:1750,vtx:'SKYZONE TX2501'});
- const restored=decodeCabinet(encodeCabinet(state));
- assert.equal(restored.drones[0].frameDiameterInches,7.5);assert.equal(restored.drones[0].motorKv,1750);assert.equal(restored.drones[0].vtx,'SKYZONE TX2501');
+test('frame text and numeric KV survive backup; invalid values are rejected',()=>{
+ const state=decodeCabinet(JSON.stringify(legacy));Object.assign(state.drones[0],{frame:'65 мм',motorKv:1750});
+ assert.equal(decodeCabinet(encodeCabinet(state)).drones[0].frame,'65 мм');
  for(const motorKv of [-1,0,1.5,Infinity,'1750'])assert.throws(()=>encodeCabinet({...state,drones:[{...state.drones[0],motorKv: motorKv as number}]}));
- for(const frameDiameterInches of [-1,0,'7'])assert.throws(()=>encodeCabinet({...state,drones:[{...state.drones[0],frameDiameterInches:frameDiameterInches as number}]}));
 });
 
 test('editing an older inventory draft preserves snapshots added in Config Vault meanwhile',()=>{
@@ -69,25 +65,25 @@ test('editing an older inventory draft preserves snapshots added in Config Vault
  assert.equal(result[0].vtx,'New VTX');assert.equal(result[0].notes,legacy[0].notes);assert.equal(result[0].createdAt,null);
  const other={...newDrone(),name:'Other',inventoryId:'FPV-001'};
  data.drones[0].inventoryId='FPV-001';
- assert.throws(()=>updateDroneDetails(data.drones,other),/використовується/);
+ assert.equal(updateDroneDetails(data.drones,other).at(-1)?.inventoryId,'');
 });
 
 test('previous plain notes migrate exactly once without inventing a historical timestamp',()=>{
  const data=decodeCabinet(JSON.stringify(legacy));
  const note=data.drones[0].noteCommits[0];
  assert.equal(note.id,'legacy-notes');assert.equal(note.body,legacy[0].notes);assert.equal(note.createdAt,null);
- assert.equal(decodeCabinet(encodeCabinet(data)).drones[0].noteCommits.length,1);
+ assert.equal(decodeCabinet(encodeCabinet(data)).drones[0].noteCommits.length,2);
  const oldV2=JSON.parse(encodeCabinet(data));delete oldV2.drones[0].noteCommits;
  assert.deepEqual(decodeCabinet(JSON.stringify(oldV2)).drones[0].noteCommits,[note]);
- const blank=structuredClone(legacy);blank[0].notes='';assert.equal(decodeCabinet(JSON.stringify(blank)).drones[0].noteCommits.length,0);
+ const blank=structuredClone(legacy);blank[0].notes='';assert.equal(decodeCabinet(JSON.stringify(blank)).drones[0].noteCommits.length,1);
 });
 test('commit-style notes append with fixed author and date while preserving prior records and CLI',()=>{
  const original=decodeCabinet(JSON.stringify(legacy));const before=structuredClone(original);
  const one=appendDroneNote(original.drones,'d1',{title:'  Замінено VTX  ',body:'Модель TX2501\nПеревірити зображення'},'FPV Team');
- const note=one[0].noteCommits[1];assert.equal(note.title,'Замінено VTX');assert.equal(note.author,'FPV Team');assert.ok(Number.isFinite(Date.parse(note.createdAt!)));
+ const note=one[0].noteCommits[2];assert.equal(note.title,'Замінено VTX');assert.equal(note.author,'FPV Team');assert.ok(Number.isFinite(Date.parse(note.createdAt!)));
  assert.deepEqual(original,before);assert.deepEqual(one[0].snapshots,original.drones[0].snapshots);
  const two=appendDroneNote(one,'d1',{title:'Тестовий політ',body:''},'Інший автор');
- assert.deepEqual(two[0].noteCommits[1],note);assert.notEqual(two[0].noteCommits[2].id,note.id);
+ assert.deepEqual(two[0].noteCommits[2],note);assert.notEqual(two[0].noteCommits[3].id,note.id);
  const restored=decodeCabinet(encodeCabinet({...original,drones:two}));assert.deepEqual(restored.drones[0].noteCommits,two[0].noteCommits);
  const staleDraft=structuredClone(original.drones[0]);staleDraft.fc='New FC';
  assert.deepEqual(updateDroneDetails(two,staleDraft)[0].noteCommits,two[0].noteCommits);

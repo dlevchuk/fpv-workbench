@@ -1,7 +1,9 @@
-import {isAndroid,useAndroidBack,minimizeAndroid} from './android';
+import {clearDemoPhotos} from './files';
+import {t} from './i18n.ts';
+import {isAndroid,useAndroidBack,minimizeAndroid,requestLeave} from './android';
 import {androidBackDestination} from './navigation';
-import {documents,readDocument} from './storage';
-import React, { useEffect, useRef, useState } from 'react';
+import {commitDocuments,documents,readDocument} from './storage';
+import React, { useEffect,useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workbench, type Page, type DemoStep } from './Workbench';
 import { Cabinet } from './Cabinet';
@@ -13,9 +15,11 @@ import './style.css';
 async function readInitial() {
   try {
     const raw = await readDocument(storageKey,decodeCabinet);
-    return { data: raw ? decodeCabinet(raw) : emptyCabinet(), raw, error: '' };
+    const data=raw?decodeCabinet(raw):emptyCabinet();
+    if(raw&&(Array.isArray(JSON.parse(raw))||JSON.parse(raw).version===2)){const migrated=encodeCabinet(data);try{await commitDocuments([{key:storageKey,value:migrated,expected:raw}],true);return {data,raw:migrated,error:''};}catch(e){if((e as {code?:string}).code!=='CONFLICT')throw e;const latest=await documents.read(storageKey);if(!latest||JSON.parse(latest).version!==3)throw e;return {data:decodeCabinet(latest),raw:latest,error:''};}}
+    return {data,raw,error:''};
   } catch {
-    return { data: emptyCabinet(), raw: null, error: 'Не вдалося прочитати кабінет. Дані не перезаписано. Відновіть резервну копію або перевірте доступ до сховища.' };
+    return { data: emptyCabinet(), raw: null, error: t("Не вдалося прочитати кабінет. Дані не перезаписано. Відновіть резервну копію або перевірте доступ до сховища.") };
   }
 }
 function App() {
@@ -43,23 +47,23 @@ function App() {
     void readInitial().then(initial=>{if(cancelled)return;setData(initial.data);previousRaw.current=initial.raw;setError(initial.error);setBlocked(Boolean(initial.error));setReady(true);});
     return ()=>{cancelled=true;};
   },[demo,ready]);
-  async function commit(next: CabinetData, restore = false) {
+  async function commit(next: CabinetData, restore = false, extras?:{places:string;channels:string}) {
     if (demo) {
       try { setDemoData(decodeCabinet(encodeCabinet(next))); setDemoError(''); return true; }
-      catch (e) { setDemoError(e instanceof Error ? e.message : 'Не вдалося оновити демо.'); return false; }
+      catch (e) { setDemoError(e instanceof Error ? e.message : t("Не вдалося оновити демо.")); return false; }
     }
-    if(savingLock.current){setError('Зачекайте завершення поточного збереження.');return false;}
+    if(savingLock.current){setError(t("Зачекайте завершення поточного збереження."));return false;}
     savingLock.current=true;setSaving(true);
     try {
-      if (blocked && !restore) throw new Error('Збереження заблоковане, щоб не перезаписати непрочитані дані. Скористайтеся відновленням резервної копії.');
+      if (blocked && !restore) throw new Error(t("Збереження заблоковане, щоб не перезаписати непрочитані дані. Скористайтеся відновленням резервної копії."));
       const expected = restore ? await documents.read(storageKey) : previousRaw.current;
       const raw = encodeCabinet(next);
-      await documents.write(storageKey,raw,expected);
+      if(restore){const changes=[{key:storageKey,value:raw,expected}];if(extras)for(const [key,value] of [['fpv-weather-places:v1',extras.places],['fpv-channels:v1',extras.channels]])changes.push({key,value,expected:await documents.read(key)});await commitDocuments(changes,true);}else await documents.write(storageKey,raw,expected);
       previousRaw.current = raw;
       setData(next); setError(''); setBlocked(false);
       return true;
     } catch (e) {
-      setError(e instanceof DOMException && e.name === 'QuotaExceededError' ? 'Сховище браузера переповнене. Дані не збережено; експортуйте кабінет для резервної копії.' : e instanceof Error ? e.message : 'Не вдалося зберегти дані.');
+      setError(e instanceof DOMException && e.name === 'QuotaExceededError' ? t("Сховище браузера переповнене. Дані не збережено; експортуйте кабінет для резервної копії.") : e instanceof Error ? e.message : t("Не вдалося зберегти дані."));
       return false;
     } finally {savingLock.current=false;setSaving(false);}
   }
@@ -68,18 +72,21 @@ function App() {
     if(destination){setSelected(destination.selected);setCabinetTab('inventory');setPage(destination.page);}
     else minimizeAndroid();
   },()=>!savingLock.current);
+  useEffect(()=>{if(!selected||demo||!ready||blocked)return;const current=data.drones.find(d=>d.id===selected);if(current)void commit({...data,drones:data.drones.map(d=>d.id===selected?{...d,lastOpenedAt:new Date().toISOString()}:d)});},[selected]);
+  useLayoutEffect(()=>{document.querySelectorAll<HTMLElement>('.editor-content').forEach(el=>{el.scrollTop=0;el.scrollLeft=0;});window.scrollTo(0,0);},[page,selected,cabinetTab,demoAction,demo,ready]);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
-  function navigate(next: Page) { if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');} setPage(next); }
+  function navigate(next: Page) { if(savingLock.current||!requestLeave())return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');} setPage(next); }
   function openConfigs(id: string, snapshotId = '') { setSelected(id); setSnapshot(snapshotId); setPage('vault'); }
   function showDemoStep(step:DemoStep) {
     if(!demo)return;
     const drone=activeData.drones.find(d=>d.snapshots.length>=2);
-    if(!drone){setDemoError('Для сценарію потрібен дрон із двома snapshot. Скиньте демо, щоб відновити приклади.');return;}
+    if(!drone){setDemoError(t("Для сценарію потрібен дрон із двома snapshot. Скиньте демо, щоб відновити приклади."));return;}
     setDemoAction(n=>n+1);setDemoStep(step);setDemoError('');setSelected(drone.id);setCabinetTab(step==='history'?'configs':'inventory');
     setSnapshot(step==='compare'?drone.snapshots[drone.snapshots.length-1].id:'');setPage(step==='compare'?'vault':'cabinet');
   }
   function changeDemo() {
-    if(isAndroid)return;
+    if(isAndroid||!requestLeave())return;
+    clearDemoPhotos();
     const next = !demo;
     const url = new URL(window.location.href);
     if (next) url.searchParams.set('demo', '1'); else url.searchParams.delete('demo');
@@ -87,18 +94,18 @@ function App() {
     setDemo(next); setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   function resetDemo() {
-    if (!demo || !confirm('Відновити початковий демо-набір? Зміни в демо буде скинуто; особистий кабінет не зміниться.')) return;
-    setDemoData(createDemoCabinet()); setDemoError(''); setDemoRevision(n => n + 1);
+    if (!demo || !confirm(t("Відновити початковий демо-набір? Зміни в демо буде скинуто; особистий кабінет не зміниться."))) return;
+    clearDemoPhotos();setDemoData(createDemoCabinet()); setDemoError(''); setDemoRevision(n => n + 1);
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
-  if(!demo&&!ready)return <div className="loading-workspace" role="status">Завантаження кабінету…</div>;
+  if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
   return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
     cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
     vault={<ConfigVault key={`${selected}-${demoAction}`} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}
-      onOpenCabinet={id => {setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
+      onOpenCabinet={id => {if(!requestLeave())return;setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
 
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);

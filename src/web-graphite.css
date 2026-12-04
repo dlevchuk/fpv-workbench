@@ -14,3 +14,5 @@
 .web-graphite .welcome-comment{color:var(--accent)}
 .web-graphite .primary:hover{background:var(--accent);filter:brightness(.95)}
 @media(max-width:700px){.web-graphite .ide-titlebar{gap:8px;padding:10px 12px}.web-graphite .title-divider,.web-graphite .title-project{display:none}.web-graphite .web-theme{max-width:130px}.web-graphite .quad-logo{width:24px;height:24px}.web-graphite .workspace-page{padding:20px 16px}}
+.web-graphite .web-language{display:flex;align-items:center;gap:8px;margin-left:auto}.web-graphite .web-language label{margin:0}.web-graphite .web-language select{width:130px;min-height:36px;margin:0;padding:6px 10px;font-size:.9rem}.web-graphite .web-theme{margin-left:0}
+.web-graphite [role=dialog]{position:fixed;inset:0;z-index:30;overflow-y:auto;overscroll-behavior:contain;background:var(--canvas);padding:16px clamp(16px,10vw,140px)}.web-graphite [role=dialog] .full-screen-form{max-width:900px;margin-inline:auto;padding-bottom:24px}

@@ -1,3 +1,5 @@
+import {LanguageSelector} from './LanguageSelector';
+import {t} from './i18n.ts';
 import type {ReactNode} from 'react';
 import type {Page} from './navigation';
 import {Icon} from './Icon';
@@ -17,16 +19,16 @@ export function AndroidWorkbench({vault,cabinet,page,onNavigate,notice,saving=fa
    <div hidden={page!=='cabinet'}>{cabinet}</div><div hidden={page!=='vault'}>{vault}</div>
    <div hidden={page!=='weather'} className="workspace-page"><FlightWeather/></div>
    <div hidden={page!=='calculators'} className="workspace-page"><ChannelCalculator/></div>
-   {page==='tools'&&<section className="workspace-page"><div className="page-heading"><div><h1>Інструменти</h1><p>Налаштування та підготовка до польотів</p></div></div><div className="native-tool-list">
-    <button onClick={()=>onNavigate('calculators')}><Icon name="radio"/><div><strong>Розподіл каналів</strong><small>Відеоканали для спільних польотів</small></div><Icon name="chevron"/></button>
-    <button onClick={()=>onNavigate('weather')}><Icon name="weather"/><div><strong>Погода для польотів</strong><small>Прогноз, вітер та оцінка висоти хмар</small></div><Icon name="chevron"/></button>
+   {page==='tools'&&<section className="workspace-page"><div className="page-heading"><div><h1>{t("Інструменти")}</h1><p>{t("Налаштування та підготовка до польотів")}</p></div></div><div className="native-tool-list">
+    <button onClick={()=>onNavigate('calculators')}><Icon name="radio"/><div><strong>{t("Розподіл каналів")}</strong><small>{t("Відеоканали для спільних польотів")}</small></div><Icon name="chevron"/></button>
+    <button onClick={()=>onNavigate('weather')}><Icon name="weather"/><div><strong>{t("Погода для польотів")}</strong><small>{t("Прогноз, вітер та оцінка висоти хмар")}</small></div><Icon name="chevron"/></button>
    </div></section>}
-   {page==='settings'&&<section className="workspace-page native-settings"><div className="page-heading"><h1>Налаштування</h1></div>
-    <section className="surface"><h2>Оформлення</h2><label htmlFor="appearance-theme">Тема</label><select id="appearance-theme" value={appearance.theme} disabled={appearance.disabled} onChange={event=>appearance.change(event.target.value as 'dark'|'light'|'system')}><option value="dark">Темна</option><option value="light">Світла</option><option value="system">Як у системі</option></select>{appearance.error&&<p role="alert">{appearance.error}</p>}</section>
-    <section className="surface"><h2>Дані та резервні копії</h2><p>Кабінет і місця польотів зберігаються на пристрої. Для експорту або відновлення відкрийте кабінет.</p><button onClick={()=>onNavigate('cabinet')}><Icon name="inventory"/>Відкрити кабінет</button></section>
-    <section className="surface"><h2>Про застосунок</h2><div className="graphite-about"><Quad/><strong>FPV Workbench</strong></div><p>Локальний робочий простір для ваших дронів, конфігурацій та польотів.</p><a href="https://github.com/dlevchuk/fpv-workbench" target="_blank" rel="noreferrer">Репозиторій</a></section>
+   {page==='settings'&&<section className="workspace-page native-settings"><div className="page-heading"><h1>{t("Налаштування")}</h1></div>
+    <section className="surface"><h2>{t("Оформлення")}</h2><label htmlFor="appearance-theme">{t("Тема")}</label><select id="appearance-theme" value={appearance.theme} disabled={appearance.disabled} onChange={event=>appearance.change(event.target.value as 'dark'|'light'|'system')}><option value="dark">{t("Темна")}</option><option value="light">{t("Світла")}</option><option value="system">{t("Як у системі")}</option></select><LanguageSelector/>{appearance.error&&<p role="alert">{appearance.error}</p>}</section>
+    <section className="surface"><h2>{t("Дані та резервні копії")}</h2><p>{t("Кабінет і місця польотів зберігаються на пристрої. Для експорту або відновлення відкрийте кабінет.")}</p><button onClick={()=>onNavigate('cabinet')}><Icon name="inventory"/>{t("Відкрити кабінет")}</button></section>
+    <section className="surface"><h2>{t("Про застосунок")}</h2><div className="graphite-about"><Quad/><strong>FPV Workbench</strong></div><p>{t("Локальний робочий простір для ваших дронів, конфігурацій та польотів.")}</p><a href="https://github.com/dlevchuk/fpv-workbench" target="_blank" rel="noreferrer">{t("Репозиторій")}</a></section>
    </section>}
   </main></div></div>
-  <nav className="android-bottom-nav" aria-label="Навігація Android">{([{id:'cabinet',label:'Дрони',icon:'drone',active:drone},{id:'tools',label:'Інструменти',icon:'explorer',active:tools},{id:'settings',label:'Налаштування',icon:'settings',active:page==='settings'}] as const).map(item=><button key={item.id} aria-current={item.active?'page':undefined} onClick={()=>onNavigate(item.id)}><Icon name={item.icon}/><span>{item.label}</span></button>)}</nav>
+  <nav className="android-bottom-nav" aria-label={t("Навігація Android")}>{([{id:'cabinet',label:t("Дрони"),icon:'drone',active:drone},{id:'tools',label:t("Інструменти"),icon:'explorer',active:tools},{id:'settings',label:t("Налаштування"),icon:'settings',active:page==='settings'}] as const).map(item=><button key={item.id} aria-current={item.active?'page':undefined} onClick={()=>onNavigate(item.id)}><Icon name={item.icon}/><span>{item.label}</span></button>)}</nav>
  </div>;
 }

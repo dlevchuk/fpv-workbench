@@ -10,11 +10,14 @@ import java.nio.charset.StandardCharsets;
 
 final class NativeTextFiles {
     static int limit(String kind) {
+        if ("archive".equals(kind)) return 25 * 1024 * 1024;
+        if ("photo".equals(kind)) return 2 * 1024 * 1024;
         if ("cli".equals(kind)) return 524288;
         if ("cabinet".equals(kind)) return 10 * 1024 * 1024;
         throw new IllegalArgumentException("Unknown file kind");
     }
-    static String read(InputStream stream, int maxBytes) throws IOException {
+    static String read(InputStream stream,int maxBytes) throws IOException {return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(readBytes(stream,maxBytes))).toString();}
+    static byte[] readBytes(InputStream stream, int maxBytes) throws IOException {
         if (stream == null) throw new IOException("Файл недоступний.");
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192]; int count;
@@ -22,7 +25,7 @@ final class NativeTextFiles {
             if (output.size() + count > maxBytes) throw new IOException("Файл перевищує дозволений розмір.");
             output.write(buffer, 0, count);
         }
-        return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(output.toByteArray())).toString();
+        return output.toByteArray();
     }
     static byte[] bytes(String text) {
         if (text == null) throw new IllegalArgumentException("Відсутній вміст файлу.");
@@ -39,6 +42,7 @@ final class NativeTextFiles {
         return value;
     }
     static String mime(String value) {
+        if ("application/zip".equals(value)) return value;
         if ("text/plain".equals(value) || "application/json".equals(value)) return value;
         throw new IllegalArgumentException("Unsupported file type");
     }

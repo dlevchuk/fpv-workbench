@@ -24,7 +24,7 @@ public class WorkbenchFilesPlugin extends Plugin {
     @PluginMethod public void open(PluginCall call) {
         try {
             NativeTextFiles.limit(call.getString("kind"));
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("photo".equals(call.getString("kind"))?"image/*":"*/*");
             launch(call, intent, "opened");
         } catch (Exception error) { call.reject("Не вдалося відкрити вибір файлу.", "FILE_OPEN", error); }
     }
@@ -35,14 +35,15 @@ public class WorkbenchFilesPlugin extends Plugin {
         if (!isDocumentUri(uri)) { call.reject("Файл недоступний через системний провайдер.", "FILE_READ"); return; }
         getBridge().execute(() -> {
         try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
-            String text = NativeTextFiles.read(stream, NativeTextFiles.limit(call.getString("kind")));
-            JSObject response = new JSObject(); response.put("text", text); response.put("cancelled", false); call.resolve(response);
+            String kind=call.getString("kind");JSObject response = new JSObject();
+            if("archive".equals(kind)||"photo".equals(kind))response.put("base64",android.util.Base64.encodeToString(NativeTextFiles.readBytes(stream,NativeTextFiles.limit(kind)),android.util.Base64.NO_WRAP));
+            else response.put("text",NativeTextFiles.read(stream,NativeTextFiles.limit(kind))); response.put("cancelled", false); call.resolve(response);
         } catch (Exception error) { call.reject("Не вдалося прочитати UTF-8 файл. " + error.getMessage(), "FILE_READ", error); }
         });
     }
     @PluginMethod public void save(PluginCall call) {
         try {
-            byte[] bytes = NativeTextFiles.bytes(call.getString("text"));
+            byte[] bytes = exportBytes(call);
             String mime = NativeTextFiles.mime(call.getString("mime"));
             String name = NativeTextFiles.name(call.getString("name"));
             File directory = new File(getContext().getCacheDir(), "pending-exports");
@@ -50,7 +51,7 @@ public class WorkbenchFilesPlugin extends Plugin {
             File pending = new File(directory, UUID.randomUUID().toString());
             try (FileOutputStream stream = new FileOutputStream(pending)) { stream.write(bytes); }
             // Do not put a multi-megabyte export into Android's saved activity state.
-            call.getData().remove("text"); call.getData().put("pendingFile", pending.getName());
+            call.getData().remove("text"); call.getData().remove("base64"); call.getData().put("pendingFile", pending.getName());
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(mime).putExtra(Intent.EXTRA_TITLE, name);
             launch(call, intent, "saved");
@@ -84,8 +85,8 @@ public class WorkbenchFilesPlugin extends Plugin {
             File[] previous = directory.listFiles();
             if (previous != null) for (File file : previous) if (file.lastModified() < System.currentTimeMillis() - 86400000L) file.delete();
             File file = new File(directory, UUID.randomUUID() + "-" + NativeTextFiles.name(call.getString("name")));
-            try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(NativeTextFiles.bytes(call.getString("text"))); }
-            call.getData().remove("text");
+            try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(exportBytes(call)); }
+            call.getData().remove("text"); call.getData().remove("base64");
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
             Intent intent = new Intent(Intent.ACTION_SEND).setType(NativeTextFiles.mime(call.getString("mime")))
                 .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -94,6 +95,24 @@ public class WorkbenchFilesPlugin extends Plugin {
         } catch (Exception error) { call.reject("Не вдалося відкрити меню «Поділитися».", "FILE_SHARE", error); }
     }
     @ActivityCallback private void shared(PluginCall call, ActivityResult result) { if (call != null) call.resolve(); }
+    private byte[] exportBytes(PluginCall call){
+        String binary=call.getString("base64");if(binary==null)return NativeTextFiles.bytes(call.getString("text"));
+        if(!"application/zip".equals(call.getString("mime"))||binary.length()>35*1024*1024)throw new IllegalArgumentException("Invalid archive");
+        byte[] bytes=android.util.Base64.decode(binary,android.util.Base64.DEFAULT);if(bytes.length>25*1024*1024)throw new IllegalArgumentException("Archive exceeds 25 MiB");return bytes;
+    }
+    @PluginMethod public void putPhoto(PluginCall call){getBridge().execute(()->{try{
+        File file=photoFile(call.getString("id"));if(file.exists())throw new java.io.IOException("Photo already exists");
+        String encoded=call.getString("base64");if(encoded==null||encoded.length()>3*1024*1024)throw new java.io.IOException("Photo exceeds limit");
+        byte[] bytes=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT);if(bytes.length>2*1024*1024)throw new java.io.IOException("Photo exceeds limit");
+        try(FileOutputStream out=new FileOutputStream(file)){out.write(bytes);out.getFD().sync();}catch(Exception e){file.delete();throw e;}call.resolve();
+    }catch(Exception error){call.reject("Не вдалося зберегти фото.","PHOTO_WRITE",error);}});}
+    @PluginMethod public void readPhoto(PluginCall call){getBridge().execute(()->{try(InputStream in=new FileInputStream(photoFile(call.getString("id")))){
+        JSObject response=new JSObject();response.put("base64",android.util.Base64.encodeToString(NativeTextFiles.readBytes(in,2*1024*1024),android.util.Base64.NO_WRAP));call.resolve(response);
+    }catch(Exception error){call.reject("Фото недоступне.","PHOTO_READ",error);}});}
+    private File photoFile(String id)throws java.io.IOException{
+        if(id==null||!id.matches("[a-f0-9-]{36}"))throw new java.io.IOException("Invalid photo id");
+        File directory=new File(getContext().getFilesDir(),"photos");if(!directory.isDirectory()&&!directory.mkdirs())throw new java.io.IOException("Photos unavailable");return new File(directory,id);
+    }
     static boolean isDocumentUri(Uri uri) { return uri != null && "content".equals(uri.getScheme()); }
     private void launch(PluginCall call, Intent intent, String callback) {
         getBridge().executeOnMainThread(() -> {

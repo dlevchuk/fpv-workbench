@@ -1,42 +1,16 @@
+import {EditorForm} from './EditorForm';
+import {t,locale} from './i18n.ts';
 import {useAndroidBackGuard} from './android';
-import { useState, type FormEvent } from 'react';
-import { Icon } from './Icon';
-import { appendDroneNote, type Drone } from './inventory-store';
-
-type Props = { active?:boolean; drone: Drone; drones: Drone[]; owner: string; onChange: (drones: Drone[]) => Promise<boolean> };
-export function DroneNotes({ drone, drones, owner, onChange, active=true }: Props) {
-  const [composing, setComposing] = useState(false);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  useAndroidBackGuard(active,()=>{if(!composing)return false;if(!(title||body)||confirm('Скасувати незбережений запис?')){setComposing(false);setTitle('');setBody('');setError('');}return true;});
-  async function addNote(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setError(''); setMessage('');
-    try {
-      if (await onChange(appendDroneNote(drones, drone.id, {title, body}, owner))) {
-        setTitle(''); setBody(''); setComposing(false); setMessage('Запис додано до історії.');
-      }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Не вдалося додати примітку.'); }
-  }
-  const commits = [...drone.noteCommits].reverse();
-  return <section className="note-history" aria-label="Історія приміток дрона">
-    <div className="heading"><div><h2><Icon name="note"/>Історія приміток</h2><p className="caption">Зміни збірки, обслуговування й спостереження — окремими записами.</p></div><button className="primary" onClick={() => {setComposing(true); setMessage('');}}><Icon name="plus"/>Додати запис</button></div>
-    {error && <p role="alert" className="warning">{error}</p>}{message && <p className="save-message" role="status">{message}</p>}
-    {composing && <form className="surface note-composer" onSubmit={addNote}>
-      <label>Заголовок запису<input required maxLength={120} placeholder="Замінено VTX на SKYZONE TX2501" value={title} onChange={e => setTitle(e.target.value)}/></label>
-      <label>Деталі (необов’язково)<textarea rows={4} maxLength={8000} placeholder="Що змінилося, чому і що перевірити під час наступного польоту…" value={body} onChange={e => setBody(e.target.value)}/></label>
-      <div className="note-composer-footer"><span className="caption">{owner || 'Власник'} · дата додається автоматично</span><div className="actions"><button className="primary" type="submit">Додати до історії</button><button type="button" onClick={() => {if (!(title || body) || confirm('Скасувати незбережений запис?')) {setComposing(false); setTitle(''); setBody(''); setError('');}}}>Скасувати</button></div></div>
-    </form>}
-    {commits.length ? <ol className="commit-timeline">{commits.map((note, index) => {
-      const day = note.createdAt ? new Date(note.createdAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Імпортовані примітки';
-      const previous = commits[index - 1];
-      const previousDay = previous?.createdAt ? new Date(previous.createdAt).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Імпортовані примітки';
-      return <li key={note.id} className="commit-entry">
-        {(index === 0 || day !== previousDay) && <div className="commit-day">{day}</div>}
-        <article className="commit-record"><span className="commit-node" aria-hidden="true"/><div className="commit-main"><div className="commit-title-row"><h3>{note.title}</h3><code className="commit-id" aria-label={`ID запису ${note.id}`}>{note.id === 'legacy-notes' ? 'імпорт' : note.id.replaceAll('-', '').slice(0, 7)}</code></div><div className="commit-meta"><span className="commit-avatar" aria-hidden="true">{(note.author || 'І').slice(0, 1).toLocaleUpperCase()}</span><strong>{note.author || 'Імпортовано'}</strong>{note.createdAt ? <time dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}</time> : <span>Початкова дата невідома</span>}</div>{note.body && <details className="commit-body"><summary>Деталі запису</summary><p className="preserve-lines">{note.body}</p></details>}</div></article>
-      </li>;
-    })}</ol> : <div className="surface empty"><h2>Історія ще порожня</h2><p>Зафіксуйте першу зміну: заміну компонента, ремонт або результат тестового польоту.</p></div>}
-    <p className="caption">Збережені записи незмінні. Для уточнення додайте новий запис — попередня історія залишиться.</p>
-  </section>;
+import {useState,type FormEvent} from 'react';
+import {appendDroneNote,editDroneNote,type Drone,type NoteCommit} from './inventory-store';
+type Props={active?:boolean;drone:Drone;drones:Drone[];owner:string;onChange:(drones:Drone[])=>Promise<boolean>};
+export function DroneNotes({drone,drones,owner,onChange,active=true}:Props){
+ const [composing,setComposing]=useState(false),[editing,setEditing]=useState<string|null>(null),[title,setTitle]=useState(''),[body,setBody]=useState(''),[query,setQuery]=useState(''),[error,setError]=useState(''),[message,setMessage]=useState('');
+ function close(){if((title||body)&&!confirm(t("Скасувати незбережений запис?")))return false;setComposing(false);setTitle('');setBody('');setEditing(null);setError('');return true;}
+ useAndroidBackGuard(active,()=>composing?close():undefined);
+ function edit(note?:NoteCommit){setTitle(note?.title??'');setBody(note?.body??'');setEditing(note?.id??null);setComposing(true);setMessage('');setError('');}
+ async function save(e:FormEvent){e.preventDefault();setError('');try{const next=editing?editDroneNote(drones,drone.id,editing,{title,body}):appendDroneNote(drones,drone.id,{title,body},owner);if(await onChange(next)){setComposing(false);setTitle('');setBody('');setEditing(null);setMessage(t("Запис збережено."));}else setError(t('Не вдалося зберегти запис.'));}catch(e){setError(e instanceof Error?e.message:t("Не вдалося зберегти запис."));}}
+ async function remove(note:NoteCommit){if(!confirm(t("Видалити запис «{0}»?",[note.title])))return;if(await onChange(drones.map(d=>d.id===drone.id?{...d,noteCommits:d.noteCommits.filter(n=>n.id!==note.id)}:d)))setMessage(t("Запис видалено."));}
+ const notes=[...drone.noteCommits].reverse().filter(n=>(n.title+' '+n.body).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+ return <section className="note-history" aria-label={t("Історія приміток дрона")}><div className="heading"><h2>{t("Історія приміток")}</h2><button className="primary" onClick={()=>edit()}>{t("Додати запис")}</button></div>{!composing&&error&&<p role="alert" className="warning">{error}</p>}{message&&<p role="status">{message}</p>}{composing?<EditorForm aria-label={t("Редагувати запис")} onRequestClose={close} className="full-screen-form note-composer" onSubmit={save}><header className="form-header"><button type="button" onClick={close}>{t("Скасувати")}</button><h2>{editing?t("Редагувати запис"):t("Новий запис")}</h2><button className="primary">{t("Зберегти запис")}</button></header>{error&&<p role="alert" className="warning">{error}</p>}<label>{t("Заголовок запису")}<input required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>{t("Деталі (необов’язково)")}<textarea rows={8} maxLength={8000} value={body} onChange={e=>setBody(e.target.value)}/></label></EditorForm>:<><label>{t("Пошук приміток")}<input value={query} onChange={e=>setQuery(e.target.value)}/></label><ol className="commit-timeline">{notes.map(note=><li key={note.id} className="commit-entry"><article className="commit-record"><span className="commit-node" aria-hidden="true"/><div className="commit-main"><h3>{note.title}</h3><div className="commit-meta">{note.createdAt?<time dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleString(locale)}</time>:<span>{t("Початкова дата невідома")}</span>}{note.modifiedAt&&<span>{t("Змінено:")} {new Date(note.modifiedAt).toLocaleString(locale)}</span>}</div>{note.body&&<details><summary>{t("Деталі запису")}</summary><p className="preserve-lines">{note.body}</p></details>}<div className="actions"><button onClick={()=>edit(note)}>{t("Редагувати запис")}</button><button onClick={()=>void remove(note)}>{t("Видалити запис")}</button></div></div></article></li>)}</ol>{!notes.length&&<p>{query?t("Нічого не знайдено"):t("Історія ще порожня")}</p>}</>}</section>;
 }
