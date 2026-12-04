@@ -36,6 +36,8 @@ The redesign is being delivered in reviewable increments. The current increment 
 - Settings with complete ZIP backup, actual native version/build, bundled release notes and manual anonymous GitHub stable/preview checks. No downgrade links or automatic requests.
 - Explicit delete-all flow offers ZIP first and requires typing `ВИДАЛИТИ`. It clears app-owned local data/internal backups only; external ZIP exports remain untouched.
 
+![Offline preset catalog (web, synthetic demo session)](design/product-presets.png)
+
 ## Verification and release gates
 
 Local unit/browser checks and full Android CI are recorded in the accompanying PR. Physical Pixel 7a upgrade and system UI verification are separate checks; an emulator result does not substitute for them. A signed GitHub Release requires a separately reviewed tag. No merge or Release publication is included in this increment.
