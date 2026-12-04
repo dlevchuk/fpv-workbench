@@ -18,7 +18,7 @@ test('ZIP validates CRC, paths, duplicates, methods, missing entries and manifes
  assert.deepEqual(parseBackup(zip).data,emptyCabinet());assert.equal(Object.keys(readZip(zip)).length,4);
  const corrupt=zip.slice();corrupt[50]^=1;assert.throws(()=>readZip(corrupt));
  const method=zip.slice();new DataView(method.buffer).setUint16(8,8,true);assert.throws(()=>readZip(method));
- assert.throws(()=>writeZip({'photos/../../private':encode('secret')}));assert.throws(()=>parseBackup(writeZip({'cabinet.json':files['cabinet.json']})));
+ assert.throws(()=>writeZip({'cabinet.json':new Uint8Array(10*1024*1024+1)}));assert.throws(()=>writeZip({'photos/../../private':encode('secret')}));assert.throws(()=>parseBackup(writeZip({'cabinet.json':files['cabinet.json']})));
  assert.throws(()=>parseBackup(writeZip({...files,'places.json':encode('broken')})));
  assert.throws(()=>readZip(zip.slice(0,-1)));assert.throws(()=>readZip(new Uint8Array(26*1024*1024)));
  assert.deepEqual(parseBackup(files['cabinet.json']).data,emptyCabinet());

@@ -8,7 +8,7 @@ export function writeZip(entries:Record<string,Uint8Array>){
  const parts:Uint8Array[]=[],central:Uint8Array[]=[];let offset=0;
  if(Object.keys(entries).length>1000)throw new Error(t("Забагато файлів."));
  for(const [name,bytes] of Object.entries(entries)){
-  path(name);const n=enc.encode(name),sum=crc(bytes),header=new Uint8Array(30+n.length),v=new DataView(header.buffer);
+  path(name);if(bytes.length>10*1024*1024)throw new Error(t("ZIP перевищує ліміт."));const n=enc.encode(name),sum=crc(bytes),header=new Uint8Array(30+n.length),v=new DataView(header.buffer);
   v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint32(14,sum,true);v.setUint32(18,bytes.length,true);v.setUint32(22,bytes.length,true);v.setUint16(26,n.length,true);header.set(n,30);
   const c=new Uint8Array(46+n.length),w=new DataView(c.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x800,true);w.setUint32(16,sum,true);w.setUint32(20,bytes.length,true);w.setUint32(24,bytes.length,true);w.setUint16(28,n.length,true);w.setUint32(42,offset,true);c.set(n,46);central.push(c);parts.push(header,bytes);offset+=header.length+bytes.length;
  }
