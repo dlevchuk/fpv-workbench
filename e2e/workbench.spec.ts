@@ -107,3 +107,11 @@ test('weather uses explicit requests, handles denied location and restores saved
   expect(forecastRequests).toBe(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('Android appearance preferences do not restyle the web IDE',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('fpv-workbench:appearance:v1',JSON.stringify({version:1,theme:'light'})));
+ await page.goto('/');
+ await expect(page.locator('.native-android')).toHaveCount(0);
+ await expect(page.locator('html')).not.toHaveAttribute('data-android-theme');
+ await expect(page.locator('.ide-titlebar')).toBeVisible();
+});

@@ -1,0 +1,1 @@
+export function Quad(){return <svg className="quad-logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/><path d="m11 11 10 10m0-10L11 21m5-9 4 4-4 4-4-4Z"/></svg>;}
