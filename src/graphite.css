@@ -1,9 +1,9 @@
-/* Android-only tokens keep the web IDE independent. */
+/* Shared Graphite tokens; native layout rules stay scoped to Android. */
 .graphite{--surface:#1c2229;--canvas:#121518;--text:#edf1f5;--muted:#a7b2bf;--border:#35414e;--accent:#8ab4ff;background:var(--canvas);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color-scheme:dark}
-:root[data-android-theme=light] .graphite{--surface:#fff;--canvas:#f5f7fa;--text:#16202b;--muted:#536170;--border:#c5ced9;--accent:#2259ba;color-scheme:light}
+:root[data-theme=light] .graphite{--surface:#fff;--canvas:#f5f7fa;--text:#16202b;--muted:#536170;--border:#c5ced9;--accent:#2259ba;color-scheme:light}
 .quad-logo{width:30px;height:30px;flex-shrink:0;color:var(--accent)}
-.graphite .ide-titlebar{height:58px;background:var(--canvas);border:0;gap:12px;font-size:1rem;padding-inline:20px}.graphite .ide-titlebar strong{font-weight:650}
-.graphite .ide-layout{display:flex;flex:1}.graphite .editor-area{width:100%;background:var(--canvas)}.graphite .editor-content{background:var(--canvas);scroll-padding-block:24px}.graphite .editor-content>main{min-width:0}.graphite .workspace-page{padding:20px}
+.graphite.native-android .ide-titlebar{height:58px;background:var(--canvas);border:0;gap:12px;font-size:1rem;padding-inline:20px}.graphite .ide-titlebar strong{font-weight:650}
+.graphite.native-android .ide-layout{display:flex;flex:1}.graphite.native-android .editor-area{width:100%;background:var(--canvas)}.graphite .editor-content{background:var(--canvas);scroll-padding-block:24px}.graphite .editor-content>main{min-width:0}.graphite.native-android .workspace-page{padding:20px}
 .graphite :is(h1,h2,h3,label,strong,td,th){color:var(--text)}.graphite h1{font-size:1.65rem;font-weight:650}.graphite h2{font-weight:600}.graphite :is(p,small,.eyebrow){color:var(--muted)}
 .graphite :is(button,input,select,textarea){color:var(--text);background:var(--surface);border-color:var(--border);border-radius:10px;min-height:44px}.graphite button{touch-action:manipulation}.graphite button:hover{background:var(--canvas)}.graphite button:disabled{opacity:.6}.graphite :is(input,select,textarea){font-size:1rem;padding:12px}
 .graphite :is(.surface,.native-tool-list>button,.stat,.period-stats>div,.saved-weather-places){background:var(--surface);border:1px solid var(--border);border-radius:16px}.graphite .surface{padding:20px}.graphite .primary{background:var(--accent);color:var(--canvas);border-color:var(--accent);font-weight:650}.graphite a{color:var(--accent)}
@@ -13,5 +13,17 @@
 .graphite :is(.shell,.shell main,.comparison,.selectors,.history,.drone-specs,.drone-summary,.quick-flight-panel,.commit-record,.form-section,.snapshot-record,.inventory-table-wrap){background:var(--surface);color:var(--text);border-color:var(--border)}
 .graphite :is(.caption,.privacy,.snapshot-note,.commit-meta,.fleet-flight-time,.flight-time){color:var(--muted)}.graphite .detail-tabs button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
 .graphite{--positive-bg:#173325;--positive:#a9dfbb;--danger-bg:#3a2027;--danger:#ffc1ca;--warn-bg:#332b1c;--warn:#f4cf8e}
-:root[data-android-theme=light] .graphite{--positive-bg:#e7f5ec;--positive:#175e37;--danger-bg:#fff0f2;--danger:#922c3a;--warn-bg:#fff5df;--warn:#775015}
+:root[data-theme=light] .graphite{--positive-bg:#e7f5ec;--positive:#175e37;--danger-bg:#fff0f2;--danger:#922c3a;--warn-bg:#fff5df;--warn:#775015}
 .graphite .warning{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}.graphite .warning :is(p,strong){color:inherit}.graphite .danger-action{color:var(--danger)}.graphite :is(.verified-label,.drone-status.ready){background:var(--positive-bg);color:var(--positive)}.graphite .pair{background:var(--surface);color:var(--text)}.graphite .pair.added{background:var(--positive-bg);color:var(--positive)}.graphite .pair.removed{background:var(--danger-bg);color:var(--danger)}.graphite .pair.changed{background:var(--warn-bg);color:var(--warn)}
+.graphite :is(.cabinet-stats,.flight-stats,.weather-location,.cloud-panel,.weather-empty,.resources-intro,.resource-card,.snapshot-note,.commit-day,.commit-id,.commit-avatar,.shell aside,.title,.gutter){background:var(--surface);color:var(--muted);border-color:var(--border)}
+.graphite :is(.cabinet-stats strong,.flight-stats strong,.period-stats strong,.weather-metrics strong,.resource-group>header h2,.resource-card h3){color:var(--text)}
+.graphite :is(.cabinet-stats>div,.flight-stats>div){border-color:var(--border)}
+.graphite :is(.resource-source,.resource-card p,.resource-domain,.snapshot-change-summary,.period-stats span,.weather-table caption,.weather-table th){color:var(--muted)}
+.graphite :is(.file-icon,.tree-chevron,.resource-card h3 .icon){color:var(--accent)}
+.graphite :is(.weather-assessment,.weather-selected,.history button.active,.model.active,.detail-tabs button[aria-pressed=true],.diff-summary button[aria-pressed=true]){background:var(--surface);color:var(--accent);border-color:var(--accent)}
+.graphite :is(.status,.drone-status,.save-message){background:var(--surface);color:var(--text);border-color:var(--border)}
+.graphite :is(.status.ready,.drone-status.ready,.save-message){background:var(--positive-bg);color:var(--positive)}
+.graphite :is(.drone-status.building,.drone-status.repair){background:var(--warn-bg);color:var(--warn)}
+.graphite :is(.changed code:first-child,.removed code:first-child){background:var(--danger-bg);color:var(--danger)}
+.graphite :is(.changed code:last-child,.added code:last-child){background:var(--positive-bg);color:var(--positive)}
+.graphite :is(.cabinet-stats span,.flight-stats span,.cloud-tick>span,.cloud-ground,.wind-legend){color:var(--muted)}

@@ -1,3 +1,6 @@
+import {Quad} from './Quad';
+import {useAppearance} from './useAppearance';
+import './web-graphite.css';
 import { isAndroid } from './android';
 import {AndroidWorkbench} from './AndroidWorkbench';
 import type {Page} from './navigation';
@@ -20,6 +23,7 @@ export function Workbench(props:Parameters<typeof WebWorkbench>[0]) {
   return isAndroid?<AndroidWorkbench {...props}/>:<WebWorkbench {...props}/>;
 }
 function WebWorkbench({vault,cabinet,page,onNavigate,notice,demo,onToggleDemo,onResetDemo,demoStep,onDemoStep,saving=false}:{vault:ReactNode;cabinet:ReactNode;page:Page;onNavigate:(page:Page)=>void;notice:string;demo:boolean;onToggleDemo:()=>void;onResetDemo:()=>void;demoStep:DemoStep;onDemoStep:(step:DemoStep)=>void;saving?:boolean}) {
+  const appearance=useAppearance();
   const setPage=onNavigate;
   const [guideVisible,setGuideVisible]=useState(true);
   const [explorer,setExplorer]=useState(() => !window.matchMedia('(max-width: 700px)').matches);
@@ -28,10 +32,11 @@ function WebWorkbench({vault,cabinet,page,onNavigate,notice,demo,onToggleDemo,on
   const activePage=page==='vault'?'cabinet':page;
   const current=pages.find(p=>p.id===activePage)??{file:page==='tools'?'tools':'settings'};
 
-  return <div aria-busy={saving} className={'ide-app'+(isAndroid?' native-android':'')}>
-    <header className="ide-titlebar"><span className="ide-brand"><Icon name="drone"/></span><strong>FPV Workbench</strong><span className="title-divider">/</span><span className="title-project">{demo ? 'demo-workspace' : 'fpv-workspace'}</span>{!isAndroid&&<button className="demo-toggle" aria-pressed={demo} onClick={onToggleDemo}><Icon name="flask"/>{demo ? 'Вийти з демо' : 'Демо'}</button>}<button className="title-account" aria-label={demo ? 'Демо-кабінет' : 'Мій кабінет'} onClick={()=>setPage('cabinet')}><Icon name="user"/>{demo ? 'Демо-кабінет' : 'Мій кабінет'}</button></header>
+  return <div aria-busy={saving} className="ide-app graphite web-graphite">
+    <header className="ide-titlebar"><Quad/><strong>FPV Workbench</strong><span className="title-divider">/</span><span className="title-project">{demo ? 'demo-workspace' : 'fpv-workspace'}</span><select className="web-theme" aria-label="Тема" value={appearance.theme} disabled={appearance.disabled} onChange={event=>appearance.change(event.target.value as 'dark'|'light'|'system')}><option value="dark">Темна</option><option value="light">Світла</option><option value="system">Як у системі</option></select>{!isAndroid&&<button className="demo-toggle" aria-pressed={demo} onClick={onToggleDemo}><Icon name="flask"/>{demo ? 'Вийти з демо' : 'Демо'}</button>}<button className="title-account" aria-label={demo ? 'Демо-кабінет' : 'Мій кабінет'} onClick={()=>setPage('cabinet')}><Icon name="user"/>{demo ? 'Демо-кабінет' : 'Мій кабінет'}</button></header>
     {!isAndroid&&demo && <div className="demo-banner" role="status"><div><strong>Демонстраційний простір</strong><span>Вигадані дрони та CLI-приклади. Зміни діють лише до перезавантаження.</span></div><div className="demo-guide-actions"><button onClick={()=>setGuideVisible(!guideVisible)}>{guideVisible?'Приховати підказки':'Показати підказки'}</button><button onClick={onResetDemo}>Скинути демо</button></div></div>}
     {!isAndroid&&demo&&guideVisible&&<nav className="demo-walkthrough" aria-label="Знайомство з Workbench">{([{id:'drone',title:'1. Обрати дрон',text:'Відкрити картку демодрона та її комплектацію.'},{id:'history',title:'2. Переглянути історію',text:'Побачити snapshot, позначку перевірки й підсумки змін.'},{id:'compare',title:'3. Порівняти конфіги',text:'Відкрити CLI Diff двох останніх snapshot.'}] as const).map(step=><button key={step.id} aria-current={demoStep===step.id?'step':undefined} onClick={()=>onDemoStep(step.id)}><strong>{step.title}</strong><small>{step.text}</small></button>)}</nav>}
+    {appearance.error&&<p className="warning" role="alert">{appearance.error}</p>}
     <div className="ide-layout">
       <nav className="activity-bar" aria-label="Інструменти">
         <button aria-label="Показати або приховати провідник" aria-pressed={explorer} aria-controls="project-explorer" aria-expanded={explorer} onClick={()=>setExplorer(!explorer)}><Icon name="explorer"/></button>

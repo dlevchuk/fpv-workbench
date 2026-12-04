@@ -1,0 +1,16 @@
+/* Desktop keeps the explorer and editor tabs; small screens use their existing responsive layout. */
+.web-graphite .ide-titlebar{height:auto;min-height:58px;flex-wrap:wrap;padding:10px 18px;background:var(--canvas);border-color:var(--border)}
+.web-graphite .web-theme{width:auto;max-width:150px;min-height:36px;margin:0 0 0 auto;padding:6px 10px;font-size:.9rem}
+.web-graphite :is(.activity-bar,.project-explorer,.editor-tabs,.breadcrumbs,.editor-area,.editor-content,.ide-statusbar){background:var(--canvas);color:var(--muted);border-color:var(--border)}
+.web-graphite :is(.tree-root,.tree-folder,.tree-item,.editor-tabs button,.activity-bar button){background:transparent;color:var(--muted);border-color:transparent;border-radius:0}
+.web-graphite :is(.tree-item.selected,.editor-tabs button[aria-current=page],.activity-bar button[aria-current=page]){background:var(--surface);color:var(--accent);border-color:var(--accent)}
+.web-graphite :is(.tree-item,.tree-root,.tree-folder,.editor-tabs button){min-height:38px}
+.web-graphite :is(.explorer-title,.breadcrumbs>span:last-child:not(.editor-mode),.welcome-heading h1,.welcome-columns>section>h2){color:var(--text)}
+.web-graphite :is(.module-card,.workspace-note,.workspace-info,.demo-banner,.demo-walkthrough,.demo-walkthrough button,.welcome-action:hover){background:var(--surface);color:var(--text);border-color:var(--border);border-radius:12px}
+.web-graphite .ide-statusbar{border-top:1px solid var(--border)}
+.web-graphite :is(.tree-root,.tree-folder){width:100%;text-align:left}
+.web-graphite .ide-brand{color:var(--accent)}
+.web-graphite .title-project{color:var(--muted)}
+.web-graphite .welcome-comment{color:var(--accent)}
+.web-graphite .primary:hover{background:var(--accent);filter:brightness(.95)}
+@media(max-width:700px){.web-graphite .ide-titlebar{gap:8px;padding:10px 12px}.web-graphite .title-divider,.web-graphite .title-project{display:none}.web-graphite .web-theme{max-width:130px}.web-graphite .quad-logo{width:24px;height:24px}.web-graphite .workspace-page{padding:20px 16px}}

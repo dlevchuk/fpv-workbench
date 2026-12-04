@@ -104,17 +104,17 @@ test('Graphite themes persist, follow system appearance and keep resources out o
  await expect(page.locator('.native-tool-list>button')).toHaveCount(2);
  await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
  await page.getByLabel('Тема',{exact:true}).selectOption('light');
- await expect(page.locator('html')).toHaveAttribute('data-android-theme','light');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
  await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.systemBars.at(-1))).toBe('LIGHT');
  await page.reload();
  await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
  await expect(page.getByLabel('Тема',{exact:true})).toHaveValue('light');
  await page.getByLabel('Тема',{exact:true}).selectOption('system');
- await expect(page.locator('html')).toHaveAttribute('data-android-theme','dark');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await page.emulateMedia({colorScheme:'light'});
- await expect(page.locator('html')).toHaveAttribute('data-android-theme','light');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
  await page.getByLabel('Тема',{exact:true}).selectOption('dark');
- await expect(page.locator('html')).toHaveAttribute('data-android-theme','dark');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  const shot=testInfo.outputPath('graphite-settings.png');await page.screenshot({path:shot});await testInfo.attach('Graphite settings',{path:shot,contentType:'image/png'});
 });
 

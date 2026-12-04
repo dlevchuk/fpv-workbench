@@ -1,5 +1,5 @@
 import {useLayoutEffect,useState} from 'react';
-import {SystemBars,SystemBarsStyle} from '@capacitor/core';
+import {Capacitor,SystemBars,SystemBarsStyle} from '@capacitor/core';
 import {appearanceKey,parseTheme,effectiveTheme,type Theme} from './appearance';
 export function useAppearance(){
  const [theme,setTheme]=useState<Theme>('dark');
@@ -9,9 +9,9 @@ export function useAppearance(){
  useLayoutEffect(()=>{try{setTheme(parseTheme(localStorage.getItem(appearanceKey)));}catch{setBlocked(true);setError('Не вдалося прочитати оформлення. Збережені налаштування не змінено.');}setReady(true);},[]);
  useLayoutEffect(()=>{
   const media=matchMedia('(prefers-color-scheme: dark)');
-  const apply=()=>{const resolved=effectiveTheme(theme,media.matches);document.documentElement.dataset.androidTheme=resolved;void SystemBars.setStyle({style:resolved==='dark'?SystemBarsStyle.Dark:SystemBarsStyle.Light}).catch(error=>console.error('System bar appearance:',error));};
+  const apply=()=>{const resolved=effectiveTheme(theme,media.matches);document.documentElement.dataset.theme=resolved;if(Capacitor.getPlatform()==='android')void SystemBars.setStyle({style:resolved==='dark'?SystemBarsStyle.Dark:SystemBarsStyle.Light}).catch(error=>console.error('System bar appearance:',error));};
   apply();media.addEventListener('change',apply);
-  return()=>{media.removeEventListener('change',apply);delete document.documentElement.dataset.androidTheme;};
+  return()=>{media.removeEventListener('change',apply);delete document.documentElement.dataset.theme;};
  },[theme]);
  function change(next:Theme){
   if(!ready||blocked)return;

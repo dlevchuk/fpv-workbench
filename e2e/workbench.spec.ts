@@ -108,10 +108,26 @@ test('weather uses explicit requests, handles denied location and restores saved
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('Android appearance preferences do not restyle the web IDE',async({page})=>{
- await page.addInitScript(()=>localStorage.setItem('fpv-workbench:appearance:v1',JSON.stringify({version:1,theme:'light'})));
+test('web Graphite themes persist while preserving IDE navigation and demo isolation',async({page},testInfo)=>{
+ await page.emulateMedia({colorScheme:'dark'});
  await page.goto('/');
  await expect(page.locator('.native-android')).toHaveCount(0);
- await expect(page.locator('html')).not.toHaveAttribute('data-android-theme');
- await expect(page.locator('.ide-titlebar')).toBeVisible();
+ await expect(page.locator('.ide-titlebar .quad-logo')).toBeVisible();
+ const theme=page.getByRole('combobox',{name:'Тема',exact:true});
+ await theme.selectOption('light');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await page.reload();
+ await expect(theme).toHaveValue('light');
+ await expect(page.getByRole('navigation',{name:'Вкладки інструментів'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const shot=testInfo.outputPath('web-graphite-light.png');
+ await page.screenshot({path:shot});await testInfo.attach('Web Graphite light',{path:shot,contentType:'image/png'});
+ await theme.selectOption('system');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.emulateMedia({colorScheme:'light'});
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await theme.selectOption('dark');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ const darkShot=testInfo.outputPath('web-graphite-dark.png');
+ await page.screenshot({path:darkShot});await testInfo.attach('Web Graphite dark',{path:darkShot,contentType:'image/png'});
 });

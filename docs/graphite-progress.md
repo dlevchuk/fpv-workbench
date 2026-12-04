@@ -1,6 +1,6 @@
 # Graphite / Quad implementation
 
-The redesign is being delivered in reviewable increments. This branch provides the Android shell foundation; it does not complete stage 1 or migrate cabinet data.
+The redesign is being delivered in reviewable increments. This branch provides the Android and web shell foundation; it does not complete stage 1 or migrate cabinet data.
 
 ## Implemented
 
@@ -8,7 +8,11 @@ The redesign is being delivered in reviewable increments. This branch provides t
 - Three navigation sections and two tools: channels and weather. Useful Resources and demo remain web-only.
 - Dark (default), light and system themes with persisted preference and matching native system bars.
 - Existing safe-area, Android Back, storage and file behavior retained. Corrupt appearance preferences are preserved and reported rather than overwritten.
-- Web IDE remains independent of Android theme preferences.
+- Web IDE now shares the Graphite palette, Quad branding/favicon and persistent dark/light/system theme preference. Explorer, tabs, responsive navigation, demo isolation and Useful Resources remain available on the web. Native system-bar calls are Android-only.
+
+![Web dark theme](design/web-graphite-dark.png)
+
+![Web light theme](design/web-graphite-light.png)
 
 ![Android settings](design/graphite-settings.png)
 
