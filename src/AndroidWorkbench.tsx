@@ -14,6 +14,7 @@ import './android-material.css';
 type Props = {
   vault: ReactNode;
   cabinet: ReactNode;
+  backups: ReactNode;
   page: Page;
   onNavigate: (page: Page) => void;
   onBack: () => void;
@@ -22,16 +23,16 @@ type Props = {
   saving?: boolean;
 };
 
-export function AndroidWorkbench({vault, cabinet, page, onNavigate, onBack, droneOpen, notice, saving = false}: Props) {
+export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, droneOpen, notice, saving = false}: Props) {
   const appearance = useAppearance();
   const drone = page === 'cabinet' || page === 'vault';
   const tools = page === 'tools' || page === 'weather' || page === 'calculators';
-  const showBack = page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
+  const showBack = page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
   const rootTitle = page === 'tools' ? t('Інструменти') : page === 'settings' ? t('Налаштування') : '';
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
     {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
-    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings'},
+    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'backups'},
   ] as const;
 
   return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
@@ -54,6 +55,10 @@ export function AndroidWorkbench({vault, cabinet, page, onNavigate, onBack, dron
               <button onClick={() => onNavigate('weather')}><Icon name="weather"/><strong>{t('Погода для польотів')}</strong><Icon name="chevron"/></button>
             </div>
           </section>}
+          {page === 'backups' && <section className="workspace-page">
+            <h1>{t('Резервні копії')}</h1>
+            {backups}
+          </section>}
           {page === 'settings' && <section className="workspace-page native-settings">
             <div className="surface android-preferences">
               <div className="android-preference">
@@ -67,10 +72,9 @@ export function AndroidWorkbench({vault, cabinet, page, onNavigate, onBack, dron
               <div className="android-preference"><LanguageSelector/></div>
               {appearance.error && <p role="alert">{appearance.error}</p>}
             </div>
-            <section className="surface">
-              <h2>{t('Дані та резервні копії')}</h2>
-              <button onClick={() => onNavigate('cabinet')}><Icon name="inventory"/>{t('Відкрити кабінет')}</button>
-            </section>
+            <div className="native-tool-list">
+              <button onClick={() => onNavigate('backups')}><Icon name="inventory"/><strong>{t('Дані та резервні копії')}</strong><Icon name="chevron"/></button>
+            </div>
             <section className="surface">
               <h2>{t('Про застосунок')}</h2>
               <div className="graphite-about"><Quad/><strong>FPV Workbench</strong></div>

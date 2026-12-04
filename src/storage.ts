@@ -13,7 +13,7 @@ export const documents:DocumentStore={
     await commitBrowserDocuments([{key,value,expected}],false);
   },
 };
-export function readDocument(key:string,validate:(raw:string)=>unknown){return readWithMigration(documents,key,validate,isAndroid?()=>localStorage.getItem(key):undefined);}
-export async function readUnvalidated(key:string){return await documents.read(key)??(isAndroid?localStorage.getItem(key):null);}
+export function readDocument(key:string,validate:(raw:string)=>unknown){return readWithMigration(documents,key,validate);}
+export async function readUnvalidated(key:string){return documents.read(key);}
 
 export async function commitDocuments(changes:Change[],backup=true){if(isAndroid)await NativeStorage.commit({changes,backup}).catch(error=>{throw localizedNativeError(error);});else await commitBrowserDocuments(changes,backup);}

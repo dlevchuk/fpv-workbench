@@ -109,6 +109,17 @@ public class WorkbenchFilesPlugin extends Plugin {
     @PluginMethod public void readPhoto(PluginCall call){getBridge().execute(()->{try(InputStream in=new FileInputStream(photoFile(call.getString("id")))){
         JSObject response=new JSObject();response.put("base64",android.util.Base64.encodeToString(NativeTextFiles.readBytes(in,2*1024*1024),android.util.Base64.NO_WRAP));call.resolve(response);
     }catch(Exception error){call.reject("Фото недоступне.","PHOTO_READ",error);}});}
+    @PluginMethod public void removePhoto(PluginCall call) {
+        getBridge().execute(() -> {
+            try {
+                File file = photoFile(call.getString("id"));
+                if (file.exists() && !file.delete()) throw new java.io.IOException("Photo could not be removed");
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Не вдалося видалити тимчасове фото.", "PHOTO_WRITE", error);
+            }
+        });
+    }
     private File photoFile(String id)throws java.io.IOException{
         if(id==null||!id.matches("[a-f0-9-]{36}"))throw new java.io.IOException("Invalid photo id");
         File directory=new File(getContext().getFilesDir(),"photos");if(!directory.isDirectory()&&!directory.mkdirs())throw new java.io.IOException("Photos unavailable");return new File(directory,id);

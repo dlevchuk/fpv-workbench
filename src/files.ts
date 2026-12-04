@@ -6,7 +6,7 @@ const NativeFiles=registerPlugin<{
   open(options:{kind:'cabinet'|'cli'|'archive'|'photo'}):Promise<{cancelled:boolean;text?:string;base64?:string}>;
   save(options:{name:string;text?:string;base64?:string;mime:string}):Promise<{cancelled:boolean}>;
   share(options:{name:string;text?:string;base64?:string;mime:string}):Promise<void>;
-putPhoto(options:{id:string;base64:string}):Promise<void>;readPhoto(options:{id:string}):Promise<{base64:string}>;}>('WorkbenchFiles');
+putPhoto(options:{id:string;base64:string}):Promise<void>;readPhoto(options:{id:string}):Promise<{base64:string}>;removePhoto(options:{id:string}):Promise<void>;}>('WorkbenchFiles');
 let pickerBusy=false;
 async function nativeAction<T>(action:()=>Promise<T>){if(pickerBusy)throw new Error(t("Завершіть поточну операцію з файлом."));pickerBusy=true;try{return await action();}catch(error){throw localizedNativeError(error);}finally{pickerBusy=false;}}
 export async function openNativeFile(kind:'cabinet'|'cli'|'archive'|'photo'){
@@ -43,3 +43,18 @@ export async function putPhoto(id:string,bytes:Uint8Array,demo=false){
  const db=await photoDb();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').add(bytes,id);tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);tx.onerror=()=>{};});}finally{db.close();}
 }
 export async function readPhoto(id:string){if(demoPhotos.has(id))return demoPhotos.get(id)!.slice();if(isAndroid)return fromBase64((await NativeFiles.readPhoto({id}).catch(error=>{throw localizedNativeError(error);})).base64);const db=await photoDb();try{return await new Promise<Uint8Array>((resolve,reject)=>{const tx=db.transaction('photos');const r=tx.objectStore('photos').get(id);r.onsuccess=()=>r.result?resolve(new Uint8Array(r.result)):reject(new Error(t("Фото недоступне.")));r.onerror=()=>reject(r.error);});}finally{db.close();}}
+
+// Only call this for provisional photos that were never referenced by a committed document.
+export async function removePhoto(id:string,demo=false) {
+ if(demo){demoPhotos.delete(id);return;}
+ if(isAndroid){await NativeFiles.removePhoto({id});return;}
+ const db=await photoDb();
+ try {
+  await new Promise<void>((resolve,reject)=>{
+   const tx=db.transaction('photos','readwrite');
+   tx.objectStore('photos').delete(id);
+   tx.oncomplete=()=>resolve();
+   tx.onabort=()=>reject(tx.error);
+  });
+ }finally{db.close();}
+}

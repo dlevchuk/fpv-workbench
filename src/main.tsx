@@ -1,6 +1,8 @@
 import {clearDemoPhotos} from './files';
 import {t} from './i18n.ts';
 import {isAndroid,useAndroidBack,minimizeAndroid,requestLeave,dispatchAndroidBack} from './android';
+import {placesKey,channelsKey,type RestoreExtras} from './workspace-store';
+import {BackupPanel} from './BackupPanel';
 import {androidBackDestination} from './navigation';
 import {commitDocuments,documents,readDocument} from './storage';
 import React, { useEffect,useLayoutEffect, useRef, useState } from 'react';
@@ -14,9 +16,9 @@ import './style.css';
 
 async function readInitial() {
   try {
-    const raw = await readDocument(storageKey,decodeCabinet);
-    const data=raw?decodeCabinet(raw):emptyCabinet();
-    if(raw&&(Array.isArray(JSON.parse(raw))||JSON.parse(raw).version===2)){const migrated=encodeCabinet(data);try{await commitDocuments([{key:storageKey,value:migrated,expected:raw}],true);return {data,raw:migrated,error:''};}catch(e){if((e as {code?:string}).code!=='CONFLICT')throw e;const latest=await documents.read(storageKey);if(!latest||JSON.parse(latest).version!==3)throw e;return {data:decodeCabinet(latest),raw:latest,error:''};}}
+    const raw = await readDocument(storageKey,value=>decodeCabinet(value,isAndroid));
+    const data=raw?decodeCabinet(raw,isAndroid):emptyCabinet();
+    if(!isAndroid&&raw&&(Array.isArray(JSON.parse(raw))||JSON.parse(raw).version===2)){const migrated=encodeCabinet(data);try{await commitDocuments([{key:storageKey,value:migrated,expected:raw}],true);return {data,raw:migrated,error:''};}catch(e){if((e as {code?:string}).code!=='CONFLICT')throw e;const latest=await documents.read(storageKey);if(!latest||JSON.parse(latest).version!==3)throw e;return {data:decodeCabinet(latest),raw:latest,error:''};}}
     return {data,raw,error:''};
   } catch {
     return { data: emptyCabinet(), raw: null, error: t("Не вдалося прочитати кабінет. Дані не перезаписано. Відновіть резервну копію або перевірте доступ до сховища.") };
@@ -47,7 +49,7 @@ function App() {
     void readInitial().then(initial=>{if(cancelled)return;setData(initial.data);previousRaw.current=initial.raw;setError(initial.error);setBlocked(Boolean(initial.error));setReady(true);});
     return ()=>{cancelled=true;};
   },[demo,ready]);
-  async function commit(next: CabinetData, restore = false, extras?:{places:string;channels:string}) {
+  async function commit(next: CabinetData, restore = false, extras?:RestoreExtras) {
     if (demo) {
       try { setDemoData(decodeCabinet(encodeCabinet(next))); setDemoError(''); return true; }
       catch (e) { setDemoError(e instanceof Error ? e.message : t("Не вдалося оновити демо.")); return false; }
@@ -56,9 +58,16 @@ function App() {
     savingLock.current=true;setSaving(true);
     try {
       if (blocked && !restore) throw new Error(t("Збереження заблоковане, щоб не перезаписати непрочитані дані. Скористайтеся відновленням резервної копії."));
-      const expected = restore ? await documents.read(storageKey) : previousRaw.current;
+      const expected = restore && blocked ? await documents.read(storageKey) : previousRaw.current;
       const raw = encodeCabinet(next);
-      if(restore){const changes=[{key:storageKey,value:raw,expected}];if(extras)for(const [key,value] of [['fpv-weather-places:v1',extras.places],['fpv-channels:v1',extras.channels]])changes.push({key,value,expected:await documents.read(key)});await commitDocuments(changes,true);}else await documents.write(storageKey,raw,expected);
+      if(restore){
+        const changes=[{key:storageKey,value:raw,expected}];
+        if(extras)changes.push(
+          {key:placesKey,value:extras.places,expected:extras.expectedPlaces},
+          {key:channelsKey,value:extras.channels,expected:extras.expectedChannels},
+        );
+        await commitDocuments(changes,true);
+      }else await documents.write(storageKey,raw,expected);
       previousRaw.current = raw;
       setData(next); setError(''); setBlocked(false);
       return true;
@@ -103,7 +112,7 @@ function App() {
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
-  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} notice={demo ? demoError : error}
+  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit}/>} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
     cabinet={<Cabinet key={`${selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}

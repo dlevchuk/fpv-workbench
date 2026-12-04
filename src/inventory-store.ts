@@ -101,9 +101,10 @@ function validateDrone(input: unknown, legacy: boolean, migrating: boolean): Dro
   };
 }
 /** Accept legacy drone arrays without changing CLI bytes, notes, IDs or historical dates. */
-export function decodeCabinet(raw: string): CabinetData {
+export function decodeCabinet(raw: string, currentOnly = false): CabinetData {
   const input: unknown = JSON.parse(raw);
   const legacy = Array.isArray(input);
+  if (currentOnly && (legacy || object(input).version !== 3)) throw new Error(t("Непідтримувана версія резервної копії."));
   const container = legacy ? { version: 3, profile: { name: '' }, drones: input } : object(input);
   if (![2,3].includes(container.version as number) || !Array.isArray(container.drones)) throw new Error(t("Непідтримувана версія резервної копії."));
   const profile = object(container.profile);
