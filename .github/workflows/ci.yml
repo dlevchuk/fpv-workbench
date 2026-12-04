@@ -186,7 +186,7 @@ jobs:
 
   release:
     name: Publish Android release
-    if: needs.release-plan.outputs.publish == 'true'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && needs.release-plan.outputs.publish == 'true'
     needs: [release-plan, checks, android]
     runs-on: ubuntu-latest
     timeout-minutes: 10
