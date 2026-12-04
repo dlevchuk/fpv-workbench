@@ -41,3 +41,12 @@ The redesign is being delivered in reviewable increments. The current increment 
 ## Verification and release gates
 
 Local unit/browser checks and full Android CI are recorded in the accompanying PR. Physical Pixel 7a upgrade and system UI verification are separate checks; an emulator result does not substitute for them. A signed GitHub Release requires a separately reviewed tag. No merge or Release publication is included in this increment.
+
+### Verified candidate — 2026-12-04
+
+- Implementation commit `4019d3f`: 50 unit tests, TypeScript, web/Android bundles and 48 desktop/mobile browser scenarios passed.
+- [Full Android CI](https://github.com/dlevchuk/fpv-workbench/actions/runs/47407745823): assemble/lint/JVM checks, eight native SQLite tests, stable preview signature and successful upgrade from the published 0.3.0 APK.
+- Physical Pixel 7a (Android 17): matching-signature replacement of installed 0.4.0/build 5; all SQLite documents and photo files remained byte-for-byte identical. Private backup and original APK retained outside Git.
+- Physical checks: native version/build, manual anonymous update check (no stable release), preset draft/cancel, keyboard and Back confirmation, portrait/landscape, 140% system font, gesture/three-button insets and channel Sharesheet cancellation. Original display settings restored. Final APK also verified the hidden-file-input fix.
+- Destructive reset/restore was tested only with disposable browser/emulator fixtures, never against personal phone data. Fresh real-location weather and every OEM/device variant were not part of this physical smoke test.
+- Release publication and merge remain separate review steps. Catalog photos with unverified reuse rights and automatic orphan-photo cleanup remain excluded.
