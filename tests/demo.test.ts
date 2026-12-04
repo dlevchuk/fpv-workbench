@@ -13,8 +13,8 @@ test('demo is a valid exportable cabinet with reproducible models, histories and
  assert.equal(data.drones.reduce((n,d)=>n+d.flights.length,0),26);
  assert.equal(data.drones.reduce((n,d)=>n+d.noteCommits.length,0),8);
  assert.equal(data.drones.reduce((n,d)=>n+flightStats(d.flights).totalSeconds,0),10200);
- assert.deepEqual(new Set(data.drones.map(d=>d.status)),new Set(['ready','repair','building']));
- assert.ok(data.drones.every(d=>d.inventoryId.startsWith('DEMO-')));
+ assert.deepEqual(new Set(data.drones.map(d=>d.status)),new Set(['ready','maintenance']));
+ assert.ok(data.drones.every(d=>d.model.length>0));
  assert.ok(data.drones.flatMap(d=>d.flights).every(f=>f.date<'2026-11-19'));
  assert.equal(data.drones[0].flights.at(-1)?.date,'2026-11-18');
 });

@@ -1,3 +1,4 @@
+import {t} from './i18n.ts';
 export type Channel = { id: string; band: string; frequency: number };
 // Analog A/B/E/F/R plus SKYZONE TX2501 L/X; device support varies.
 // A/B/E/F/R: https://betaflight.com/docs/wiki/guides/archive/Betaflight-4.0-CLI-commands
@@ -15,15 +16,15 @@ export const channels: Channel[] = Object.entries(bands).flatMap(([band, values]
 
 /** Exact max-min frequency spacing with a mandatory anchor. Aliases share one frequency. */
 export function allocateChannels(available: Channel[], anchorId: string, count: number) {
-  if (!Number.isInteger(count) || count < 2) throw new Error('Оберіть щонайменше 2 пілотів.');
-  if (available.some(c=>!Number.isSafeInteger(c.frequency)||c.frequency<=0)) throw new Error('Некоректна частота.');
+  if (!Number.isInteger(count) || count < 2) throw new Error(t("Оберіть щонайменше 2 пілотів."));
+  if (available.some(c=>!Number.isSafeInteger(c.frequency)||c.frequency<=0)) throw new Error(t("Некоректна частота."));
   const anchor=available.find(c=>c.id===anchorId);
-  if (!anchor) throw new Error('Оберіть канал першого пілота серед доступних.');
+  if (!anchor) throw new Error(t("Оберіть канал першого пілота серед доступних."));
   const unique=new Map<number,Channel>();
   for(const channel of available) if(!unique.has(channel.frequency)) unique.set(channel.frequency,channel);
   unique.set(anchor.frequency,anchor);
   const sorted=[...unique.values()].sort((a,b)=>a.frequency-b.frequency);
-  if(count>sorted.length) throw new Error(`Недостатньо унікальних частот: доступно ${sorted.length}, потрібно ${count}.`);
+  if(count>sorted.length) throw new Error(t("Недостатньо унікальних частот: доступно {0}, потрібно {1}.",[sorted.length,count]));
   function select(gap:number) {
     const picked:Channel[]=[];
     let last=-Infinity;

@@ -68,4 +68,14 @@ public class WorkbenchDatabaseTest {
         assertEquals("[]", database.read(WorkbenchDatabase.PLACES));
         assertNull(database.read(WorkbenchDatabase.CABINET));
     }
+    @Test public void atomicRestoreBacksUpAllDocumentsAndRollsBackAnInvalidSecondWrite() throws Exception {
+        database.write(WorkbenchDatabase.CABINET,"cabinet",null);database.write(WorkbenchDatabase.PLACES,"places",null);
+        org.json.JSONArray changes=new org.json.JSONArray();
+        changes.put(new org.json.JSONObject().put("key",WorkbenchDatabase.CABINET).put("value","new cabinet").put("expected","cabinet"));
+        changes.put(new org.json.JSONObject().put("key",WorkbenchDatabase.PLACES).put("value","x".repeat(WorkbenchDatabase.MAX_BYTES+1)).put("expected","places"));
+        assertThrows(IllegalArgumentException.class,()->database.commit(changes,true));
+        assertEquals("cabinet",database.read(WorkbenchDatabase.CABINET));assertEquals("places",database.read(WorkbenchDatabase.PLACES));assertNull(database.read("backup:"+WorkbenchDatabase.CABINET));
+        changes.getJSONObject(1).put("value","new places");database.commit(changes,true);
+        assertEquals("new cabinet",database.read(WorkbenchDatabase.CABINET));assertEquals("new places",database.read(WorkbenchDatabase.PLACES));assertEquals("cabinet",database.read("backup:"+WorkbenchDatabase.CABINET));assertEquals("places",database.read("backup:"+WorkbenchDatabase.PLACES));
+    }
 }

@@ -29,6 +29,6 @@ test('Android upgrade fixture covers the cabinet data retained across APK replac
  const data=decodeCabinet(await readFile(new URL('./fixtures/android-upgrade.json',import.meta.url),'utf8'));
  assert.equal(data.profile.name,'Upgrade verification');
  assert.equal(data.drones[0].flights[0].durationSeconds,255);
- assert.equal(data.drones[0].noteCommits.length,1);
+ assert.equal(data.drones[0].noteCommits.length,2);
  assert.ok(data.drones[0].snapshots[0].cli.includes('\r\n'));
 });

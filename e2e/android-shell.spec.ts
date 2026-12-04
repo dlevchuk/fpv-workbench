@@ -23,7 +23,7 @@ test('Android touch navigation and Back follow the screen hierarchy',async({page
   await back(page);
   await expect(page.getByRole('heading',{name:'Інструменти',exact:true})).toBeVisible();
   await back(page);
-  await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Мої дрони',exact:true})).toBeVisible();
   await back(page);
   await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.minimized)).toBe(1);
   await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
@@ -43,7 +43,7 @@ test('Android Back protects an unsaved drone card and consumes cancellation',asy
   page.once('dialog',dialog=>dialog.accept());
   await back(page);
   await expect(page.getByRole('form',{name:'Редагування картки дрона'})).toBeHidden();
-  await expect(page.getByRole('heading',{name:'Мій кабінет',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Мої дрони',exact:true})).toBeVisible();
 });
 
 
@@ -82,7 +82,8 @@ test('Android safe area keeps controls inside system bars and follows viewport c
   await setInsets(32,0,0,0);
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await expectBounds(32,0,0,0);
-  expect(await page.locator('.editor-content').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  expect(await page.locator('.full-screen-form').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Скасувати',exact:true}).click();
   // Older WebView: native padding already consumed insets; do not add them twice.
   await setInsets(0,0,0,0);
   await expectBounds(0,0,0,0);
@@ -93,4 +94,36 @@ test('Android safe area keeps controls inside system bars and follows viewport c
   await expectBounds(32,0,24,0);
   await expect(page.locator('.demo-walkthrough')).toBeHidden();
   expect(await page.locator('.ide-layout').evaluate(el=>el.clientHeight>0)).toBe(true);
+});
+
+test('Graphite themes persist, follow system appearance and keep resources out of Android',async({page},testInfo)=>{
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.goto('/');
+ const nav=page.getByRole('navigation',{name:'Навігація Android'});
+ await nav.getByRole('button',{name:'Інструменти',exact:true}).click();
+ await expect(page.getByRole('button',{name:/Корисні джерела/})).toHaveCount(0);
+ await expect(page.locator('.native-tool-list>button')).toHaveCount(2);
+ await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
+ await page.getByLabel('Тема',{exact:true}).selectOption('light');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.systemBars.at(-1))).toBe('LIGHT');
+ await page.reload();
+ await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
+ await expect(page.getByLabel('Тема',{exact:true})).toHaveValue('light');
+ await page.getByLabel('Тема',{exact:true}).selectOption('system');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.emulateMedia({colorScheme:'light'});
+ await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await page.getByLabel('Тема',{exact:true}).selectOption('dark');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ const shot=testInfo.outputPath('graphite-settings.png');await page.screenshot({path:shot});await testInfo.attach('Graphite settings',{path:shot,contentType:'image/png'});
+});
+
+test('invalid appearance settings do not overwrite the stored source',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('fpv-workbench:appearance:v1','{broken'));
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('Збережені налаштування не змінено');
+ await expect(page.getByLabel('Тема',{exact:true})).toBeDisabled();
+ expect(await page.evaluate(()=>localStorage.getItem('fpv-workbench:appearance:v1'))).toBe('{broken');
 });

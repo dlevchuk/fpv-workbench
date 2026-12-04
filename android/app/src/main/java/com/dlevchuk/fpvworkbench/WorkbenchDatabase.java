@@ -22,8 +22,8 @@ final class WorkbenchDatabase extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         throw new IllegalStateException("Unsupported database upgrade; existing data is preserved");
     }
-    private static void validateKey(String key) {
-        if (!CABINET.equals(key) && !PLACES.equals(key)) throw new IllegalArgumentException("Unknown document");
+    static void validateKey(String key) {
+        if (!CABINET.equals(key) && !PLACES.equals(key) && !"fpv-channels:v1".equals(key) && !key.equals("backup:"+CABINET) && !key.equals("backup:"+PLACES) && !key.equals("backup:fpv-channels:v1") && !key.equals("backup:date")) throw new IllegalArgumentException("Unknown document");
     }
     synchronized String read(String key) {
         validateKey(key);
@@ -32,6 +32,21 @@ final class WorkbenchDatabase extends SQLiteOpenHelper {
             statement.bindString(1, key);
             return statement.simpleQueryForString();
         } catch (SQLiteDoneException missing) { return null; }
+    }
+    synchronized void commit(org.json.JSONArray changes, boolean backup) throws Exception {
+        SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
+        try {
+            for(int i=0;i<changes.length();i++){
+                org.json.JSONObject change=changes.getJSONObject(i); if(!change.has("expected"))throw new IllegalArgumentException("Missing expected value");String key=change.getString("key");
+                if(key.startsWith("backup:"))throw new IllegalArgumentException("Invalid document"); validateKey(key);
+                String expected=change.isNull("expected")?null:change.getString("expected");
+                if(!Objects.equals(read(key),expected))throw new Conflict();
+            }
+            if(backup)for(String key:new String[]{CABINET,PLACES,"fpv-channels:v1"}){String old=read(key);if(old!=null)write("backup:"+key,old,read("backup:"+key));else db.delete("documents","key = ?",new String[]{"backup:"+key});}
+            if(backup)write("backup:date",java.time.Instant.now().toString(),read("backup:date"));
+            for(int i=0;i<changes.length();i++){org.json.JSONObject c=changes.getJSONObject(i);write(c.getString("key"),c.getString("value"),c.isNull("expected")?null:c.getString("expected"));}
+            db.setTransactionSuccessful();
+        } finally {db.endTransaction();}
     }
     synchronized void write(String key, String value, String expected) throws Conflict {
         validateKey(key);

@@ -64,7 +64,17 @@ def main():
         db.write_bytes(adb('exec-out', 'run-as', PACKAGE, 'cat', 'databases/fpv-workbench.db'))
         with sqlite3.connect(db) as connection:
             actual = dict(connection.execute('SELECT key,value FROM documents'))
-        assert actual == {KEY: raw, PLACES: places}, 'Update changed or lost saved data.'
+        assert actual.get('backup:' + KEY) == raw, 'Pre-migration backup must preserve the exact previous document.'
+        migrated = json.loads(actual[KEY]); original = json.loads(raw)
+        assert migrated['version'] == 3
+        assert migrated['profile'] == original['profile']
+        assert actual[PLACES] == places
+        for before, after in zip(original['drones'], migrated['drones']):
+            for field in ('id', 'name', 'snapshots', 'flights', 'createdAt', 'updatedAt'):
+                assert after[field] == before[field], 'Migration changed historical data: ' + field
+            for note in before['noteCommits']:
+                assert note in after['noteCommits']
+        assert len(migrated['drones']) == len(original['drones'])
     print('PASS: signed APK update displays and preserves profile, drone, CLI, notes, flight journal and places.')
 
 
