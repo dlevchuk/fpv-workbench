@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import {Updates} from './Updates';
 import {LanguageSelector} from './LanguageSelector';
 import {t} from './i18n.ts';
 import type {Page} from './navigation';
@@ -27,12 +28,12 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   const appearance = useAppearance();
   const drone = page === 'cabinet' || page === 'vault';
   const tools = page === 'tools' || page === 'weather' || page === 'calculators';
-  const showBack = page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
+  const showBack = page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
   const rootTitle = page === 'tools' ? t('Інструменти') : page === 'settings' ? t('Налаштування') : '';
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
     {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
-    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'backups'},
+    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'backups' || page === 'updates' || page === 'about'},
   ] as const;
 
   return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
@@ -55,6 +56,8 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
               <button onClick={() => onNavigate('weather')}><Icon name="weather"/><strong>{t('Погода для польотів')}</strong><Icon name="chevron"/></button>
             </div>
           </section>}
+          {page === 'updates' && <Updates/>}
+          {page === 'about' && <Updates about/>}
           {page === 'backups' && <section className="workspace-page">
             <h1>{t('Резервні копії')}</h1>
             {backups}
@@ -75,11 +78,10 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
             <div className="native-tool-list">
               <button onClick={() => onNavigate('backups')}><Icon name="inventory"/><strong>{t('Дані та резервні копії')}</strong><Icon name="chevron"/></button>
             </div>
-            <section className="surface">
-              <h2>{t('Про застосунок')}</h2>
-              <div className="graphite-about"><Quad/><strong>FPV Workbench</strong></div>
-              <a href="https://github.com/dlevchuk/fpv-workbench" target="_blank" rel="noreferrer">{t('Репозиторій')}</a>
-            </section>
+            <div className="native-tool-list">
+              <button onClick={()=>onNavigate('updates')}><Icon name="download"/><strong>{t('Оновлення')}</strong><Icon name="chevron"/></button>
+              <button onClick={()=>onNavigate('about')}><Quad/><strong>{t('Про застосунок')}</strong><Icon name="chevron"/></button>
+            </div>
           </section>}
         </main>
       </div>

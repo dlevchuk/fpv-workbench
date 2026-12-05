@@ -529,3 +529,9 @@
 .android-material .weather-rain {fill:var(--accent);opacity:.3}
 .android-material .weather-unified .actions {flex-wrap:wrap}
 .android-material .weather-unified [aria-pressed=false] {opacity:.55}
+
+.android-material .android-reset-action {
+ margin-top: 64px;
+ padding-top: 16px;
+ border-top: 1px solid var(--border);
+}

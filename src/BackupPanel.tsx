@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {documents} from './storage';
+import {documents,resetAndroidWorkspace} from './storage';
 import {cabinetKey,placesKey,channelsKey,type RestoreExtras} from './workspace-store';
 import {decodeCabinet,emptyCabinet,type CabinetData} from './inventory-store';
 import {decodePlaces} from './weather-locations';
@@ -114,6 +114,13 @@ export function BackupPanel({data,demo=false,blocked,onRestore}:Props){
       </div>
      </details>
    : !demo&&<button disabled={busy} onClick={()=>void rollback()}>{t('Попередній стан')}</button>}
+  {isAndroid&&<div className="android-reset-action">
+   <button className="danger-action" disabled={busy} onClick={()=>void run(async()=>{
+    if(!confirm(t('Перед скиданням створіть ZIP-копію кнопкою вище. Продовжити?')))return;
+    if(prompt(t('Для видалення всіх даних введіть ВИДАЛИТИ'))!=='ВИДАЛИТИ')return;
+    await resetAndroidWorkspace();window.location.reload();
+   },t('Не вдалося завершити скидання.'))}>{t('Скинути дані')}</button>
+  </div>}
   <input hidden ref={input} type="file" accept=".zip,.json,application/zip,application/json" aria-label={t("Відновити резервну копію кабінету")} onChange={event=>{
    const file=event.target.files?.[0];
    event.target.value='';
