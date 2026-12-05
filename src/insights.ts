@@ -1,7 +1,7 @@
 import {t} from './i18n.ts';
 import type { DroneFlight } from './inventory-store';
 
-export function buildFlightTimeline(flights: DroneFlight[]) {
+export function buildFlightTimeline(flights: DroneFlight[], limit = 30) {
   const days = new Map<string, { seconds: number; count: number }>();
   for (const flight of flights) {
     const current = days.get(flight.date) ?? { seconds: 0, count: 0 };
@@ -12,7 +12,7 @@ export function buildFlightTimeline(flights: DroneFlight[]) {
     cumulativeSeconds += day.seconds;
     return { date, ...day, cumulativeSeconds };
   });
-  return { points: all.slice(-30), totalDays: all.length };
+  return { points: all.slice(-limit), totalDays: all.length };
 }
 export const changeLabels = { added: t("Додано"), removed: t("Видалено з експорту"), changed: t("Змінено"), unchanged: t("Без змін") } as const;
 export type ChangeKind = keyof typeof changeLabels;

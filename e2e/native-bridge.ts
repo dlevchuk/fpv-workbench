@@ -8,20 +8,20 @@ export async function installNativeBridge(page:Page){
   let id=0;
   const promise=(name:string)=>({name,rtype:'promise'});
   win.Capacitor={
-   PluginHeaders:[{name:'SystemBars',methods:[promise('setStyle')]},{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write'),promise('commit'),promise('info'),promise('reset')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share'),promise('putPhoto'),promise('readPhoto')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
+   PluginHeaders:[{name:'SystemBars',methods:[promise('setStyle')]},{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp'),promise('getInfo')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write'),promise('commit'),promise('reset')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share'),promise('putPhoto'),promise('readPhoto'),promise('removePhoto')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
    nativeCallback:(_plugin:string,method:string,_options:unknown,callback:()=>void)=>{if(method!=='addListener')throw new Error('Unexpected callback');const key=String(++id);win.nativeState.listeners[key]=callback;return key;},
-   nativePromise:async(plugin:string,method:string,options:Record<string,unknown>={})=>{
+   nativePromise:async(plugin:string,method:string,options:Record<string,unknown>)=>{
     const state=win.nativeState;
     if(plugin==='SystemBars'){state.systemBars.push(options.style as string);return;}
     if(plugin==='App'){
+     if(method==='getInfo')return {version:'0.4.0',build:'4'};
      if(method==='removeListener')delete state.listeners[options.callbackId as string];
      else if(method==='minimizeApp')state.minimized++;
      else throw new Error('Unexpected App call');return;
     }
     if(plugin==='WorkbenchStorage'){
      const documents=JSON.parse(sessionStorage.getItem('mock-native-documents')??'{}');const key=options.key as string;
-     if(method==='info')return {version:'0.4.0',build:'5'};
-     if(method==='reset'){if(options.confirmation!=='ВИДАЛИТИ')throw new Error('Confirmation required');if(state.failWrite)throw new Error('Reset failed');sessionStorage.setItem('mock-native-documents',JSON.stringify({'betaflight-vault:v1':JSON.stringify({version:3,profile:{name:''},drones:[]}),'fpv-weather-places:v1':'[]','fpv-channels:v1':'null'}));sessionStorage.setItem('mock-native-photos','{}');state.storageWrites++;return;}
+     if(method==='reset'){sessionStorage.setItem('mock-native-documents','{}');sessionStorage.setItem('mock-native-photos','{}');return;}
      if(method==='read')return {value:documents[key]??null};
      if(method==='commit'){if(state.failWrite)throw new Error('SQLite disk full');const changes=options.changes as {key:string;value:string;expected:string|null}[];for(const c of changes)if((documents[c.key]??null)!==c.expected)throw Object.assign(new Error('Concurrent change'),{code:'CONFLICT'});if(options.backup)for(const k of ['betaflight-vault:v1','fpv-weather-places:v1','fpv-channels:v1'])if(documents[k]!==undefined)documents['backup:'+k]=documents[k];for(const c of changes)documents[c.key]=c.value;sessionStorage.setItem('mock-native-documents',JSON.stringify(documents));state.storageWrites++;return;}
      if(method==='write'){
@@ -31,6 +31,7 @@ export async function installNativeBridge(page:Page){
      }
     }
     if(plugin==='WorkbenchFiles'){
+     if(method==='removePhoto'){const photos=JSON.parse(sessionStorage.getItem('mock-native-photos')??'{}');delete photos[options.id as string];sessionStorage.setItem('mock-native-photos',JSON.stringify(photos));return;}
      if(method==='putPhoto'){const photos=JSON.parse(sessionStorage.getItem('mock-native-photos')??'{}');if(photos[options.id as string])throw new Error('Duplicate photo');photos[options.id as string]=options.base64;sessionStorage.setItem('mock-native-photos',JSON.stringify(photos));return;}
      if(method==='readPhoto'){const photos=JSON.parse(sessionStorage.getItem('mock-native-photos')??'{}');if(!photos[options.id as string])throw new Error('Missing photo');return {base64:photos[options.id as string]};}
      if(state.cancelFile)return {cancelled:true};

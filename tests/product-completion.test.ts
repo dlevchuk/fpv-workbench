@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalog,droneFromPreset} from '../src/catalog.ts';
 import {emptyCabinet,encodeCabinet,updateSnapshotMetadata} from '../src/inventory-store.ts';
-import {compareVersions,latestRelease,parseReleases,parseVersion,decodeUpdateState,retryTime} from '../src/updates.ts';
+import {compareVersions,latestRelease,parseReleases,parseVersion,decodeUpdateState,retryTime} from '../src/release-updates.ts';
 import {calendarSeries,filterFlights,groupFlights} from '../src/flight-history.ts';
 import {decodeWeatherCache,closestHour} from '../src/weather-cache.ts';
 import {weatherFields,parseForecast} from '../src/weather.ts';

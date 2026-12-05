@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {isAndroid} from './android';
-import {releasesUrl,stableReleaseUrl,parseReleases,latestRelease,compareVersions,retryTime,parseVersion,decodeUpdateState,type UpdateState} from './updates';
+import {releasesUrl,stableReleaseUrl,parseReleases,latestRelease,compareVersions,retryTime,parseVersion,decodeUpdateState,type UpdateState} from './release-updates';
 import {t,locale} from './i18n.ts';
 const Native=registerPlugin<{info():Promise<{version:string;build:string}>}>('WorkbenchStorage');
 export const updateKey='fpv-workbench:updates:v1';

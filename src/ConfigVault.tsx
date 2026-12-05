@@ -1,31 +1,120 @@
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
-import {useAndroidBackGuard,requestLeave,isAndroid} from './android';
-import {useEffect,useState,type FormEvent} from 'react';
-import {parseCli,compareCli} from './cli';
-import {SnapshotSummary} from './SnapshotSummary';
-import {DiffSummary,type ChangeFilter} from './DiffSummary';
+import {useAndroidBackGuard,useAndroidBackFallback} from './android';
+import { useEffect, useState, type FormEvent } from 'react';
+import { parseCli, compareCli } from './cli';
+import { Icon } from './Icon';
+import { SnapshotSummary } from './SnapshotSummary';
+import { DiffSummary, type ChangeFilter } from './DiffSummary';
 import {saveText,openNativeFile} from './files';
-import {droneStatuses,updateSnapshotMetadata,type Drone,type Snapshot} from './inventory-store';
-type Props={active?:boolean;drones:Drone[];selectedId:string;snapshotId:string;onSelect:(id:string)=>void;onChange:(drones:Drone[])=>Promise<boolean>;onOpenCabinet:(id:string)=>void};
-export function ConfigVault({active=true,drones,selectedId,snapshotId,onSelect,onChange,onOpenCabinet}:Props){
- const [base,setBase]=useState(''),[next,setNext]=useState(snapshotId),[search,setSearch]=useState(''),[creating,setCreating]=useState(false),[review,setReview]=useState(false),[filter,setFilter]=useState<ChangeFilter>('all'),[onlyChanges,setOnlyChanges]=useState(true),[draft,setDraft]=useState(''),[name,setName]=useState(''),[notes,setNotes]=useState(''),[editing,setEditing]=useState<string|null>(null),[verified,setVerified]=useState(false),[error,setError]=useState('');
- function close(){if((draft||name||notes||editing)&&!confirm(t('Закрити незбережений snapshot?')))return false;setCreating(false);setEditing(null);setReview(false);setDraft('');setName('');setNotes('');setError('');return true;}
- useAndroidBackGuard(active,()=>creating||editing?close():undefined);useEffect(()=>setNext(snapshotId),[snapshotId]);
- const drone=drones.find(d=>d.id===selectedId)||drones[0],snapshots=drone?.snapshots??[],b=snapshots.find(s=>s.id===next)||snapshots.at(-1),previous=snapshots[snapshots.findIndex(s=>s.id===b?.id)-1],a=snapshots.find(s=>s.id===base)||previous||snapshots[0];
- const comparison=a&&b&&snapshots.length>1?compareCli(parseCli(a.cli),parseCli(b.cli)):null;
- const searched=a&&b&&comparison?compareCli(parseCli(a.cli),parseCli(b.cli),search):null;
- const rows=searched?.changes.filter(row=>(!onlyChanges||row.status!=='unchanged')&&(filter==='all'||row.status===filter))??[];
- async function save(e:FormEvent){e.preventDefault();if(!drone)return;setError('');try{
-  if(editing){if(await onChange(updateSnapshotMetadata(drones,drone.id,editing,{name,notes,verified}))){setEditing(null);setName('');setNotes('');}else setError(t('Не вдалося зберегти конфігурацію.'));return;}
-  const parsed=parseCli(draft);if(!parsed.entries.size&&!parsed.unsupported.length)throw new Error(t('Вставте конфігурацію CLI.'));if(!name.trim()||name.trim().length>120||notes.length>8000)throw new Error(t('Назва: від 1 до 120 символів.'));if(!review){setReview(true);return;}
-  const snapshot:Snapshot={id:crypto.randomUUID(),name:name.trim(),notes,cli:draft,date:new Date().toISOString()};if(await onChange(drones.map(d=>d.id===drone.id?{...d,snapshots:[...d.snapshots,snapshot]}:d))){setNext(snapshot.id);setBase(b?.id??'');setCreating(false);setDraft('');setName('');setNotes('');setReview(false);}else setError(t('Не вдалося зберегти конфігурацію.'));
- }catch(e){setError(e instanceof Error?e.message:t('Помилка імпорту.'));}}
- async function importFile(file?:File){if(!file)return;try{if(file.size>524288)throw new Error(t('Ліміт файлу — 512 KiB'));setDraft(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer()));setReview(false);setError('');}catch(e){setError(e instanceof Error?e.message:t('Не вдалося прочитати файл.'));}}
- async function nativeImport(){try{const text=await openNativeFile('cli');if(text!==null){setDraft(text);setReview(false);setError('');}}catch(e){setError(e instanceof Error?e.message:t('Не вдалося прочитати файл.'));}}
- async function exportCli(share=false){if(!b)return;try{await saveText(b.cli,`${b.id}.txt`,'text/plain',share);}catch(e){setError(e instanceof Error?e.message:t('Помилка експорту.'));}}
- async function verify(){if(!b||!drone)return;if(!await onChange(updateSnapshotMetadata(drones,drone.id,b.id,{name:b.name,notes:b.notes,verified:!b.verified})))setError(t('Не вдалося зберегти конфігурацію.'));}
- function edit(){if(!b)return;setEditing(b.id);setName(b.name);setNotes(b.notes);setVerified(Boolean(b.verified));setError('');}
- const imported=creating&&review?parseCli(draft):null;
- return <div className="shell"><aside><h2>{t('Мої дрони')}</h2>{drones.map(d=><button className={'model '+(d.id===drone?.id?'active':'')} key={d.id} onClick={()=>{if(requestLeave()){onSelect(d.id);setBase('');setNext('');}}}><strong>{d.name}</strong><small>{d.model}</small></button>)}<button onClick={()=>onOpenCabinet('')}>{t('Усі дрони')}</button></aside><main>{!creating&&!editing&&error&&<p role="alert" className="warning">{error}</p>}{creating||editing?<EditorForm className="full-screen-form" aria-label={editing?t('Редагування конфігурації'):t('Новий snapshot ·')} onRequestClose={close} onSubmit={save}><header className="form-header"><button type="button" onClick={close}>{t('Скасувати')}</button><h1>{editing?t('Редагування конфігурації'):t('Новий snapshot ·')} {drone?.name}</h1><button className="primary">{editing?t('Зберегти зміни'):review?t('Зберегти snapshot'):t('Переглянути CLI')}</button></header>{error&&<p role="alert" className="warning">{error}</p>}<label>{t('Назва')}<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>{creating&&<>{isAndroid?<button type="button" onClick={()=>void nativeImport()}>{t('Імпортувати CLI з файлу')}</button>:<label>{t('Імпорт .txt')}<input type="file" accept=".txt,.cli,.dump,text/plain" onChange={e=>void importFile(e.target.files?.[0])}/></label>}<label>{t('diff all або dump')}<textarea aria-label={t("diff all або dump")} required rows={12} value={draft} onChange={e=>{setDraft(e.target.value);setReview(false);}} spellCheck={false}/></label></>}<label>{t('Коментар до snapshot')}<textarea aria-label={t("Коментар до snapshot")} maxLength={8000} rows={4} value={notes} onChange={e=>setNotes(e.target.value)}/></label>{editing&&<label className="checkbox-label"><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/>{t('Перевірена')}</label>}{imported&&<section className="surface"><h2>{t('Перегляд CLI')}</h2><p>Betaflight {imported.version??t('Невідома')} · {imported.target??'—'} · {imported.entries.size} {t('параметрів')}</p><p>{t('Непідтримувані рядки:')} {imported.unsupported.length}</p><small>{t('CLI та дата незмінні; назва, коментар і перевірка редагуються окремо.')}</small></section>}</EditorForm>:drone?<><div className="heading"><div><h1>{drone.name}</h1><p>{drone.model} · {droneStatuses[drone.status]}</p></div><div className="actions"><button onClick={()=>onOpenCabinet(drone.id)}>{t('Картка дрона')}</button><button className="primary" onClick={()=>{setCreating(true);setName('');setNotes('');setDraft('');setReview(false);setError('');}}>Snapshot</button></div></div><section className="history" aria-label={t('Історія snapshot')}>{[...snapshots].reverse().map(s=><button key={s.id} className={s.id===b?.id?'active':''} onClick={()=>{setNext(s.id);setBase('');}}><strong>{s.name}{s.verified&&<span className="verified-label">{t('Перевірена')}</span>}</strong><small>{new Date(s.date).toLocaleString(locale)} · Betaflight {parseCli(s.cli).version??t('Невідома')}</small>{s.notes&&<small className="snapshot-comment">{s.notes}</small>}<SnapshotSummary snapshot={s} previous={snapshots[snapshots.findIndex(x=>x.id===s.id)-1]}/></button>)}</section>{!b?<section className="empty"><h2>{t('Почніть історію конфігурацій')}</h2><button onClick={()=>setCreating(true)}>{t('Імпортувати CLI')}</button></section>:<><div className="actions"><button disabled={!previous} onClick={()=>{setBase(previous.id);setSearch('');setFilter('all');}}>{t('Порівняти з попереднім')}</button><button aria-pressed={Boolean(b.verified)} onClick={()=>void verify()}>{b.verified?t('Зняти позначку «Перевірена»'):t('Позначити як перевірену')}</button><button onClick={edit}>{t('Редагувати дані')}</button><button onClick={()=>void exportCli()}>{t('Експорт оригіналу')}</button>{isAndroid&&<button onClick={()=>void exportCli(true)}>{t('Поділитися CLI')}</button>}<button onClick={async()=>{if(confirm(t('Видалити snapshot «{0}»? Цю дію не можна скасувати.',[b.name])))if(!await onChange(drones.map(d=>d.id===drone.id?{...d,snapshots:d.snapshots.filter(s=>s.id!==b.id)}:d)))setError(t('Не вдалося зберегти конфігурацію.'));}}>{t('Видалити snapshot')}</button></div>{comparison&&a?<><div className="selectors"><label>{t('Базовий snapshot')}<select aria-label={t('Базовий snapshot')} value={a.id} onChange={e=>setBase(e.target.value)}>{[...snapshots].reverse().map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><button onClick={()=>{setBase(b.id);setNext(a.id);}}>{t('Обміняти місцями')}</button><label>{t('Порівняти з')}<select aria-label={t('Порівняти з')} value={b.id} onChange={e=>setNext(e.target.value)}>{[...snapshots].reverse().map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div><DiffSummary changes={comparison.changes} filter={filter} onFilter={kind=>{setFilter(kind);if(kind==='unchanged')setOnlyChanges(false);}}/><label className="checkbox-label"><input type="checkbox" checked={onlyChanges} onChange={e=>setOnlyChanges(e.target.checked)}/>{t('Лише зміни')}</label><label>{t('Пошук параметрів')}<input value={search} onChange={e=>setSearch(e.target.value)}/></label><h2>{t('Порівняння конфігурацій')}</h2>{comparison.warnings.length>0&&<details className="warning" open><summary>{t('Попередження аналізу')}</summary>{comparison.warnings.map(w=><p key={w}>{w}</p>)}</details>}<div className="diff-unified" aria-label={t('Об’єднаний CLI Diff')}>{rows.map(row=><article className={'unified-row '+row.status} key={row.key}><strong><code>{row.key}</code></strong>{row.before&&<pre className="diff-old">{row.status==='unchanged'?'= ':'− '}{row.before.raw}</pre>}{row.after&&row.status!=='unchanged'&&<pre className="diff-new">+ {row.after.raw}</pre>}</article>)}</div><div className="comparison diff-side-by-side"><div className="pair title"><strong>{a.name}</strong><strong>{b.name}</strong></div>{rows.map(row=><div className={'pair '+row.status} key={row.key}><code>{row.before?.raw??'—'}</code><code>{row.after?.raw??'—'}</code></div>)}</div>{!rows.length&&<p role="status">{comparison.changes.every(row=>row.status==='unchanged')?t('Змін не знайдено'):t('Немає параметрів за обраними фільтрами.')} <button onClick={()=>{setSearch('');setFilter('all');setOnlyChanges(false);}}>{t('Скинути фільтр')}</button></p>}</>:<p>{t('Додайте другий snapshot для порівняння.')}</p>}<details><summary>{t('Оригінальний CLI ·')} {b.name}</summary><pre>{b.cli}</pre></details></>}</>:<section className="empty"><h1>{t('Додайте дрон до кабінету')}</h1><button onClick={()=>onOpenCabinet('')}>{t('Відкрити мій кабінет')}</button></section>}<footer>{t('CLI та дата незмінні; назва, коментар і перевірка редагуються окремо.')}</footer></main></div>;
+import {isAndroid} from './android';
+import { droneStatuses, type Drone, type Snapshot } from './inventory-store';
+
+type Props = { active?:boolean; drones: Drone[]; selectedId: string; snapshotId: string; onSelect: (id: string) => void; onChange: (drones: Drone[]) => Promise<boolean>; onOpenCabinet: (id: string) => void };
+export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSelect, onChange, onOpenCabinet }: Props) {
+  const [base, setBase] = useState(''), [next, setNext] = useState(snapshotId), [search, setSearch] = useState('');
+  const [screen,setScreen]=useState<'list'|'detail'|'compare'>('list');
+  const [showAll,setShowAll]=useState(false),[preview,setPreview]=useState(false);
+  const [name,setName]=useState(''),[notes,setNotes]=useState('');
+  useAndroidBackFallback(isAndroid&&active,()=>{if(screen==='list')return false;setScreen('list');return true;});
+  const [creating, setCreating] = useState(false);
+  const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  function close(){if(confirm(t("Закрити незбережений snapshot?"))){setCreating(false);return true;}return false;}
+  useAndroidBackGuard(active,()=>creating?preview?(setPreview(false),true):close():undefined);
+  useEffect(() => { setNext(snapshotId); }, [snapshotId]);
+  const drone = drones.find(d => d.id === selectedId) || drones[0];
+  const snapshots = drone?.snapshots || [];
+  const b = snapshots.find(s => s.id === next) || snapshots[snapshots.length - 1];
+  const previous = snapshots[snapshots.findIndex(s => s.id === b?.id) - 1];
+  const a = snapshots.find(s => s.id === base) || previous || snapshots[0];
+  const allComparison = a && b ? compareCli(parseCli(a.cli), parseCli(b.cli)) : null;
+  const comparison = a && b ? compareCli(parseCli(a.cli), parseCli(b.cli), search) : null;
+  const visibleChanges = comparison?.changes.filter(row => changeFilter === 'all' || row.status === changeFilter) ?? [];
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!drone) return;
+    const fields = new FormData(e.currentTarget);
+    const title = String(fields.get('name') || '').trim();
+    if (!title || title.length > 120) { setError(t("Назва: від 1 до 120 символів.")); return; }
+    try {
+      const parsed = parseCli(draft);
+      if (!parsed.entries.size && !parsed.unsupported.length) throw new Error(t("Вставте конфігурацію CLI."));
+      const snapshot: Snapshot = { id: crypto.randomUUID(), name:title, notes: String(fields.get('notes') || ''), cli: draft, date: new Date().toISOString() };
+      if (await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: [...d.snapshots, snapshot] } : d))) { setNext(snapshot.id); setCreating(false); setScreen('list'); setPreview(false); setDraft(''); setError(''); }else setError(t('Не вдалося зберегти конфігурацію.'));
+    } catch (e) { setError(e instanceof Error ? e.message : t("Помилка імпорту")); }
+  }
+  async function importNativeCli(){try{const text=await openNativeFile('cli');if(text!==null){setDraft(text);setError('');}}catch(error){setError(error instanceof Error?error.message:t("Не вдалося імпортувати CLI."));}}
+  async function exportCli(share=false){if(!b)return;try{await saveText(b.cli,`${b.id}.txt`,'text/plain',share);}catch(error){setError(error instanceof Error?error.message:t("Помилка експорту."));}}
+  async function rename(s: Snapshot) {
+    const name = prompt(t("Нова назва snapshot"), s.name)?.trim();
+    if (!name || name.length > 120 || !drone) return;
+    await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: d.snapshots.map(item => item.id === s.id ? { ...item, name } : item) } : d));
+  }
+  async function toggleVerified(s: Snapshot) {
+    if (!drone) return;
+    await onChange(drones.map(d => d.id === drone.id ? {...d, snapshots:d.snapshots.map(item => item.id===s.id ? {...item, verified:!item.verified} : item)} : d));
+  }
+  async function remove(s: Snapshot) {
+    if (!drone || !confirm(t("Видалити snapshot «{0}»? Цю дію не можна скасувати.",[s.name]))) return;
+    await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: d.snapshots.filter(item => item.id !== s.id) } : d));
+  }
+  if(isAndroid&&drone)return <section className="workspace-page android-stage-page">
+    <header className="android-screen-heading"><div><h1>{t(screen==='compare'?'Порівняння':'Конфігурації')}</h1><small>{drone.name}</small></div></header>
+    {error&&!creating&&<p role="alert" className="warning">{error}</p>}
+    {screen==='list'&&<>
+      <div className="android-row-group">{[...snapshots].reverse().map(snapshot=><button className="android-list-link" key={snapshot.id} onClick={()=>{setNext(snapshot.id);setScreen('detail');}}>
+        <span><strong>{snapshot.name}{snapshot.verified&&' ✓'}</strong><small>{new Date(snapshot.date).toLocaleString(locale)} · Betaflight {parseCli(snapshot.cli).version||'—'}</small>{snapshot.notes&&<small className="android-line-preview">{snapshot.notes}</small>}</span><Icon name="chevron"/>
+      </button>)}</div>
+      {!snapshots.length&&<p>{t('Конфігурацій ще немає')}</p>}
+      <div className="android-screen-action"><button disabled={snapshots.length<2} onClick={()=>{setBase('');setNext('');setScreen('compare');}}>{t('Порівняти')}</button></div>
+      <div className="android-screen-action"><button className="primary" onClick={()=>{setName('');setNotes('');setDraft('');setPreview(false);setCreating(true);}}>{t('+ Конфіг')}</button></div>
+    </>}
+    {screen==='detail'&&b&&<>
+      <h2>{b.name}</h2>
+      <details><summary>{t('Додаткові дії')}</summary><div className="actions">
+        <button onClick={()=>void exportCli()}>{t('Експорт оригіналу')}</button>
+        <button onClick={()=>void exportCli(true)}>{t('Поділитися CLI')}</button>
+        <button onClick={()=>void rename(b)}>{t('Редагувати назву')}</button>
+        <button onClick={async()=>{const value=prompt(t('Примітка'),b.notes);if(value!==null&&value.length<=8000)await onChange(drones.map(d=>d.id===drone.id?{...d,snapshots:d.snapshots.map(s=>s.id===b.id?{...s,notes:value}:s)}:d));}}>{t('Редагувати примітку')}</button>
+        <button onClick={()=>void toggleVerified(b)}>{t(b.verified?'Зняти позначку «Перевірена»':'Позначити як перевірену')}</button>
+        <button className="danger-action" onClick={()=>void remove(b)}>{t('Видалити snapshot')}</button>
+      </div></details>
+      {previous&&<button onClick={()=>{setBase(previous.id);setScreen('compare');}}>{t('Порівняти з попереднім')}</button>}
+      {b.notes&&<p className="preserve-lines">{b.notes}</p>}
+      <pre className="android-cli-original">{b.cli}</pre>
+    </>}
+    {screen==='compare'&&a&&b&&<>
+      <div className="android-filter-fields">
+        <label>{t('Базовий snapshot')}<select value={a.id} onChange={event=>setBase(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label>{t('Порівняти з')}<select value={b.id} onChange={event=>setNext(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <button onClick={()=>{setBase(b.id);setNext(a.id);}}>{t('Поміняти місцями')}</button>
+        <label>{t('Пошук параметрів')}<input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></label>
+        <button aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{t(showAll?'Усі параметри':'Лише зміни')}</button>
+      </div>
+      <DiffSummary changes={allComparison?.changes??[]} filter={changeFilter} onFilter={setChangeFilter}/>
+      <div className="android-cli-diff">{visibleChanges.filter(row=>showAll||row.status!=='unchanged').map(row=><article key={row.key} className={'android-cli-change '+row.status}>
+        <strong>{row.key}</strong><div><code>{row.before?.raw??'—'}</code><span aria-hidden="true">→</span><code>{row.after?.raw??'—'}</code></div>
+      </article>)}</div>
+      {!visibleChanges.some(row=>showAll||row.status!=='unchanged')&&<p>{t('Змін не знайдено')}</p>}
+      {comparison?.warnings.map(warning=><p className="warning" key={warning}>{warning}</p>)}
+    </>}
+    {creating&&<EditorForm className="full-screen-form android-stage-form" aria-label={t('Новий конфіг')} onRequestClose={close} onSubmit={event=>{if(!preview){event.preventDefault();const parsed=parseCli(draft);if(!parsed.entries.size&&!parsed.unsupported.length){setError(t('Вставте конфігурацію CLI.'));return;}setError('');setPreview(true);}else void create(event);}}>
+      <h1>{t(preview?'Перегляд конфігурації':'Новий конфіг')}</h1>
+      {error&&<p role="alert" className="warning">{error}</p>}
+      <label>{t('Назва')}<input name="name" required maxLength={120} value={name} onChange={event=>setName(event.target.value)}/></label>
+      {!preview&&<button type="button" onClick={()=>void importNativeCli()}>{t('Вибрати файл')}</button>}
+      <label>{t('Вставити CLI')}<textarea required readOnly={preview} rows={12} spellCheck={false} value={draft} onChange={event=>setDraft(event.target.value)}/></label>
+      <label>{t('Примітка (необов’язково)')}<textarea name="notes" maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
+      <div className="actions"><button className="primary" type="submit">{t(preview?'Зберегти':'Переглянути')}</button><button type="button" onClick={()=>preview?setPreview(false):close()}>{t(preview?'Назад':'Скасувати')}</button></div>
+    </EditorForm>}
+  </section>;
+  return <div className="shell"><aside><p className="eyebrow drone-models-title"><Icon name="drone"/>DRONE MODELS</p>{drones.map(d => <button key={d.id} className={'model ' + (d.id === drone?.id ? 'active' : '')} onClick={() => { if (creating && !confirm(t("Закрити незбережений snapshot?"))) return; onSelect(d.id); setBase(''); setNext(''); setCreating(false); }}><strong>{d.name}</strong><small>{d.inventoryId || d.fc || t("Нова модель")} · {d.snapshots.length} CLI</small></button>)}<button onClick={() => onOpenCabinet('')}>{t("Усі дрони")}</button><p className="privacy">{t("Усі конфігурації прив’язані до картки дрона.")}</p></aside><main>{!creating&&error && <p role="alert" className="warning">{error}</p>}
+    {creating && drone ? <EditorForm aria-label={t("Новий snapshot ·")} onRequestClose={close} className="full-screen-form" onSubmit={create}>{error&&<p role="alert" className="warning">{error}</p>}<h1>{t("Новий snapshot ·")} {drone.name}</h1><label>{t("Назва")}<input name="name" required maxLength={120}/></label>{isAndroid?<button type="button" onClick={()=>void importNativeCli()}>{t("Імпортувати CLI з файлу")}</button>:<label>{t("Імпорт .txt")}<input type="file" accept=".txt,.cli,.dump,text/plain" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; try { if (file.size > 524288) throw new Error(t("Ліміт файлу — 512 KiB")); setDraft(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer())); setError(''); } catch (e) { setError(e instanceof Error ? e.message : t("Не вдалося прочитати файл")); } }}/></label>}<label>{t("diff all або dump")}<textarea required rows={12} value={draft} onChange={e => setDraft(e.target.value)} spellCheck={false}/></label><label>{t("Коментар до snapshot")}<textarea name="notes" maxLength={8000} rows={3}/></label><div className="actions"><button className="primary" type="submit">{t("Зберегти snapshot")}</button><button type="button" onClick={() => { if (!draft || confirm(t("Закрити незбережений snapshot?"))) setCreating(false); }}>{t("Скасувати")}</button></div></EditorForm> : drone ? <>
+      <div className="heading"><div><h1>{drone.name}</h1><p>{drone.inventoryId && drone.inventoryId + ' · '}{drone.fc} {drone.frameDiameterInches !== null && `· ${drone.frameDiameterInches}″`}</p></div><div className="actions"><button onClick={() => onOpenCabinet(drone.id)}><Icon name="inventory"/>{t("Картка дрона")}</button><button className="primary" onClick={() => setCreating(true)}><Icon name="plus"/>Snapshot</button></div></div><span className={'drone-status ' + drone.status}>{droneStatuses[drone.status]}</span>{drone.noteCommits.length > 0 && <p className="caption">{t("Остання примітка:")} {drone.noteCommits[drone.noteCommits.length - 1].title} {t("· історія в картці дрона")}</p>}
+      <section className="history" aria-label={t("Історія snapshot")}>{snapshots.map((s,i) => <button key={s.id} className={s.id === b?.id ? 'active' : ''} onClick={() => setNext(s.id)}><strong>{s.name}{s.verified && <span className="verified-label">{t("Перевірена")}</span>}</strong><small>{new Date(s.date).toLocaleString(locale)} · {parseCli(s.cli).version || t("Версія невідома")}</small><SnapshotSummary snapshot={s} previous={snapshots[i-1]}/></button>)}</section>
+      {comparison ? <><div className="actions"><button disabled={!previous} onClick={() => {setBase(previous.id);setSearch('');setChangeFilter('all');}}>{t("Порівняти з попереднім")}</button><button aria-pressed={Boolean(b.verified)} onClick={() => toggleVerified(b)}>{b.verified ? t("Зняти позначку «Перевірена»") : t("Позначити як перевірену")}</button></div><p className="caption">{t("Позначка перевірки — ваша оцінка конфігурації; вміст CLI, дата й коментар залишаються незмінними.")}</p><div className="selectors"><label>{t("Базовий snapshot")}<select value={a.id} onChange={e => setBase(e.target.value)}>{snapshots.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>{t("Порівняти з")}<select value={b.id} onChange={e => setNext(e.target.value)}>{snapshots.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div><DiffSummary changes={allComparison?.changes ?? []} filter={changeFilter} onFilter={setChangeFilter}/><div className="heading"><h2>{t("Порівняння конфігурацій")}</h2><input aria-label={t("Пошук параметрів")} placeholder={t("Пошук параметра…")} value={search} onChange={e => setSearch(e.target.value)}/></div><div className="comparison"><div className="pair title"><strong>{a.name}</strong><strong>{b.name}</strong></div>{visibleChanges.map(row => <div className={'pair ' + row.status} key={row.key}><code><span className="gutter">{row.before?.line || ''}</span><span className="code-text">{row.before?.raw || '—'}</span></code><code><span className="gutter">{row.after?.line || ''}</span><span className="code-text">{row.after?.raw || '—'}</span></code></div>)}{!visibleChanges.length && <p className="diff-empty">{t("Немає параметрів за обраними фільтрами.")}</p>}</div><p className="caption" aria-live="polite">{t("Показано")} {visibleChanges.length} {t("із")} {allComparison?.changes.length ?? 0} {t("параметрів. Пошук застосовується до рядків.")}</p><p className="legend">{t("− Червоне: попереднє значення · + Зелене: нове значення")}</p><details><summary>{t("Попередження аналізу (")}{comparison.warnings.length})</summary>{comparison.warnings.map(w => <p key={w}>{w}</p>)}</details><div className="actions"><button onClick={()=>void exportCli()}><Icon name="download"/>{t("Експорт оригіналу")}</button>{isAndroid&&<button onClick={()=>void exportCli(true)}>{t("Поділитися CLI")}</button>}<button onClick={() => rename(b)}><Icon name="edit"/>{t("Перейменувати snapshot")}</button><button onClick={() => remove(b)}><Icon name="trash"/>{t("Видалити snapshot")}</button></div>{b.notes && <section className="snapshot-note"><h2>{t("Коментар до snapshot")}</h2><p className="preserve-lines">{b.notes}</p></section>}<details><summary>{t("Оригінальний CLI ·")} {b.name}</summary><pre>{b.cli}</pre></details></> : <section className="empty"><h2>{t("Почніть історію конфігурацій")}</h2><p>{t("Збережіть перший diff all або dump для цієї моделі.")}</p><button className="primary" onClick={() => setCreating(true)}>{t("Імпортувати CLI")}</button></section>}
+    </> : <section className="empty"><Icon name="drone" className="empty-icon"/><h1>{t("Додайте дрон до кабінету")}</h1><p>{t("У кожного дрона буде власна комплектація, примітки та історія CLI.")}</p><button className="primary" onClick={() => onOpenCabinet('')}>{t("Відкрити мій кабінет")}</button></section>}
+    <footer>{t("Локальний кабінет · Snapshot зберігає незмінні CLI, дату й коментар. Повну резервну копію можна завантажити в кабінеті.")}</footer>
+  </main></div>;
 }
