@@ -497,3 +497,35 @@
 .android-material .android-cli-change:not(.unchanged) code:last-child {
   color: var(--positive);
 }
+
+.android-material .android-channel-row {
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ padding:16px;
+}
+.android-material .flight-weather > .welcome-heading :is(span,p),
+.android-material .flight-weather > .weather-empty {
+ display:none;
+}
+.android-material .weather-unified {
+ margin-block:16px;
+ padding:12px;
+ border-radius:20px;
+ background:var(--surface);
+}
+.android-material .weather-tooltip {
+ display:grid;
+ gap:4px;
+}
+.android-material .weather-shared-plot {position:relative}
+.android-material .weather-shared-plot svg {display:block;width:100%}
+.android-material .weather-shared-plot input {
+ position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;
+}
+.android-material .weather-shared-plot:focus-within {outline:2px solid var(--accent)}
+.android-material .weather-cloud-line {stroke:var(--accent);stroke-width:3}
+.android-material .weather-wind-line {stroke:#4db6ac;stroke-width:1.5;stroke-dasharray:4}
+.android-material .weather-rain {fill:var(--accent);opacity:.3}
+.android-material .weather-unified .actions {flex-wrap:wrap}
+.android-material .weather-unified [aria-pressed=false] {opacity:.55}
