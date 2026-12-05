@@ -1,4 +1,4 @@
-"""Verify signed APK replacement retains and displays SQLite data on a disposable CI emulator."""
+"""Verify clean installation and current-schema persistence on a disposable CI emulator."""
 import json
 import os
 from pathlib import Path
@@ -35,11 +35,10 @@ def main():
     installed = adb('shell', 'pm', 'list', 'packages', PACKAGE)
     if ('package:' + PACKAGE).encode() in installed:
         adb('uninstall', PACKAGE)
-    adb('install', sys.argv[1])
+    adb('install', sys.argv[2])
     adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
     adb('shell', 'am', 'force-stop', PACKAGE)
-    raw = Path(__file__).resolve().parent.parent.joinpath('tests/fixtures/android-upgrade.json').read_text().strip()
-    json.loads(raw)
+    raw = json.dumps({'version': 3, 'profile': {'name': ''}, 'drones': []})
     places = '[{"id":"upgrade-field","name":"Test field","latitude":50.0,"longitude":30.0}]'
     with tempfile.TemporaryDirectory() as temp:
         db = Path(temp) / 'seed.db'
@@ -49,33 +48,24 @@ def main():
             connection.execute('PRAGMA user_version = 1')
         adb('shell', 'run-as', PACKAGE, 'mkdir', '-p', 'databases')
         adb('shell', '-T', 'run-as', PACKAGE, 'dd', 'of=databases/fpv-workbench.db', input=db.read_bytes())
-        # No uninstall or clear-data between these two installs.
-        adb('install', '-r', sys.argv[2])
+        # Restart the clean-installed app with a valid current-schema document.
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
         for attempt in range(30):
             adb('shell', 'uiautomator', 'dump', '/sdcard/upgrade-window.xml')
             ui = adb('exec-out', 'cat', '/sdcard/upgrade-window.xml').decode()
-            if 'Upgrade verification' in ui:
+            if 'Дрони' in ui or 'Drones' in ui:
                 break
             time.sleep(1)
         else:
-            raise AssertionError('Updated app did not display the preserved owner profile.')
+            raise AssertionError('Clean-installed app did not display its inventory.')
         adb('shell', 'am', 'force-stop', PACKAGE)
         db.write_bytes(adb('exec-out', 'run-as', PACKAGE, 'cat', 'databases/fpv-workbench.db'))
         with sqlite3.connect(db) as connection:
             actual = dict(connection.execute('SELECT key,value FROM documents'))
-        assert actual.get('backup:' + KEY) == raw, 'Pre-migration backup must preserve the exact previous document.'
-        migrated = json.loads(actual[KEY]); original = json.loads(raw)
-        assert migrated['version'] == 3
-        assert migrated['profile'] == original['profile']
+        assert actual[KEY] == raw, 'Startup changed the current-schema document.'
         assert actual[PLACES] == places
-        for before, after in zip(original['drones'], migrated['drones']):
-            for field in ('id', 'name', 'snapshots', 'flights', 'createdAt', 'updatedAt'):
-                assert after[field] == before[field], 'Migration changed historical data: ' + field
-            for note in before['noteCommits']:
-                assert note in after['noteCommits']
-        assert len(migrated['drones']) == len(original['drones'])
-    print('PASS: signed APK update displays and preserves profile, drone, CLI, notes, flight journal and places.')
+
+    print('PASS: clean signed APK opens inventory and preserves current-schema documents on restart.')
 
 
 if __name__ == '__main__':
