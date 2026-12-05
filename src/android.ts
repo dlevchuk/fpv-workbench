@@ -4,9 +4,11 @@ import {App} from '@capacitor/app';
 
 export const isAndroid=Capacitor.getPlatform()==='android';
 const backEvent='fpv:android-back';
+const backFallbackEvent='fpv:android-back-fallback';
 
 export function dispatchAndroidBack(onBack:()=>void) {
-  if(window.dispatchEvent(new Event(backEvent,{cancelable:true})))onBack();
+  if(window.dispatchEvent(new Event(backEvent,{cancelable:true}))&&
+    window.dispatchEvent(new Event(backFallbackEvent,{cancelable:true})))onBack();
 }
 
 export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
@@ -31,6 +33,14 @@ export function useAndroidBackGuard(active:boolean,handle:()=>boolean|undefined)
   const leave=(event:Event)=>{if(handle()===false){event.preventDefault();event.stopImmediatePropagation();}};
   window.addEventListener(backEvent,back);window.addEventListener(leaveEvent,leave);
   return()=>{window.removeEventListener(backEvent,back);window.removeEventListener(leaveEvent,leave);};
+ },[active,handle]);
+}
+export function useAndroidBackFallback(active:boolean,handle:()=>boolean){
+ useEffect(()=>{
+  if(!active)return;
+  const back=(event:Event)=>{if(handle())event.preventDefault();};
+  window.addEventListener(backFallbackEvent,back);
+  return()=>window.removeEventListener(backFallbackEvent,back);
  },[active,handle]);
 }
 export function minimizeAndroid(){void App.minimizeApp().catch(error=>console.error('Android minimize:',error));}

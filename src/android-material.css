@@ -196,3 +196,260 @@
     position: static;
   }
 }
+
+.android-material .android-stage-page {
+  max-width: 720px;
+}
+
+.android-material .android-screen-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.android-material .android-screen-heading > :is(h1, div) {
+  flex: 1;
+  min-width: 0;
+}
+
+.android-material :is(.android-screen-heading, .android-stage-form) h1 {
+  margin: 0;
+}
+
+.android-material .android-icon-action {
+  display: grid;
+  width: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+}
+
+.android-material :is(.android-icon-action, .android-list-link) .icon {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.android-material .android-inventory-summary {
+  margin: 0 0 12px;
+}
+
+.android-material .android-row-group {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.android-material .android-row-group > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.android-material .android-split-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-end: 8px;
+}
+
+.android-material button.android-list-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+
+.android-material button.android-list-link:hover {
+  background: var(--surface-raised);
+}
+
+.android-material .android-list-link > :is(span:not(.drone-photo), strong) {
+  flex: 1;
+  min-width: 0;
+}
+
+.android-material .android-list-link small {
+  display: block;
+  font-size: .875rem;
+}
+
+.android-material .android-drone-rows .drone-photo {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+}
+
+.android-material .android-drone-rows .quad-logo {
+  width: 28px;
+  height: 28px;
+}
+
+.android-material button.android-tonal-action {
+  flex: 0 1 auto;
+  max-width: 42%;
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+  border-color: transparent;
+  border-radius: 999px;
+}
+
+.android-material .android-screen-action {
+  margin-block: 12px;
+}
+
+.android-material .android-screen-action > button {
+  width: 100%;
+}
+
+.android-material .android-drone-list > .android-screen-action {
+  position: sticky;
+  bottom: 0;
+  padding-block: 8px;
+  background: var(--canvas);
+}
+
+.android-material :is(.android-filter-fields, .android-stage-form) {
+  display: grid;
+  gap: 12px;
+}
+
+.android-material .android-stage-form {
+  align-content: start;
+}
+
+.android-material :is(.android-filter-fields, .android-stage-form, .android-stage-page, .android-notes) :is(input[type=search], label > input, label > textarea, label > select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.android-material :is(.android-stage-form, .android-stage-page) summary {
+  cursor: pointer;
+  padding-block: 12px;
+}
+
+.android-material .android-stage-form .actions > button:first-child {
+  flex: 1;
+}
+
+.android-material .android-duration-fields, .android-specs > div {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+
+.android-material .android-specs > div {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.android-material .android-specs dd {
+  margin: 0;
+  text-align: end;
+}
+
+.android-material .android-line-preview {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.android-material :is(.android-note-body, .android-row-actions) {
+  padding-inline: 12px;
+}
+
+.android-material .android-note-body {
+  overflow-wrap: anywhere;
+}
+
+.android-material .android-flight-summary {
+  display: grid;
+  gap: 2px;
+  margin-block: 12px;
+}
+
+.android-material .android-flight-summary strong {
+  font-size: 1.75rem;
+}
+
+.android-material .android-flight-group h2 {
+  margin: 16px 0 4px;
+  font-size: 1rem;
+}
+
+.android-material .android-flight-chart {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.android-material .android-flight-plot {
+  position: relative;
+}
+
+.android-material .android-flight-plot svg {
+  display: block;
+  width: 100%;
+  height: 80px;
+  fill: var(--primary-container);
+}
+
+.android-material .android-flight-plot .selected {
+  fill: var(--accent);
+}
+
+.android-material .android-flight-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.android-material .android-flight-plot:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.android-material .android-flight-chart figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.android-material button.android-text-action {
+  padding-inline: 0;
+  justify-self: start;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+}
+
+.android-material .android-flight-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.android-material .android-note-list .android-list-link > .icon {
+  transform: rotate(90deg);
+}
+
+.android-material .android-note-list .android-list-link[aria-expanded=true] > .icon {
+  transform: rotate(-90deg);
+}

@@ -180,3 +180,9 @@ export function editDroneNote(drones:Drone[],droneId:string,noteId:string,input:
  if(!drones.find(d=>d.id===droneId)?.noteCommits.some(n=>n.id===noteId))throw new Error(t("Запис не знайдено."));
  return drones.map(d=>d.id!==droneId?d:{...d,noteCommits:d.noteCommits.map(n=>n.id!==noteId?n:{...n,title,body,modifiedAt:new Date().toISOString()})});
 }
+
+
+export function formatFlightDuration(seconds:number) {
+  const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60,remaining=seconds%60;
+  return [hours?t('{0} год',[hours]):'',minutes?t('{0} хв',[minutes]):'',remaining||!seconds?t('{0} с',[remaining]):''].filter(Boolean).join(' ');
+}

@@ -36,11 +36,11 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   ] as const;
 
   return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
-    <header className="ide-titlebar">
+    {(page!=='cabinet'||droneOpen)&&<header className="ide-titlebar">
       {showBack
         ? <button type="button" className="android-back" aria-label={t('Назад')} disabled={saving} onClick={onBack}><Icon name="back"/></button>
         : <><Quad/>{rootTitle ? <h1>{rootTitle}</h1> : <strong>FPV Workbench</strong>}</>}
-    </header>
+    </header>}
     <div className="ide-layout">
       <div className="editor-area">
         <main className="editor-content" inert={saving}>
