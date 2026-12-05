@@ -178,7 +178,7 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
      <div className="android-screen-action"><button type="button" className="primary" disabled={blocked} onClick={()=>{setMessage('');setQuickDrone(drone.id);}}>{t('+ Політ')}</button></div>
      <div className="android-row-group">
       {([{id:'flights',label:t('Польоти'),icon:'clock'},{id:'configs',label:t('Конфігурації'),icon:'terminal'},{id:'notes',label:t('Примітки'),icon:'note'},{id:'specs',label:t('Комплектація'),icon:'inventory'}] as const).map(item=>
-       <button type="button" key={item.id} className="android-list-link" onClick={()=>changeTab(item.id)}><Icon name={item.icon}/><strong>{item.label}</strong><Icon name="chevron"/></button>
+       <button type="button" key={item.id} className="android-list-link" onClick={()=>item.id==='configs'?onOpenConfigs(drone.id):changeTab(item.id)}><Icon name={item.icon}/><strong>{item.label}</strong><Icon name="chevron"/></button>
       )}
      </div>
     </>}

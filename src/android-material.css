@@ -473,3 +473,27 @@
   font-size: .875rem;
   color: var(--muted);
 }
+
+.android-material .android-cli-original {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.android-material .android-cli-change {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.android-material .android-cli-change > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  gap: 8px;
+}
+.android-material .android-cli-change code {
+  white-space: pre-wrap;
+}
+.android-material .android-cli-change:not(.unchanged) code:first-child {
+  color: var(--danger);
+}
+.android-material .android-cli-change:not(.unchanged) code:last-child {
+  color: var(--positive);
+}

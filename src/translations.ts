@@ -1,4 +1,17 @@
 export const english:Record<string,string>={
+"+ Конфіг":"+ Config",
+"Порівняння":"Comparison",
+"Новий конфіг":"New configuration",
+"Перегляд конфігурації":"Configuration preview",
+"Вибрати файл":"Choose file",
+"Вставити CLI":"Paste CLI",
+"Переглянути":"Preview",
+"Поміняти місцями":"Swap",
+"Лише зміни":"Changes only",
+"Усі параметри":"All parameters",
+"Змін не знайдено":"No changes found",
+"Редагувати назву":"Edit name",
+
  "Каталог":"Catalog",
  "Перевірено {0}":"Checked {0}",
  "З каталогу":"From catalog",
