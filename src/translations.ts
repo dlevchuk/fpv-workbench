@@ -1,5 +1,6 @@
 export const english:Record<string,string>={
  "Каталог":"Catalog",
+ "Перевірено {0}":"Checked {0}",
  "З каталогу":"From catalog",
  "Власна збірка":"Custom build",
  "Виробник або модель":"Manufacturer or model",

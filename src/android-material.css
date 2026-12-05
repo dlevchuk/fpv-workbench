@@ -453,3 +453,23 @@
 .android-material .android-note-list .android-list-link[aria-expanded=true] > .icon {
   transform: rotate(-90deg);
 }
+
+.native-android.android-material .android-add-sheet {
+  top: auto;
+  max-height: calc(100dvh - max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px)));
+  border-radius: 28px 28px 0 0;
+  padding: 24px;
+  background: var(--surface);
+  box-shadow: 0 -30px 100vh 100vh rgb(0 0 0 / .45);
+}
+
+.android-material .android-add-sheet > button {
+  text-align: start;
+  border: 0;
+  background: transparent;
+}
+
+.android-material .android-preset-source {
+  font-size: .875rem;
+  color: var(--muted);
+}
