@@ -186,3 +186,8 @@ export function formatFlightDuration(seconds:number) {
   const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60,remaining=seconds%60;
   return [hours?t('{0} год',[hours]):'',minutes?t('{0} хв',[minutes]):'',remaining||!seconds?t('{0} с',[remaining]):''].filter(Boolean).join(' ');
 }
+
+export function updateSnapshotMetadata(drones:Drone[],droneId:string,snapshotId:string,input:{name:string;notes:string;verified:boolean}){
+ const name=text(input.name.trim(),120,true),notes=text(input.notes,8000);if(typeof input.verified!=='boolean'||!drones.find(d=>d.id===droneId)?.snapshots.some(s=>s.id===snapshotId))throw new Error(t('Некоректний формат даних.'));
+ return drones.map(d=>d.id!==droneId?d:{...d,snapshots:d.snapshots.map(s=>s.id!==snapshotId?s:{...s,name,notes,verified:input.verified})});
+}

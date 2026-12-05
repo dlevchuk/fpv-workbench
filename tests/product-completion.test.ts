@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {catalog,droneFromPreset} from '../src/catalog.ts';
+import {emptyCabinet,encodeCabinet,updateSnapshotMetadata} from '../src/inventory-store.ts';
+import {compareVersions,latestRelease,parseReleases,parseVersion,decodeUpdateState,retryTime} from '../src/release-updates.ts';
+import {calendarSeries,filterFlights,groupFlights} from '../src/flight-history.ts';
+import {decodeWeatherCache,closestHour} from '../src/weather-cache.ts';
+import {weatherFields,parseForecast} from '../src/weather.ts';
+const release=(version:string,preview=false)=>({tag_name:'v'+version,draft:false,prerelease:preview,published_at:'2026-12-04T12:00:00Z',body:'Notes',html_url:'https://github.com/dlevchuk/fpv-workbench/releases/tag/v'+version,assets:[{name:'app.apk',browser_download_url:'https://github.com/dlevchuk/fpv-workbench/releases/download/v'+version+'/app.apk'}]});
+test('catalog copies verified variants without factory CLI, history or shared mutable personal state',()=>{
+ assert.equal(new Set(catalog.map(p=>p.id)).size,catalog.length);for(const model of ['Air65','Air75','Meteor65','Meteor75','Mobula6','Mobula7 1S'])assert.ok(catalog.some(p=>p.model===model));
+ const racing=droneFromPreset(catalog.find(p=>p.model==='Air65'&&p.variant.startsWith('Racing'))!),freestyle=droneFromPreset(catalog.find(p=>p.model==='Air65'&&p.variant.startsWith('Freestyle'))!);assert.equal(racing.motorKv,27000);assert.equal(freestyle.motorKv,23000);assert.notEqual(racing.id,freestyle.id);racing.fc='Personal board';assert.notEqual(catalog[0].hardware.fc,racing.fc);assert.equal(racing.snapshots.length,0);assert.equal(racing.status,'maintenance');assert.doesNotThrow(()=>encodeCabinet({...emptyCabinet(),drones:[racing,freestyle]}));
+});
+test('snapshot metadata editing cannot change original CLI, historical date, ID or other snapshots',()=>{
+ const d=droneFromPreset(catalog[0]),cli='\uFEFF# Betaflight / FC 4.5.1\r\nset x = 1\r\n';d.snapshots=[{id:'s',name:'Before',notes:'Original',cli,date:'2026-01-01T12:00:00Z'}];const next=updateSnapshotMetadata([d],d.id,'s',{name:'After',notes:'New comment',verified:true})[0];assert.equal(next.snapshots[0].cli,cli);assert.equal(next.snapshots[0].date,d.snapshots[0].date);assert.equal(next.snapshots[0].id,'s');assert.equal(d.snapshots[0].name,'Before');assert.throws(()=>updateSnapshotMetadata([d],d.id,'s',{name:' ',notes:'',verified:false}));
+});
+test('release selection follows semver, excludes previews by default, validates cache and never prefers a downgrade',()=>{
+ const versions=['1.0.0-alpha','1.0.0-alpha.2','1.0.0-alpha.10','1.0.0-beta','1.0.0-rc.1','1.0.0','1.0.1','1.1.0','2.0.0'];for(let i=1;i<versions.length;i++)assert.ok(compareVersions(versions[i],versions[i-1])>0);assert.equal(compareVersions('v1.2.3+build','1.2.3'),0);assert.throws(()=>parseVersion('1.0.0-01'));
+ const releases=parseReleases([release('0.3.0',true),release('0.5.0'),release('0.6.0-rc.1',true)]);assert.equal(latestRelease(releases,false)?.version,'0.5.0');assert.equal(latestRelease(releases,true)?.version,'0.6.0-rc.1');assert.equal(latestRelease(parseReleases([release('0.3.0',true)]),false),null);assert.ok(compareVersions('0.3.0','0.4.0')<0);
+ const raw=JSON.stringify({preview:false,checked:100,releases});assert.deepEqual(decodeUpdateState(raw).releases,releases);assert.throws(()=>decodeUpdateState(JSON.stringify({preview:false,checked:100,releases:[{...releases[0],apk:'https://evil.example/app.apk'}]})));assert.throws(()=>parseReleases([null]));assert.equal(retryTime(new Headers({'x-ratelimit-reset':'123'}),0),123000);assert.equal(retryTime(new Headers({'retry-after':'10'}),1000),11000);
+});
+test('flight list periods and chart periods use calendar days including zero-flight days, independently of totals',()=>{
+ const flight=(date:string,seconds:number,id=date)=>({id,date,durationSeconds:seconds,notes:'',createdAt:date+'T12:00:00Z'});const flights=[flight('2026-11-28',60),flight('2026-12-04',120),flight('2026-12-04',30,'second'),flight('2026-11-01',300)];assert.equal(calendarSeries(flights,'2026-12-04',7).length,7);assert.equal(calendarSeries(flights,'2026-12-04',7).at(-1)?.seconds,150);assert.equal(calendarSeries(flights,'2026-12-04',7)[1].seconds,0);assert.equal(filterFlights(flights,'7','2026-12-04','','').length,3);assert.equal(filterFlights(flights,'custom','2026-12-04','2026-12-04','2026-12-04').length,2);assert.equal(groupFlights(flights)[0][1].length,2);assert.throws(()=>filterFlights(flights,'custom','2026-12-04','2026-12-05','2026-12-01'));assert.throws(()=>calendarSeries(flights,'2026-02-30',7));
+});
+test('cached weather keeps its original receipt time, supports old hours and rejects invalid/missing values',()=>{
+ const now=Date.UTC(2026,11,4,12),hour={time:now-86400000,...Object.fromEntries(weatherFields.map(k=>[k,null])),is_day:0};const data={version:1,receivedAt:now-86400000,location:{id:'cache',name:'Test',latitude:50,longitude:30},forecast:{timezone:'Europe/Kyiv',hours:[hour]}};const cached=decodeWeatherCache(JSON.stringify(data),now);assert.equal(cached.receivedAt,now-86400000);assert.equal(closestHour(cached.forecast,now),0);assert.equal(cached.forecast.hours[0].wind_speed_10m,null);assert.throws(()=>decodeWeatherCache(JSON.stringify({...data,receivedAt:now+86400000}),now));assert.throws(()=>decodeWeatherCache(JSON.stringify({...data,forecast:{...data.forecast,hours:[{...hour,cloud_cover:101}]}}),now));
+ const result=parseForecast({timezone:'UTC',hourly:{time:[now/1000,now/1000],is_day:[0,1]}},now);assert.equal(result.hours.length,1);assert.equal(result.hours[0].is_day,1);
+});

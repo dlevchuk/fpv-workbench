@@ -48,6 +48,13 @@ final class WorkbenchDatabase extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
     }
+    synchronized void reset() throws Exception {
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();try{
+            db.delete("documents",null,null);
+            write(CABINET,"{\"version\":3,\"profile\":{\"name\":\"\"},\"drones\":[]}",null);
+            write(PLACES,"[]",null);write("fpv-channels:v1","null",null);db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+    }
     synchronized void write(String key, String value, String expected) throws Conflict {
         validateKey(key);
         if (value == null || value.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) throw new IllegalArgumentException("Ліміт документа — 10 MiB.");

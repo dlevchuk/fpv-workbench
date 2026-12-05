@@ -78,4 +78,8 @@ public class WorkbenchDatabaseTest {
         changes.getJSONObject(1).put("value","new places");database.commit(changes,true);
         assertEquals("new cabinet",database.read(WorkbenchDatabase.CABINET));assertEquals("new places",database.read(WorkbenchDatabase.PLACES));assertEquals("cabinet",database.read("backup:"+WorkbenchDatabase.CABINET));assertEquals("places",database.read("backup:"+WorkbenchDatabase.PLACES));
     }
+    @Test public void explicitResetClearsCurrentAndBackupDocumentsWithoutLegacyResurrection() throws Exception {
+        database.write(WorkbenchDatabase.CABINET,"private",null);database.write(WorkbenchDatabase.PLACES,"places",null);database.write("backup:"+WorkbenchDatabase.CABINET,"old private",null);database.reset();
+        assertEquals("[]",database.read(WorkbenchDatabase.PLACES));assertEquals("null",database.read("fpv-channels:v1"));assertNull(database.read("backup:"+WorkbenchDatabase.CABINET));assertTrue(database.read(WorkbenchDatabase.CABINET).contains("\"drones\":[]"));
+    }
 }

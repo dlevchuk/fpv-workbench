@@ -5,7 +5,7 @@ import {registerPlugin} from '@capacitor/core';
 import {isAndroid} from './android';
 import {readWithMigration,type DocumentStore} from './document-store';
 
-const NativeStorage=registerPlugin<{reset():Promise<void>;commit(options:{changes:Change[];backup:boolean}):Promise<void>;read(options:{key:string}):Promise<{value:string|null}>;write(options:{key:string;value:string;expected:string|null}):Promise<void>}>('WorkbenchStorage');
+const NativeStorage=registerPlugin<{reset(options:{confirmation:string}):Promise<void>;commit(options:{changes:Change[];backup:boolean}):Promise<void>;read(options:{key:string}):Promise<{value:string|null}>;write(options:{key:string;value:string;expected:string|null}):Promise<void>}>('WorkbenchStorage');
 export const documents:DocumentStore={
   async read(key){return isAndroid?(await NativeStorage.read({key}).catch(error=>{throw localizedNativeError(error);})).value:await readBrowserDocument(key);},
   async write(key,value,expected){
@@ -21,6 +21,6 @@ export async function commitDocuments(changes:Change[],backup=true){if(isAndroid
 
 export async function resetAndroidWorkspace(){
  if(!isAndroid)throw new Error('Android only');
- await NativeStorage.reset();
+ await NativeStorage.reset({confirmation:'ВИДАЛИТИ'});
  for(const key of ['fpv-weather-cache:v1','betaflight-vault:v1','fpv-weather-places:v1','fpv-channels:v1'])localStorage.removeItem(key);
 }

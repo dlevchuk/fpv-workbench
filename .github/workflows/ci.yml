@@ -18,6 +18,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-plan:
+    name: Plan versioned release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Validate versions and check for an existing release
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release-plan.mjs
+
   checks:
     name: CI checks
     runs-on: ubuntu-latest
@@ -63,8 +86,8 @@ jobs:
           advanced-security: false
 
   android:
-    # Keep post-merge web checks; native builds run in PRs and full verification runs.
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
+    needs: [release-plan]
+    if: github.event_name != 'push' || needs.release-plan.outputs.publish == 'true'
     name: Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -163,8 +186,8 @@ jobs:
 
   release:
     name: Publish Android release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [checks, android]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && needs.release-plan.outputs.publish == 'true'
+    needs: [release-plan, checks, android]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -177,29 +200,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify release version and main ancestry
-        id: version
+      - name: Verify release version, tag and main ancestry
+        env:
+          VERSION: ${{ needs.release-plan.outputs.version }}
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import {readFileSync,appendFileSync} from 'node:fs';
-          const version=JSON.parse(readFileSync('package.json','utf8')).version;
-          assert.match(version,/^\d+\.\d+\.\d+$/);
-          const lock=JSON.parse(readFileSync('package-lock.json','utf8'));
-          assert.equal(lock.version,version);
-          assert.equal(lock.packages[''].version,version);
-          assert.equal(process.env.GITHUB_REF_NAME,`v${version}`);
-          const gradle=readFileSync('android/app/build.gradle','utf8');
-          assert.equal(gradle.match(/versionName.*\?: '([^']+)'/)?.[1],version);
-          assert.ok(readFileSync(`docs/releases/v${version}.md`,'utf8').trim());
-          appendFileSync(process.env.GITHUB_OUTPUT,`version=${version}\n`);
-          JS
+          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
+            test "$(git rev-parse "v$VERSION^{commit}")" = "$GITHUB_SHA"
+          fi
 
       - name: Download verified signed APK and generate checksum
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.release-plan.outputs.version }}
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fpv-workbench-preview-signed --dir release
           mv release/fpv-workbench-preview.apk "release/fpv-workbench-$VERSION-android.apk"
@@ -210,11 +223,11 @@ jobs:
       - name: Publish signed Android preview
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.release-plan.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --target "$GITHUB_SHA" \
+            --target "$GITHUB_SHA" \
             --prerelease --title "FPV Workbench $VERSION · Android preview" \
-            --notes-file "docs/releases/$GITHUB_REF_NAME.md" \
+            --notes-file "docs/releases/v$VERSION.md" \
             "release/fpv-workbench-$VERSION-android.apk" release/SHA256SUMS
