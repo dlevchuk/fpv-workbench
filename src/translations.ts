@@ -1,4 +1,10 @@
 export const english:Record<string,string>={
+ "Каталог":"Catalog",
+ "З каталогу":"From catalog",
+ "Власна збірка":"Custom build",
+ "Виробник або модель":"Manufacturer or model",
+ "Виробник":"Manufacturer",
+
  "Польотний контролер": "Flight controller",
  "{0} год": "{0} h",
  "{0} хв": "{0} min",
@@ -144,7 +150,6 @@ export const english:Record<string,string>={
  "Вкажіть коректну дату польоту.": "Enter a valid flight date.",
  "Вкажіть цілі хвилини та секунди від 0 до 59.": "Enter whole minutes and seconds from 0 to 59.",
  "Вкладки інструментів": "Tool tabs",
- "Власна збірка": "Custom build",
  "Власник": "Owner",
  "Вставте конфігурацію CLI.": "Paste a CLI config.",
  "Вступ до FPV": "Introduction to FPV",
