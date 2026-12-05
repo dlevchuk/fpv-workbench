@@ -30,5 +30,18 @@ public class WorkbenchStoragePlugin extends Plugin {
         catch(WorkbenchDatabase.Conflict error){call.reject("Дані змінилися.","CONFLICT");}
         catch(Exception error){call.reject("Відновлення не виконано. Попередні дані збережено.","STORAGE_WRITE",error);}});
     }
+    @PluginMethod public void reset(PluginCall call) {
+        getBridge().execute(() -> {
+            try {
+                database.getWritableDatabase().delete("documents", null, null);
+                java.io.File photos = new java.io.File(getContext().getFilesDir(), "photos");
+                java.io.File[] files = photos.listFiles();
+                if (files != null) for (java.io.File file : files) {
+                    if (!file.delete()) throw new java.io.IOException("Photo deletion failed");
+                }
+                call.resolve();
+            } catch (Exception error) { call.reject("Не вдалося завершити скидання.", "STORAGE_WRITE", error); }
+        });
+    }
     @Override protected void handleOnDestroy() { if (database != null) database.close(); }
 }

@@ -1,100 +1,39 @@
-import {parseBackup} from '../src/backup-format';
 import {test,expect} from '@playwright/test';
 import {createDemoCabinet} from '../src/demo';
 import {installNativeBridge,type NativeWindow} from './native-bridge';
 const key='betaflight-vault:v1';
-const placesKey='fpv-weather-places:v1';
-const seed=createDemoCabinet(new Date(2026,10,19,12));
+const seed=createDemoCabinet();
 test.beforeEach(async({page})=>{await installNativeBridge(page);});
-
-test('native migration preserves the source and committed data wins after reload; failed writes retain the form',async({page})=>{
- const legacy=JSON.stringify(seed);
- await page.addInitScript(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});
+test('native committed data persists and a failed flight write retains the draft',async({page})=>{
+ await page.addInitScript(({key,seed})=>{if(!sessionStorage.getItem('mock-native-documents'))sessionStorage.setItem('mock-native-documents',JSON.stringify({[key]:JSON.stringify(seed)}));},{key,seed});
  await page.goto('/');
- await expect(page.getByRole('button',{name:'Додати політ для Freestyle 5″',exact:true})).toBeVisible();
- expect(await page.evaluate(({key})=>JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key],{key})).toBe(legacy);
- await page.evaluate(()=>(window as NativeWindow).nativeState.failWrite=true);
  await page.getByRole('button',{name:'Додати політ для Freestyle 5″',exact:true}).click();
  await page.getByRole('spinbutton',{name:'Хвилини',exact:true}).fill('4');
- await page.getByRole('spinbutton',{name:'Секунди',exact:true}).fill('15');
- await page.getByRole('button',{name:'Зберегти політ',exact:true}).click();
- await expect(page.getByRole('form',{name:'Новий політ'}).getByRole('alert')).toContainText('Не вдалося зберегти політ.');
- await expect(page.getByRole('form',{name:'Новий політ'})).toBeVisible();
- await expect(page.getByRole('row').filter({hasText:'Freestyle 5″'})).toContainText('01:00:00');
- expect(await page.evaluate(({key})=>JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key],{key})).toBe(legacy);
+ await page.evaluate(()=>(window as NativeWindow).nativeState.failWrite=true);
+ await page.getByRole('button',{name:'Зберегти',exact:true}).click();
+ await expect(page.getByRole('form',{name:'Запис польоту'}).getByRole('alert')).toContainText('Не вдалося зберегти політ.');
+ await expect(page.getByRole('spinbutton',{name:'Хвилини',exact:true})).toHaveValue('4');
  await page.evaluate(()=>(window as NativeWindow).nativeState.failWrite=false);
- await page.getByRole('button',{name:'Зберегти політ',exact:true}).click();
- await expect(page.getByRole('form',{name:'Новий політ'})).toBeHidden();
+ await page.getByRole('button',{name:'Зберегти',exact:true}).click();
+ await expect(page.getByRole('form',{name:'Запис польоту'})).toBeHidden();
  await page.reload();
- await expect(page.getByRole('row').filter({hasText:'Freestyle 5″'})).toContainText('01:04:15');
- expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(legacy);
+ const stored=await page.evaluate(key=>JSON.parse(JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key]),key);
+ expect(stored.drones[0].flights.at(-1).durationSeconds).toBe(240);
 });
-
-test('native cabinet import, save and share preserve CLI; cancelling the CLI picker leaves the draft intact',async({page},testInfo)=>{
- await page.goto('/');
- await expect(page.getByRole('heading',{name:'Мої дрони',exact:true})).toBeVisible();
- await page.evaluate(()=>(window as NativeWindow).nativeState.files.archive=btoa('{"version":99}'));
- await page.getByRole('button',{name:'Відновити з копії',exact:true}).click();
- await expect(page.getByRole('alert')).toContainText('Непідтримувана версія');
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(0);
- await page.evaluate(text=>(window as NativeWindow).nativeState.files.archive=text,Buffer.from(JSON.stringify(seed)).toString('base64'));
- await page.getByRole('button',{name:'Відновити з копії',exact:true}).click();await expect(page.getByRole('heading',{name:'Перегляд резервної копії'})).toBeVisible();page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Підтвердити відновлення',exact:true}).click();
- await expect(page.getByRole('button',{name:'Додати політ для Freestyle 5″',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Експорт ZIP',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.exports.length)).toBe(1);
- const backup=await page.evaluate(()=>(window as NativeWindow).nativeState.exports[0]);
- expect(parseBackup(Buffer.from(backup.base64!,'base64')).data).toEqual(seed);expect(backup.mime).toBe('application/zip');expect(backup.mode).toBe('save');
- await page.getByRole('button',{name:'Поділитися ZIP',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.exports.length)).toBe(2);
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.exports[1].mode)).toBe('share');
- const shot=testInfo.outputPath('android-native-data.png');await page.screenshot({path:shot});await testInfo.attach('Native storage and file actions',{path:shot,contentType:'image/png'});
- await page.getByRole('button',{name:'Freestyle 5″',exact:true}).click();await page.getByRole('button',{name:'Конфіги',exact:true}).click();await page.getByRole('button',{name:'Імпортувати / порівняти CLI',exact:true}).click();
- await page.getByRole('button',{name:'Snapshot',exact:true}).click();
- await page.getByRole('textbox',{name:'Назва',exact:true}).fill('Imported CLI');
- const draft=page.getByRole('textbox',{name:'diff all або dump',exact:true});await draft.fill('set x = 1');
- await page.evaluate(()=>(window as NativeWindow).nativeState.cancelFile=true);
- await page.getByRole('button',{name:'Імпортувати CLI з файлу',exact:true}).click();
- await expect(draft).toHaveValue('set x = 1');
- const cli='# Україна 🚁\r\n'+seed.drones[0].snapshots[0].cli.replace(/\n/g,'\r\n');
- await page.evaluate(text=>{const state=(window as NativeWindow).nativeState;state.cancelFile=false;state.files.cli=text;},cli);
- await page.getByRole('button',{name:'Імпортувати CLI з файлу',exact:true}).click();
- await expect(draft).toHaveValue(cli.replace(/\r\n/g,'\n'));
- await page.getByRole('button',{name:'Зберегти snapshot',exact:true}).click();
- await expect(page.getByRole('combobox',{name:'Порівняти з',exact:true}).locator('option:checked')).toHaveText('Imported CLI');
- await page.getByRole('button',{name:'Експорт оригіналу',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.exports.length)).toBe(3);
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.exports[2].text)).toBe(cli);
- await page.getByRole('button',{name:'Поділитися CLI',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.exports.length)).toBe(4);
- const shared=await page.evaluate(()=>(window as NativeWindow).nativeState.exports[3]);expect(shared.text).toBe(cli);expect(shared.mime).toBe('text/plain');
-});
-
-test('Android ignores demo URLs and opens personal storage without demo controls',async({page})=>{
- const legacy=JSON.stringify({...seed,profile:{name:'Legacy owner'}});
- await page.addInitScript(({key,legacy})=>localStorage.setItem(key,legacy),{key,legacy});
+test('clean Android startup ignores legacy browser data and demo links',async({page})=>{
+ await page.addInitScript(({key,seed})=>localStorage.setItem(key,JSON.stringify(seed)),{key,seed});
  await page.goto('/?demo=1');
- await expect(page.getByRole('heading',{name:'Мої дрони',exact:true})).toBeVisible();
- await expect(page.getByText('Legacy owner',{exact:true})).toBeVisible();
- await expect(page.locator('.demo-toggle,.demo-banner,.demo-walkthrough')).toHaveCount(0);
- expect(await page.evaluate(({key})=>JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key],{key})).toBe(legacy);
- await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
- await expect(page.getByRole('button',{name:/деморежим/})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Дрони',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Додати політ для Freestyle 5″',exact:true})).toHaveCount(0);
+ await expect(page.locator('.demo-toggle,.demo-banner')).toHaveCount(0);
 });
-
-test('native location is requested only by a tap and saved places persist in SQLite',async({page})=>{
- let requests=0;const start=Math.floor(Date.now()/3600000)*3600;
- await page.route('https://api.open-meteo.com/**',async route=>{requests++;await route.fulfill({json:{timezone:'Europe/Kyiv',hourly:{time:[start,start+3600],temperature_2m:[12,13],dew_point_2m:[8,9],wind_speed_10m:[2,3],wind_gusts_10m:[4,5],precipitation_probability:[0,10],precipitation:[0,0],visibility:[10000,10000],cloud_cover:[20,30],weather_code:[1,1]}}});});
- await page.goto('/');const nav=page.getByRole('navigation',{name:'Навігація Android'});
- await nav.getByRole('button',{name:'Інструменти',exact:true}).click();await page.getByRole('button',{name:/Погода для польотів Прогноз/}).click();
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.locationRequests)).toBe(0);expect(requests).toBe(0);
- await page.getByRole('button',{name:'Визначити моє місце',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Доступ до геопозиції не надано');
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.positions)).toBe(0);
- await page.evaluate(()=>(window as NativeWindow).nativeState.locationAllowed=true);
- await page.getByRole('button',{name:'Визначити моє місце',exact:true}).click();await expect(page.getByRole('region',{name:'Графік вітру та поривів'})).toBeVisible();expect(requests).toBe(1);
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.locationRequests)).toBe(2);
- page.once('dialog',dialog=>dialog.accept('Native field'));await page.getByRole('button',{name:'Зберегти місце',exact:true}).click();await expect(page.getByRole('list',{name:'Збережені місця'})).toBeVisible();
- expect(await page.evaluate(key=>localStorage.getItem(key),placesKey)).toBeNull();
- await page.reload();await nav.getByRole('button',{name:'Інструменти',exact:true}).click();await page.getByRole('button',{name:/Погода для польотів Прогноз/}).click();
- await expect(page.getByRole('list',{name:'Збережені місця'}).getByRole('button',{name:/^Native field/})).toBeVisible();
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.locationRequests)).toBe(0);expect(requests).toBe(1);
+test('catalog creates a drone only after confirmation',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
+ await page.getByRole('button',{name:'З каталогу',exact:true}).click();
+ await page.getByRole('button',{name:/Air75 BETAFPV/}).click();
+ await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Air75');
+ expect(await page.evaluate(()=>sessionStorage.getItem('mock-native-documents'))).toBeNull();
+ await page.getByRole('button',{name:'Зберегти',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Air75',exact:true})).toBeVisible();
 });

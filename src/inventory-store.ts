@@ -101,9 +101,10 @@ function validateDrone(input: unknown, legacy: boolean, migrating: boolean): Dro
   };
 }
 /** Accept legacy drone arrays without changing CLI bytes, notes, IDs or historical dates. */
-export function decodeCabinet(raw: string): CabinetData {
+export function decodeCabinet(raw: string, currentOnly = false): CabinetData {
   const input: unknown = JSON.parse(raw);
   const legacy = Array.isArray(input);
+  if (currentOnly && (legacy || object(input).version !== 3)) throw new Error(t("Непідтримувана версія резервної копії."));
   const container = legacy ? { version: 3, profile: { name: '' }, drones: input } : object(input);
   if (![2,3].includes(container.version as number) || !Array.isArray(container.drones)) throw new Error(t("Непідтримувана версія резервної копії."));
   const profile = object(container.profile);
@@ -178,4 +179,10 @@ export function editDroneNote(drones:Drone[],droneId:string,noteId:string,input:
  const title=text(input.title.trim(),120,true),body=text(input.body,8000);
  if(!drones.find(d=>d.id===droneId)?.noteCommits.some(n=>n.id===noteId))throw new Error(t("Запис не знайдено."));
  return drones.map(d=>d.id!==droneId?d:{...d,noteCommits:d.noteCommits.map(n=>n.id!==noteId?n:{...n,title,body,modifiedAt:new Date().toISOString()})});
+}
+
+
+export function formatFlightDuration(seconds:number) {
+  const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60,remaining=seconds%60;
+  return [hours?t('{0} год',[hours]):'',minutes?t('{0} хв',[minutes]):'',remaining||!seconds?t('{0} с',[remaining]):''].filter(Boolean).join(' ');
 }

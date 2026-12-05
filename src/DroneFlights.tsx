@@ -1,15 +1,21 @@
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
-import {useAndroidBackGuard} from './android';
+import {isAndroid,useAndroidBackGuard} from './android';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
-import { flightPeriodStats } from './insights';
+import { buildFlightTimeline, flightPeriodStats } from './insights';
+import { AndroidFlightChart } from './AndroidFlightChart';
 import { FlightTimeline } from './FlightTimeline';
-import { flightStats, formatFlightTime, removeDroneFlight, saveDroneFlight, type Drone, type DroneFlight } from './inventory-store';
+import { flightStats, formatFlightDuration, formatFlightTime, removeDroneFlight, saveDroneFlight, type Drone, type DroneFlight } from './inventory-store';
 
 function today() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+function daysBefore(day:string,days:number) {
+  const date=new Date(day+'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate()-days);
+  return date.toISOString().slice(0,10);
 }
 const displayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale);
 type Props = { active?:boolean; drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => Promise<boolean>; compact?: boolean; onClose?:(saved?:boolean)=>void };
@@ -21,8 +27,21 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   const [seconds, setSeconds] = useState('0');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState(''), [message, setMessage] = useState('');
-  function close(){if(!(minutes||notes||seconds!=='0')||confirm(t("Скасувати незбережені зміни польоту?"))){setOpen(false);setError('');onClose?.();return true;}return false;}
-  useAndroidBackGuard(active,()=>open?close():undefined);
+  const [period,setPeriod]=useState('all');
+  const [from,setFrom]=useState(()=>daysBefore(today(),6));
+  const [to,setTo]=useState(today);
+  const [periodOpen,setPeriodOpen]=useState(false);
+  const original=drone.flights.find(flight=>flight.id===editing);
+  const changed=day!==(original?.date??today())||minutes!==(original?String(Math.floor(original.durationSeconds/60)):'')||
+    seconds!==(original?String(original.durationSeconds%60):'0')||notes!==(original?.notes??'');
+  function close(){
+    if(changed&&!confirm(t("Скасувати незбережені зміни польоту?")))return false;
+    setOpen(false);setError('');onClose?.();return true;
+  }
+  useAndroidBackGuard(active,()=>{
+    if(open)return close();
+    if(periodOpen){setPeriodOpen(false);return true;}
+  });
   const stats = flightStats(drone.flights);
   const periods = flightPeriodStats(drone.flights,today());
   const ordered = [...drone.flights].reverse().sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
@@ -45,9 +64,71 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   async function remove(flight: DroneFlight) {
     if (!confirm(t("Видалити політ за {0} тривалістю {1}? Його час буде віднято від сумарного нальоту.",[displayDay(flight.date),formatFlightTime(flight.durationSeconds)]))) return;
     try {
-      if (await onChange(removeDroneFlight(drones, drone.id, flight.id))) { setError(''); setMessage(t("Політ видалено. Наліт перераховано.")); }
+      if (await onChange(removeDroneFlight(drones, drone.id, flight.id))) { setOpen(false); setError(''); setMessage(t("Політ видалено. Наліт перераховано.")); }
     } catch (e) { setError(e instanceof Error ? e.message : t("Не вдалося видалити політ.")); }
   }
+  const fromDay=period==='custom'?from:daysBefore(today(),Number(period==='all'?1:period)-1);
+  const toDay=period==='custom'?to:today();
+  const visible=period==='all'?ordered:ordered.filter(flight=>flight.date>=fromDay&&flight.date<=toDay);
+  const points=isAndroid&&!compact?buildFlightTimeline(visible,Infinity).points:[];
+  const flightsByDay=new Map<string,DroneFlight[]>();
+  if(isAndroid&&!compact)for(const flight of visible){
+    const group=flightsByDay.get(flight.date);
+    if(group)group.push(flight);
+    else flightsByDay.set(flight.date,[flight]);
+  }
+  const repeat=()=>{setMinutes(String(Math.floor(ordered[0].durationSeconds/60)));setSeconds(String(ordered[0].durationSeconds%60));};
+  if(isAndroid)return <section className="android-flights">
+    {!compact&&<>
+      <header className="android-screen-heading">
+        <div><h1>{t('Польоти')}</h1><small>{drone.name}</small></div>
+        <button type="button" aria-expanded={periodOpen} onClick={()=>setPeriodOpen(!periodOpen)}>{t('Період')}</button>
+      </header>
+      {periodOpen&&<div className="surface android-filter-fields">
+        <label>{t('Період')}<select value={period} onChange={event=>{setPeriod(event.target.value);if(event.target.value!=='custom')setPeriodOpen(false);}}>
+          <option value="all">{t('Усі')}</option>
+          <option value="7">{t('7 днів')}</option>
+          <option value="30">{t('30 днів')}</option>
+          <option value="custom">{t('Власний період')}</option>
+        </select></label>
+        {period==='custom'&&<>
+          <label>{t('Від')}<input type="date" value={from} max={to} onChange={event=>{const day=event.target.value;if(day&&day<=to)setFrom(day);}}/></label>
+          <label>{t('До')}<input type="date" value={to} min={from} onChange={event=>{const day=event.target.value;if(day&&day>=from)setTo(day);}}/></label>
+          <button type="button" onClick={()=>setPeriodOpen(false)}>{t('Готово')}</button>
+        </>}
+      </div>}
+      <div className="android-flight-summary">
+        <strong>{formatFlightDuration(stats.totalSeconds)}</strong><small>{t('Увесь наліт')}</small>
+        <small>{t('Цей тиждень')}: {formatFlightDuration(periods.week.seconds)} · {t('Цей місяць')}: {formatFlightDuration(periods.month.seconds)}</small>
+      </div>
+      <AndroidFlightChart points={points} displayDay={displayDay}/>
+      {[...flightsByDay].map(([date,group])=><section key={date} className="android-flight-group">
+        <h2>{displayDay(date)} · {t('Польотів:')} {group.length} · {formatFlightDuration(flightStats(group).totalSeconds)}</h2>
+        <div className="android-row-group">{group.map(flight=><button key={flight.id} type="button" className="android-list-link" onClick={()=>showForm(flight)}>
+          <span><strong>{formatFlightDuration(flight.durationSeconds)}</strong>{flight.notes&&<small>{flight.notes}</small>}</span><Icon name="chevron"/>
+        </button>)}</div>
+      </section>)}
+      {!visible.length&&<p>{ordered.length?t('За цей період польотів немає'):t('Польотів ще немає')}</p>}
+      {!visible.length&&period!=='all'&&<button type="button" onClick={()=>setPeriod('all')}>{t('Скинути період')}</button>}
+      <div className="android-screen-action"><button className="primary" type="button" onClick={()=>showForm()}>{t('+ Політ')}</button></div>
+    </>}
+    {!open&&error&&<p className="warning" role="alert">{error}</p>}
+    {message&&<p className="save-message" role="status">{message}</p>}
+    {open&&<EditorForm onRequestClose={close} className="full-screen-form android-stage-form" onSubmit={save} aria-label={editing?t('Редагувати політ'):t('Запис польоту')}>
+      <h1>{editing?t('Редагувати політ'):t('Запис польоту')}</h1>
+      <small>{drone.name}</small>
+      {error&&<p className="warning" role="alert">{error}</p>}
+      <div className="android-duration-fields">
+        <label>{t('Хвилини')}<input type="number" inputMode="numeric" min="0" max="1440" step="1" required value={minutes} onChange={event=>setMinutes(event.target.value)}/></label>
+        <label>{t('Секунди')}<input type="number" inputMode="numeric" min="0" max="59" step="1" required value={seconds} onChange={event=>setSeconds(event.target.value)}/></label>
+      </div>
+      {!editing&&ordered.length>0&&<button type="button" className="android-text-action" onClick={repeat}>{t('Як минулого разу')}</button>}
+      <label>{t('Дата')}<input type="date" required value={day} onChange={event=>setDay(event.target.value)}/></label>
+      <label>{t('Примітка (необов’язково)')}<textarea rows={3} maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
+      {original&&<button className="danger-action" type="button" onClick={()=>void remove(original)}>{t('Видалити політ')}</button>}
+      <div className="actions"><button className="primary" type="submit">{t('Зберегти')}</button><button type="button" onClick={close}>{t('Скасувати')}</button></div>
+    </EditorForm>}
+  </section>;
   return <section aria-label={t("Наліт дрона")} className="drone-flights">
     <div className="heading"><div><h2><Icon name="clock"/>{compact ? t("Додати політ · {0}",[drone.name]) : t("Наліт і журнал польотів")}</h2><p className="caption">{t("Додавайте фактичну тривалість польотів вручну. Час підсумовується для цієї моделі.")}</p></div>{!compact&&<button className="primary" disabled={open} onClick={() => showForm()}><Icon name="plus"/>{t("Додати політ")}</button>}</div>
     {!compact&&<><div className="flight-stats"><div><span>{t("Сумарний наліт · год:хв:с")}</span><strong>{formatFlightTime(stats.totalSeconds)}</strong></div><div><span>{t("Польотів")}</span><strong>{stats.count}</strong></div><div><span>{t("Останній політ")}</span><strong>{stats.lastDate ? displayDay(stats.lastDate) : '—'}</strong></div></div>
