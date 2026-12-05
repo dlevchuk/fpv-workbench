@@ -9,9 +9,9 @@ import {decodePlaces,geocodingUrl,parseLocations,placesKey,type WeatherPlace} fr
 import {Icon} from './Icon';
 import {cloudBase,forecastUrl,parseForecast,weatherConcerns,type Forecast} from './weather';
 
-export function FlightWeather({demo=false}:{demo?:boolean}){
+export function FlightWeather({demo=false,active=true}:{demo?:boolean;active?:boolean}){
   const [locationOpen,setLocationOpen]=useState(false),[cached,setCached]=useState(false);
-  useAndroidBackFallback(isAndroid,()=>{if(!locationOpen)return false;setLocationOpen(false);return true;});
+  useAndroidBackFallback(isAndroid&&active,()=>{if(!locationOpen)return false;setLocationOpen(false);return true;});
   const previousPlaces=useRef<string|null>(null);
   const [savedPlaces,setSavedPlaces]=useState<WeatherPlace[]>([]);
   const [placesError,setPlacesError]=useState('');

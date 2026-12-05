@@ -4,24 +4,7 @@ import {App} from '@capacitor/app';
 import {t,locale} from './i18n';
 
 type Release={tag_name:string;prerelease:boolean;draft:boolean;published_at:string;body:string;assets:{name:string;browser_download_url:string}[]};
-function version(value:string){
- const match=/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(value);
- return match?{numbers:match.slice(1,4).map(Number),pre:match[4]?.split('.')??[]}:null;
-}
-export function compareVersions(a:string,b:string){
- const x=version(a),y=version(b);if(!x||!y)throw new Error(t('Невідома версія'));
- for(let i=0;i<3;i++)if(x.numbers[i]!==y.numbers[i])return x.numbers[i]-y.numbers[i];
- if(!x.pre.length||!y.pre.length)return Number(!x.pre.length)-Number(!y.pre.length);
- for(let i=0;i<Math.max(x.pre.length,y.pre.length);i++){
-  const left=x.pre[i],right=y.pre[i];if(left===right)continue;
-  if(left===undefined)return -1;if(right===undefined)return 1;
-  const numericLeft=/^\d+$/.test(left),numericRight=/^\d+$/.test(right);
-  if(numericLeft&&numericRight)return Number(left)-Number(right);
-  if(numericLeft!==numericRight)return numericLeft?-1:1;
-  return left<right?-1:1;
- }
- return 0;
-}
+import {compareVersions} from './versions';
 export function Updates({about=false}:{about?:boolean}){
  const [info,setInfo]=useState<{version:string;build:string}|null>(null);
  const [preview,setPreview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -36,7 +19,7 @@ export function Updates({about=false}:{about?:boolean}){
     throw new Error(response.status===403||response.status===429?t('Ліміт запитів GitHub. Спробуйте пізніше.')+(reset?' '+new Date(Number(reset)*1000).toLocaleString(locale):''):t('Сервіс оновлень недоступний.'));
    }
    const raw:unknown=await response.json();if(!Array.isArray(raw))throw new Error(t('Некоректна відповідь сервісу.'));
-   const releases=(raw as Release[]).filter(r=>typeof r.tag_name==='string'&&version(r.tag_name)&&!r.draft&&(preview||!r.prerelease)&&Array.isArray(r.assets));
+   const releases=(raw as Release[]).filter(r=>typeof r.tag_name==='string'&&/^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(r.tag_name)&&!r.draft&&(preview||!r.prerelease)&&Array.isArray(r.assets));
    releases.sort((a,b)=>compareVersions(b.tag_name,a.tag_name));
    setResult({release:releases[0]??null,date:Date.now(),preview});
   }catch(e){setError(e instanceof Error?e.message:t('Сервіс оновлень недоступний.'));}

@@ -48,8 +48,8 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
           {notice && <p className="warning storage-error" role="alert">{notice}</p>}
           <div hidden={page !== 'cabinet'}>{cabinet}</div>
           <div hidden={page !== 'vault'}>{vault}</div>
-          <div hidden={page !== 'weather'} className="workspace-page"><FlightWeather/></div>
-          <div hidden={page !== 'calculators'} className="workspace-page"><ChannelCalculator/></div>
+          <div hidden={page !== 'weather'} className="workspace-page"><FlightWeather active={page==='weather'}/></div>
+          <div hidden={page !== 'calculators'} className="workspace-page"><ChannelCalculator active={page==='calculators'}/></div>
           {page === 'tools' && <section className="workspace-page">
             <div className="native-tool-list">
               <button onClick={() => onNavigate('calculators')}><Icon name="radio"/><strong>{t('Розподіл відеоканалів')}</strong><Icon name="chevron"/></button>

@@ -535,3 +535,17 @@
  padding-top: 16px;
  border-top: 1px solid var(--border);
 }
+
+.android-material .android-preference > label {
+ flex: 1;
+ margin: 0;
+}
+.android-material .android-preference > select {
+ flex: 0 1 65%;
+ width: auto;
+ border: 0;
+ background: transparent;
+}
+.android-material .native-settings > .native-tool-list + .native-tool-list {
+ margin-top: 8px;
+}

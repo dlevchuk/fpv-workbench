@@ -7,9 +7,9 @@ import {useEffect,useRef,useState} from 'react';
 import { allocateChannels, bands, channels } from './channels';
 import { ChannelSpectrum } from './ChannelSpectrum';
 
-export function ChannelCalculator({ demo = false }: { demo?: boolean }){
+export function ChannelCalculator({ demo = false,active=true }: { demo?: boolean;active?:boolean }){
   const [showResult,setShowResult]=useState(false),[copyMessage,setCopyMessage]=useState('');
-  useAndroidBackFallback(isAndroid,()=>{if(!showResult)return false;setShowResult(false);return true;});
+  useAndroidBackFallback(isAndroid&&active,()=>{if(!showResult)return false;setShowResult(false);return true;});
   const [enabled,setEnabled]=useState(demo ? ['R','L','X'] : ['R']);
   const [anchor,setAnchor]=useState('R1');
   const [pilots,setPilots]=useState(demo ? 6 : 4);
