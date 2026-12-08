@@ -21,15 +21,21 @@ test('Android forecast is explicit, uses one cursor and keeps cached data offlin
   if(fail){await route.abort();return;}
   await route.fulfill({json:{timezone:'UTC',hourly:{time,temperature_2m:time.map((_,i)=>i===1?null:12+i%4),dew_point_2m:time.map(()=>8),wind_speed_10m:time.map((_,i)=>i===1?null:2+i%4),wind_gusts_10m:time.map((_,i)=>5+i%5),precipitation_probability:time.map((_,i)=>i===1?null:i%5*20),precipitation:time.map(()=>0)}}});
  });
+ await page.addInitScript(()=>sessionStorage.setItem('mock-native-documents',JSON.stringify({
+  'fpv-weather-places:v1':JSON.stringify([{id:'single',name:'Єдине місце',latitude:1,longitude:2}]),
+ })));
  await page.goto('/');
  await openWeather(page);
  expect({searches,forecasts}).toEqual({searches:0,forecasts:0});
- await page.getByRole('button',{name:'Вибрати місце',exact:true}).click();
+ await page.getByRole('button',{name:'Вибрати нове місце',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Вибрати місце',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Погода для польотів',exact:true})).toBeHidden();
  await page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
- await expect(page.getByRole('button',{name:'Вибрати місце',exact:true})).toBeFocused();
- await page.getByRole('button',{name:'Вибрати місце',exact:true}).click();
+ await expect(page.getByRole('list',{name:'Збережені місця'}).getByRole('listitem')).toHaveCount(1);
+ await expect(page.getByRole('heading',{name:'Погода для польотів',exact:true})).toBeFocused();
+ await expect(page.getByRole('img',{name:/Єдина шкала часу/})).toHaveCount(0);
+ expect(await page.evaluate(()=>(window as NativeWindow).nativeState.locationRequests)).toBe(0);
+ await page.getByRole('button',{name:'Вибрати нове місце',exact:true}).click();
  await page.getByRole('searchbox',{name:'Населений пункт'}).fill('Приклад');
  expect({searches,forecasts}).toEqual({searches:0,forecasts:0});
  await page.getByRole('button',{name:'Знайти місце'}).click();
@@ -40,7 +46,9 @@ test('Android forecast is explicit, uses one cursor and keeps cached data offlin
  await expect(page.locator('.aw-lane')).toHaveCount(3);
  const slider=page.getByRole('slider',{name:'Година прогнозу'});
  await expect(slider).toHaveAttribute('max','11');
+ await expect(page.locator('.aw-cloud-summary')).toContainText('≈ 500 м');
  await slider.press('ArrowRight');
+ await expect(page.locator('.aw-cloud-summary')).toContainText('Немає даних');
  await expect(page.locator('.aw-selection')).toContainText('10:00');
  await expect(page.locator('.aw-selection')).toContainText('Немає даних');
  await page.getByRole('button',{name:'48 год',exact:true}).click();
@@ -61,10 +69,17 @@ test('Android forecast is explicit, uses one cursor and keeps cached data offlin
  await page.getByRole('button',{name:'Оновити',exact:true}).click();
  await expect(page.getByText(/Збережений прогноз/)).toBeVisible();
  await expect(page.locator('.aw-selection')).toBeVisible();
+ await page.getByRole('button',{name:'Назад',exact:true}).click();
+ await expect(page.getByRole('list',{name:'Збережені місця'})).toBeVisible();
+ await expect(page.getByRole('img',{name:/Єдина шкала часу/})).toHaveCount(0);
+ expect({searches,forecasts}).toEqual({searches:1,forecasts:2});
  await page.clock.setFixedTime(now+61*60000);
  await page.addInitScript(()=>Object.defineProperty(navigator,'onLine',{value:false,configurable:true}));
  await page.reload();
  await openWeather(page);
+ await expect(page.getByRole('img',{name:/Єдина шкала часу/})).toHaveCount(0);
+ expect({searches,forecasts}).toEqual({searches:1,forecasts:2});
+ await page.getByRole('button',{name:/Єдине місце/}).filter({hasText:'Єдине місце'}).click();
  await expect(page.getByText('Збережений прогноз · 1 год тому')).toBeVisible();
  await expect(page.getByRole('button',{name:'Оновити',exact:true})).toBeDisabled();
  expect({searches,forecasts}).toEqual({searches:1,forecasts:2});

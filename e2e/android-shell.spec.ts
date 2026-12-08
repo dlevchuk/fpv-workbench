@@ -36,13 +36,13 @@ test('Android Back protects an unsaved drone card and consumes cancellation',asy
   await page.goto('/');
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
-  await page.getByLabel('Назва *',{exact:true}).fill('Unsaved drone');
+  await page.getByLabel('Назва дрона',{exact:true}).fill('Unsaved drone');
   await back(page);
   const dialog=page.getByRole('dialog',{name:'Картку не збережено'});
   await expect(dialog).toBeVisible();
   await back(page);
   await expect(dialog).toBeHidden();
-  await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Unsaved drone');
+  await expect(page.getByLabel('Назва дрона',{exact:true})).toHaveValue('Unsaved drone');
   expect(await page.evaluate(()=>(window as NativeWindow).nativeState.minimized)).toBe(0);
   await back(page);
   await dialog.getByRole('button',{name:'Закрити картку',exact:true}).click();

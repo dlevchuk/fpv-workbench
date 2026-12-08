@@ -51,6 +51,8 @@ test('Android backups preview before restore and reset requires exact confirmati
  await expect(preview).toBeHidden();
  await expect(page.getByRole('button',{name:'Попередній стан',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Поділитися ZIP',exact:true})).toBeVisible();
+ const draftKey='fpv-android:drone-draft:v1';
+ await page.evaluate(key=>localStorage.setItem(key,'draft fixture'),draftKey);
  await page.getByRole('button',{name:'Скинути дані',exact:true}).click();
  await dialog.getByRole('button',{name:'Підтвердити',exact:true}).click();
  const reset=dialog.getByRole('button',{name:'Скинути дані',exact:true});
@@ -62,4 +64,11 @@ test('Android backups preview before restore and reset requires exact confirmati
  await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
  await expect(dialog).toBeHidden();
  expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(0);
+ expect(await page.evaluate(key=>localStorage.getItem(key),draftKey)).toBe('draft fixture');
+ await page.getByRole('button',{name:'Скинути дані',exact:true}).click();
+ await dialog.getByRole('button',{name:'Підтвердити',exact:true}).click();
+ await dialog.getByRole('textbox').fill('ВИДАЛИТИ');
+ await reset.click();
+ await expect(page.getByRole('heading',{name:'Дрони',exact:true})).toBeVisible();
+ expect(await page.evaluate(key=>localStorage.getItem(key),draftKey)).toBeNull();
 });

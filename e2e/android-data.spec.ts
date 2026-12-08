@@ -32,7 +32,7 @@ test('catalog creates a drone only after confirmation',async({page})=>{
  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
  await page.getByRole('button',{name:'З каталогу',exact:true}).click();
  await page.getByRole('button',{name:/Air75 BETAFPV/}).click();
- await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Air75');
+ await expect(page.getByLabel('Назва дрона',{exact:true})).toHaveValue('Air75');
  expect(await page.evaluate(()=>sessionStorage.getItem('mock-native-documents'))).toBeNull();
  await page.getByRole('button',{name:'Створити дрон',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Air75',exact:true})).toBeVisible();
