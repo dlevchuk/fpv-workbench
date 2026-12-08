@@ -128,3 +128,65 @@ test('invalid appearance settings do not overwrite the stored source',async({pag
  await expect(page.getByLabel('Тема',{exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>localStorage.getItem('fpv-workbench:appearance:v1'))).toBe('{broken');
 });
+
+test('Android button labels stay readable at large system text sizes',async({page},testInfo)=>{
+  await page.setViewportSize({width:320,height:720});
+  await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Навігація Android'});
+  const settings=nav.getByRole('button',{name:'Налаштування',exact:true});
+  const inspect = (el: HTMLElement) => {
+    const rect=el.getBoundingClientRect();
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    const boxes=[...range.getClientRects()].filter(box=>box.width>0&&box.height>0);
+    return {
+      hitHeight: rect.height,
+      fits: boxes.every(box=>box.left>=rect.left-1&&box.right<=rect.right+1),
+      inside: rect.left>=0&&rect.right<=innerWidth+1,
+    };
+  };
+  const assertFit=async(button:ReturnType<Page['getByRole']>)=>{
+    await expect(button).toBeVisible();
+    const bounds=await button.evaluate(inspect);
+    expect(bounds.hitHeight).toBeGreaterThanOrEqual(48);
+    expect(bounds.fits).toBe(true);
+    expect(bounds.inside).toBe(true);
+  };
+  await assertFit(settings);
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  for(const label of ['Дрони','Інструменти','Налаштування']) {
+    await assertFit(nav.getByRole('button',{name:label,exact:true}));
+  }
+  const settingsLabel=settings.locator('span').last();
+  const lines=await settingsLabel.evaluate(el=>{
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter(rect=>rect.width>0).length;
+  });
+  expect(lines).toBe(1);
+  await settings.click();
+  await page.getByRole('button',{name:'Оновлення',exact:true}).click();
+  const check=page.getByRole('button',{name:'Перевірити оновлення',exact:true});
+  await assertFit(check);
+  const longLabel=await check.evaluate(el=>{
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    return {size:getComputedStyle(el).fontSize,lines:[...range.getClientRects()].filter(rect=>rect.width>0).length};
+  });
+  expect(longLabel).toEqual({size:'28px',lines:2});
+  await check.scrollIntoViewIfNeeded();
+  await expect(check).toBeInViewport({ratio:1});
+  const shot=testInfo.outputPath('android-large-button-labels.png');
+  await page.screenshot({path:shot});
+  await testInfo.attach('Android Ukrainian labels at 320px and 200%',{path:shot,contentType:'image/png'});
+  await back(page);
+  await nav.getByRole('button',{name:'Дрони',exact:true}).click();
+  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
+  await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
+  const editor=page.getByRole('form',{name:'Власна збірка'});
+  await assertFit(editor.getByRole('button',{name:'Зберегти',exact:true}));
+  await assertFit(editor.getByRole('button',{name:'Скасувати',exact:true}));
+  page.once('dialog',dialog=>dialog.accept());
+  await editor.getByRole('button',{name:'Скасувати',exact:true}).click();
+  await expect(editor).toBeHidden();
+});
