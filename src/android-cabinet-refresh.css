@@ -154,3 +154,27 @@
 .android-material .android-drone-editor-actions button.primary {
   flex-grow: 2;
 }
+
+.android-material .android-drone-preset-row,
+.android-material .android-drone-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.android-material .android-drone-preset-row {
+  justify-content: space-between;
+}
+
+.android-material .android-drone-preset-row > div {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.android-material .android-drone-card-actions > button {
+  flex: 1 0 auto;
+}

@@ -38,6 +38,7 @@ function App() {
   const [page, setPage] = useState<Page>('cabinet');
   const [selected, setSelected] = useState('');
   const [snapshot, setSnapshot] = useState('');
+  const [vaultEntry,setVaultEntry]=useState({create:false,revision:0});
   const [cabinetHome,setCabinetHome]=useState(0);
   const [cabinetTab,setCabinetTab]=useState<'inventory'|'configs'>('inventory');
   const [demoAction,setDemoAction]=useState(0);
@@ -90,7 +91,10 @@ function App() {
   useLayoutEffect(()=>{document.querySelectorAll<HTMLElement>('.editor-content').forEach(el=>{el.scrollTop=0;el.scrollLeft=0;});window.scrollTo(0,0);},[page,selected,cabinetTab,demoAction,demo,ready]);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
   async function navigate(next: Page) { if(savingLock.current||!(await requestLeave())||savingLock.current)return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isAndroid)setCabinetHome(home=>home+1);} setPage(next); }
-  function openConfigs(id: string, snapshotId = '') { setSelected(id); setSnapshot(snapshotId); setPage('vault'); }
+  function openConfigs(id:string,snapshotId='',create=false) {
+    if(isAndroid)setVaultEntry(entry=>({create,revision:entry.revision+1}));
+    setSelected(id);setSnapshot(snapshotId);setPage('vault');
+  }
   function showDemoStep(step:DemoStep) {
     if(!demo)return;
     const drone=activeData.drones.find(d=>d.snapshots.length>=2);
@@ -117,7 +121,7 @@ function App() {
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
     cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
-    vault={<ConfigVault key={`${selected}-${demoAction}`} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
+    vault={<ConfigVault key={`${selected}-${demoAction}-${vaultEntry.revision}`} startCreating={isAndroid&&vaultEntry.create} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}
       onOpenCabinet={async id => {if(!(await requestLeave()))return;setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
 

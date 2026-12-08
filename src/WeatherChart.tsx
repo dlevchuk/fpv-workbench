@@ -4,9 +4,9 @@ import {t,locale} from './i18n';
 
 const windows=[6,12,24,48] as const;
 const lanes=[
- {key:'cloud',title:'Оцінка основи хмар (LCL)',unit:'м',top:23,bottom:76},
- {key:'wind',title:'Вітер / пориви на 10 м',unit:'м/с',top:110,bottom:163},
- {key:'rain',title:'Імовірність опадів',unit:'%',top:197,bottom:250},
+ {key:'cloud',title:'Оцінка основи хмар (LCL)',unit:'м',top:24,bottom:134},
+ {key:'wind',title:'Вітер / пориви на 10 м',unit:'м/с',top:165,bottom:209},
+ {key:'rain',title:'Імовірність опадів',unit:'%',top:240,bottom:284},
 ] as const;
 const start=37,end=348;
 const roundUp=(value:number,step:number)=>Math.ceil(value/step)*step;
@@ -35,8 +35,8 @@ export function WeatherChart({forecast,selected,onSelect}:{forecast:Forecast;sel
   })}
   {values[index]!==null&&<circle className="aw-point" cx={x(index)} cy={y(values[index],lane)} r="3"/>}
  </g>;
+ const cloudValue=bases[index]===null?value(null,t('м')):'≈ '+value(bases[index],t('м'));
  const metrics=[
-  {title:t('LCL, над землею'),value:bases[index]===null?value(null,t('м')):'≈ '+value(bases[index],t('м')),type:'cloud'},
   {title:t('Вітер / пориви'),value:[value(winds[index],t('м/с')),value(gusts[index],t('м/с'))].join(' / '),type:'wind'},
   {title:t('Імовірність опадів'),value:value(rains[index],'%'),type:'rain'},
   {title:t('Опади за годину'),value:value(hour.precipitation,t('мм')),type:'rain'},
@@ -46,13 +46,18 @@ export function WeatherChart({forecast,selected,onSelect}:{forecast:Forecast;sel
    <div className="aw-forecast-head"><h2>{t('Прогноз за годинами')}</h2><span>{forecast.timezone}</span></div>
    <div className="aw-period" role="group" aria-label={t('Період')}>{windows.map(n=><button key={n} aria-pressed={period===n} onClick={()=>{setPeriod(n);onSelect(Math.min(selected,forecast.hours.filter(h=>h.time<startTime+n*3600000).length-1));}}>{n} {t('год')}</button>)}</div>
    <div className="aw-layer-controls" role="group" aria-label={t('Шари прогнозу')}>{lanes.map(({key},i)=><button key={key} className={'aw-layer aw-layer--'+key} aria-pressed={layers[key]} onClick={()=>setLayers({...layers,[key]:!layers[key]})}>{t(['Хмари','Вітер','Опади'][i])}</button>)}</div>
-   <svg className="aw-graph" viewBox="0 0 360 273" role="img" aria-label={t('Єдина шкала часу: оцінка LCL у метрах, вітер у м/с, імовірність опадів у відсотках.')} onPointerDown={event=>{
+   <div className="aw-cloud-summary" aria-live="polite">
+    <div><span>{t('Оцінка основи хмар (LCL)')}</span><strong>{cloudValue}</strong></div>
+    <small>{dateTime.format(hour.time)}<br/>{t('Над землею')}</small>
+   </div>
+   <svg className="aw-graph" viewBox="0 0 360 307" role="img" aria-label={t('Єдина шкала часу: оцінка LCL у метрах, вітер у м/с, імовірність опадів у відсотках.')} onPointerDown={event=>{
     const box=event.currentTarget.getBoundingClientRect();
     const point=(event.clientX-box.left)/box.width*360;
     const closest=hours.reduce((best,_,i)=>Math.abs(x(i)-point)<Math.abs(x(best)-point)?i:best,0);
     onSelect(closest);
    }}>
     {lanes.map((lane,i)=><g key={lane.key} className={'aw-lane aw-layer--'+lane.key}>
+      {i===0&&<rect x={start} y={lane.top} width={end-start} height={lane.bottom-lane.top} className="aw-cloud-background"/>}
       <text x={start} y={lane.top-11} className="aw-lane-title">{t(lane.title)} · {t(lane.unit)}</text>
       {[0,.5,1].map(ratio=><g key={ratio}><line x1={start} x2={end} y1={y(ceilings[i]*ratio,i)} y2={y(ceilings[i]*ratio,i)} className="aw-gridline"/><text x={start-5} y={y(ceilings[i]*ratio,i)+3} textAnchor="end" className="aw-axis-label">{ceilings[i]*ratio}</text></g>)}
       {!layers[lane.key]&&<text x={(start+end)/2} y={(lane.top+lane.bottom)/2-7} textAnchor="middle" className="aw-axis-label">{t('Шар приховано')}</text>}
@@ -60,9 +65,9 @@ export function WeatherChart({forecast,selected,onSelect}:{forecast:Forecast;sel
     </g>)}
     {layers.cloud&&series(bases,0,'cloud')}
     {layers.wind&&<>{series(winds,1,'wind')}{series(gusts,1,'gust')}</>}
-    {layers.rain&&rains.map((v,i)=>v===null?null:<rect key={i} x={x(i)-2} y={v===0?249:y(v,2)} width="4" height={Math.max(1,250-y(v,2))} rx="1" className="aw-rain"/>)}
-    <line x1={x(index)} x2={x(index)} y1="21" y2="251" className="aw-cursor"/>
-    {Array.from(new Set([0,Math.round((hours.length-1)/3),Math.round((hours.length-1)*2/3),hours.length-1])).map(i=><text key={i} x={x(i)} y="268" textAnchor={i===0?'start':i===hours.length-1?'end':'middle'} className="aw-axis-label">{clock.format(hours[i].time)}</text>)}
+    {layers.rain&&rains.map((v,i)=>v===null?null:<rect key={i} x={x(i)-2} y={Math.min(lanes[2].bottom-1,y(v,2))} width="4" height={Math.max(1,lanes[2].bottom-y(v,2))} rx="1" className="aw-rain"/>)}
+    <line x1={x(index)} x2={x(index)} y1={lanes[0].top} y2={lanes[2].bottom} className="aw-cursor"/>
+    {Array.from(new Set([0,Math.round((hours.length-1)/3),Math.round((hours.length-1)*2/3),hours.length-1])).map(i=><text key={i} x={x(i)} y="302" textAnchor={i===0?'start':i===hours.length-1?'end':'middle'} className="aw-axis-label">{clock.format(hours[i].time)}</text>)}
    </svg>
    <div className="aw-time-control"><input type="range" min="0" max={hours.length-1} value={index} aria-label={t('Година прогнозу')} aria-valuetext={dateTime.format(hour.time)} onChange={event=>onSelect(Number(event.target.value))}/><button onClick={()=>onSelect(0)}>{t('Початок')}</button></div>
   </div>

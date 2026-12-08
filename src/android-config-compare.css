@@ -1,0 +1,35 @@
+.android-material .android-compare {
+  display: grid;
+  gap: .75rem;
+}
+
+.android-material .android-compare-summary,
+.android-material .android-compare-details {
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.android-material .android-compare-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.android-material .android-compare-summary button {
+  max-width: 100%;
+}
+
+.android-material .android-compare-details > summary {
+  overflow-wrap: anywhere;
+}
+
+.android-material .android-compare .android-cli-diff-key {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--canvas);
+}

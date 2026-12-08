@@ -1,4 +1,7 @@
 export const weatherRefreshEnglish={
+ 'Вибрати нове місце':'Choose a new place',
+ 'Останній прогноз':'Last forecast',
+ 'Над землею':'Above ground',
  'Оцінка основи хмар (LCL)':'Estimated cloud base (LCL)',
  'Вітер / пориви на 10 м':'Wind / gusts at 10 m',
  'LCL, над землею':'LCL, above ground',
