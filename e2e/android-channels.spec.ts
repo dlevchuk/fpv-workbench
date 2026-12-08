@@ -1,0 +1,57 @@
+import {expect,test,type Page} from '@playwright/test';
+import {installNativeBridge} from './native-bridge';
+
+async function openChannels(page:Page) {
+  await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Інструменти',exact:true}).click();
+  await page.getByRole('button',{name:'Розподіл відеоканалів',exact:true}).click();
+}
+
+test('Android channels preserve fixed pilots, present three options on one map, and migrate legacy settings',async({page})=>{
+ await installNativeBridge(page);
+ await page.addInitScript(()=>{
+  if(sessionStorage.getItem('mock-native-documents'))return;
+  sessionStorage.setItem('mock-native-documents',JSON.stringify({
+   'fpv-channels:v1':JSON.stringify({version:1,enabled:['R'],anchor:'R1',pilots:4,excluded:[]}),
+  }));
+ });
+ await page.setViewportSize({width:320,height:700});
+ await page.goto('/');
+ await openChannels(page);
+ await expect(page.getByRole('combobox',{name:'Пілот 1',exact:true})).toHaveValue('R1');
+ await expect(page.getByRole('combobox',{name:'Пілот 2',exact:true})).toHaveValue('');
+ await page.getByRole('combobox',{name:'Пілот 3',exact:true}).selectOption('R6');
+ await page.getByRole('button',{name:'Підібрати варіанти',exact:true}).click();
+ const choices=page.getByRole('group',{name:'Варіанти розподілу'});
+ await expect(choices.getByRole('button')).toHaveCount(3);
+ const list=page.locator('.android-channel-spectrum-rows');
+ await expect(list.getByRole('listitem')).toHaveCount(4);
+ await expect(list.getByRole('listitem').nth(0)).toContainText('Пілот 1 · R1');
+ await expect(list.getByRole('listitem').nth(2)).toContainText('Пілот 3 · R6');
+ await expect(list.getByRole('listitem').nth(2)).toContainText('Зафіксований');
+ await expect(list.getByRole('listitem').nth(1)).toContainText('Запропонований');
+ const first=await list.innerText();
+ await choices.getByRole('button',{name:/Варіант 2/}).click();
+ expect(await list.innerText()).not.toBe(first);
+ await expect(list.getByRole('listitem').nth(2)).toContainText('Пілот 3 · R6');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.reload();
+ await openChannels(page);
+ await expect(page.getByRole('combobox',{name:'Пілот 3',exact:true})).toHaveValue('R6');
+});
+
+test('Android treats equal-frequency aliases as a conflict and only checks a fully fixed plan',async({page})=>{
+ await installNativeBridge(page);
+ await page.addInitScript(()=>sessionStorage.setItem('mock-native-documents',JSON.stringify({
+  'fpv-channels:v1':JSON.stringify({version:1,enabled:['F','R'],anchor:'F8',pilots:2,excluded:[],fixed:['F8','R7']}),
+ })));
+ await page.goto('/');
+ await openChannels(page);
+ const check=page.getByRole('button',{name:'Перевірити канали',exact:true});
+ await check.click();
+ await expect(page.getByRole('alert')).toContainText('однакову частоту');
+ await page.getByRole('combobox',{name:'Пілот 2',exact:true}).selectOption('R1');
+ await check.click();
+ await expect(page.getByRole('heading',{name:'Усі канали зафіксовано'})).toBeVisible();
+ await expect(page.getByRole('group',{name:'Варіанти розподілу'})).toHaveCount(0);
+ await expect(page.locator('.android-channel-spectrum-rows').getByText('Зафіксований',{exact:false})).toHaveCount(2);
+});

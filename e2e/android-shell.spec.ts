@@ -37,12 +37,15 @@ test('Android Back protects an unsaved drone card and consumes cancellation',asy
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
   await page.getByLabel('Назва *',{exact:true}).fill('Unsaved drone');
-  page.once('dialog',dialog=>dialog.dismiss());
   await back(page);
+  const dialog=page.getByRole('dialog',{name:'Картку не збережено'});
+  await expect(dialog).toBeVisible();
+  await back(page);
+  await expect(dialog).toBeHidden();
   await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Unsaved drone');
   expect(await page.evaluate(()=>(window as NativeWindow).nativeState.minimized)).toBe(0);
-  page.once('dialog',dialog=>dialog.accept());
   await back(page);
+  await dialog.getByRole('button',{name:'Закрити картку',exact:true}).click();
   await expect(page.getByRole('form',{name:'Власна збірка'})).toBeHidden();
   await expect(page.getByRole('heading',{name:'Дрони',exact:true})).toBeVisible();
 });
@@ -83,8 +86,9 @@ test('Android safe area keeps controls inside system bars and follows viewport c
   await setInsets(32,0,0,0);
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
-  expect(await page.locator('.full-screen-form').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Скасувати',exact:true}).click();
+  expect(await page.locator('.android-drone-editor-content').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  await page.getByRole('form').getByRole('button',{name:'Скасувати',exact:true}).click();
+  await page.getByRole('dialog',{name:'Картку не збережено'}).getByRole('button',{name:'Закрити картку',exact:true}).click();
   // Older WebView: native padding already consumed insets; do not add them twice.
   await setInsets(0,0,0,0);
   await expectBounds(0,0,0,0);
@@ -184,9 +188,9 @@ test('Android button labels stay readable at large system text sizes',async({pag
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
   const editor=page.getByRole('form',{name:'Власна збірка'});
-  await assertFit(editor.getByRole('button',{name:'Зберегти',exact:true}));
+  await assertFit(editor.getByRole('button',{name:'Створити дрон',exact:true}));
   await assertFit(editor.getByRole('button',{name:'Скасувати',exact:true}));
-  page.once('dialog',dialog=>dialog.accept());
   await editor.getByRole('button',{name:'Скасувати',exact:true}).click();
+  await page.getByRole('dialog',{name:'Картку не збережено'}).getByRole('button',{name:'Закрити картку',exact:true}).click();
   await expect(editor).toBeHidden();
 });

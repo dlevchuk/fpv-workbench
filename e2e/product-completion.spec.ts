@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {installNativeBridge} from './native-bridge';
+import {installNativeBridge,type NativeWindow} from './native-bridge';
 
 test('updates require an explicit request and expose newer preview APKs',async({page})=>{
  await installNativeBridge(page);
@@ -12,11 +12,54 @@ test('updates require an explicit request and expose newer preview APKs',async({
  await page.goto('/');
  await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
  await page.getByRole('button',{name:'Оновлення',exact:true}).click();
+ const preview=page.getByRole('switch',{name:'Тестові версії'});
+ await expect(preview).not.toBeChecked();
+ await expect(page.getByText('Ще не перевіряли',{exact:true})).toBeVisible();
  expect(requests).toBe(0);
  await page.getByRole('button',{name:'Перевірити оновлення',exact:true}).click();
  await expect(page.getByText('У цьому каналі ще немає релізів.',{exact:true})).toBeVisible();
- await page.getByLabel('Канал оновлень').selectOption('preview');
+ await preview.check();
+ await expect(preview).toBeChecked();
+ await expect(page.getByText('Ще не перевіряли',{exact:true})).toBeVisible();
+ expect(requests).toBe(1);
  await page.getByRole('button',{name:'Перевірити оновлення',exact:true}).click();
  await expect(page.getByRole('link',{name:'Завантажити APK'})).toHaveAttribute('href',/v9.0.0-rc.1/);
  expect(requests).toBe(2);
+});
+
+test('Android backups preview before restore and reset requires exact confirmation',async({page})=>{
+ await installNativeBridge(page);
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
+ await page.getByRole('button',{name:'Дані та резервні копії',exact:true}).click();
+ await page.getByRole('button',{name:'Створити ZIP-копію',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('ZIP-копію створено.');
+ await page.evaluate(()=>{
+  const state=(window as NativeWindow).nativeState;
+  state.files.archive=state.exports.at(-1)?.base64??'';
+ });
+ await page.getByRole('button',{name:'Відновити з файлу',exact:true}).click();
+ const preview=page.getByRole('region',{name:'Перегляд резервної копії'});
+ await expect(preview).toBeVisible();
+ await preview.getByRole('button',{name:'Підтвердити відновлення',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog).toBeVisible();
+ await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(dialog).toBeHidden();
+ await expect(preview).toBeVisible();
+ await preview.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(preview).toBeHidden();
+ await expect(page.getByRole('button',{name:'Попередній стан',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Поділитися ZIP',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Скинути дані',exact:true}).click();
+ await dialog.getByRole('button',{name:'Підтвердити',exact:true}).click();
+ const reset=dialog.getByRole('button',{name:'Скинути дані',exact:true});
+ await expect(reset).toBeDisabled();
+ await dialog.getByRole('textbox').fill('видалити');
+ await expect(reset).toBeDisabled();
+ await dialog.getByRole('textbox').fill('ВИДАЛИТИ');
+ await expect(reset).toBeEnabled();
+ await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(dialog).toBeHidden();
+ expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(0);
 });
