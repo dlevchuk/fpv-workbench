@@ -109,19 +109,61 @@ test('Graphite themes persist, follow system appearance and keep resources out o
  await expect(page.getByRole('button',{name:/Корисні джерела/})).toHaveCount(0);
  await expect(page.locator('.native-tool-list>button')).toHaveCount(2);
  await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
- await page.getByLabel('Тема',{exact:true}).selectOption('light');
+ const theme=page.getByRole('button',{name:'Тема',exact:true});
+ const picker=page.getByRole('dialog',{name:'Тема',exact:true});
+ await theme.click();
+ await expect(picker).toBeVisible();
+ await expect(picker.getByRole('button',{name:'Темна',exact:true})).toHaveAttribute('aria-pressed','true');
+ await back(page);
+ await expect(picker).toBeHidden();
+ await expect(theme).toBeFocused();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await theme.click();
+ await picker.getByRole('button',{name:'Світла',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
  await expect.poll(()=>page.evaluate(()=>(window as NativeWindow).nativeState.systemBars.at(-1))).toBe('LIGHT');
  await page.reload();
  await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
- await expect(page.getByLabel('Тема',{exact:true})).toHaveValue('light');
- await page.getByLabel('Тема',{exact:true}).selectOption('system');
+ await expect(theme).toContainText('Світла');
+ await theme.click();
+ await expect(picker.getByRole('button',{name:'Світла',exact:true})).toHaveAttribute('aria-pressed','true');
+ await picker.getByRole('button',{name:'Як у системі',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await page.emulateMedia({colorScheme:'light'});
  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
- await page.getByLabel('Тема',{exact:true}).selectOption('dark');
+ await theme.click();
+ await picker.getByRole('button',{name:'Темна',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  const shot=testInfo.outputPath('graphite-settings.png');await page.screenshot({path:shot});await testInfo.attach('Graphite settings',{path:shot,contentType:'image/png'});
+});
+
+test('Android language picker uses an app dialog and persists a picked language',async({page})=>{
+ await page.setViewportSize({width:320,height:550});
+ await page.goto('/');
+ const openSettings=(label:string)=>page.getByRole('navigation').getByRole('button',{name:label,exact:true}).click();
+ await openSettings('Налаштування');
+ const language=page.getByRole('button',{name:'Мова',exact:true});
+ const picker=page.getByRole('dialog',{name:'Мова',exact:true});
+ await expect(page.locator('.native-settings select')).toHaveCount(0);
+ await language.click();
+ await expect(picker.getByRole('button',{name:'Українська',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(picker.getByRole('button',{name:'Українська',exact:true})).toBeFocused();
+ await picker.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(picker).toBeHidden();
+ await expect(language).toBeFocused();
+ await expect(page.locator('html')).toHaveAttribute('lang','uk');
+ await language.click();
+ await picker.getByRole('button',{name:'English',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await openSettings('Settings');
+ const englishTrigger=page.getByRole('button',{name:'Language',exact:true});
+ await expect(englishTrigger).toContainText('English');
+ await englishTrigger.click();
+ const englishPicker=page.getByRole('dialog',{name:'Language',exact:true});
+ await expect(englishPicker.getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+ await back(page);
+ await expect(englishPicker).toBeHidden();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
 });
 
 test('invalid appearance settings do not overwrite the stored source',async({page})=>{
@@ -129,7 +171,7 @@ test('invalid appearance settings do not overwrite the stored source',async({pag
  await page.goto('/');
  await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
  await expect(page.getByRole('alert')).toContainText('Збережені налаштування не змінено');
- await expect(page.getByLabel('Тема',{exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Тема',exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>localStorage.getItem('fpv-workbench:appearance:v1'))).toBe('{broken');
 });
 
