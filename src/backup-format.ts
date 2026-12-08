@@ -4,7 +4,14 @@ import {decodePlaces} from './weather-locations.ts';
 import {validatePhoto} from './photos.ts';
 import {readZip,zipLimit} from './zip.ts';
 const decode=(b:Uint8Array)=>new TextDecoder('utf-8',{fatal:true}).decode(b);
-export function validateChannels(raw:string){const data=JSON.parse(raw);if(data===null)return null;if(data.version!==1||!Array.isArray(data.enabled)||data.enabled.length>7||new Set(data.enabled).size!==data.enabled.length||!data.enabled.every((b:unknown)=>typeof b==='string'&&['A','B','E','F','R','L','X'].includes(b))||!Number.isInteger(data.pilots)||data.pilots<2||data.pilots>8||typeof data.anchor!=='string'||!/^([ABEFRLX][1-8])?$/.test(data.anchor)||!Array.isArray(data.excluded)||data.excluded.length>56||new Set(data.excluded).size!==data.excluded.length||!data.excluded.every((c:unknown)=>typeof c==='string'&&/^[ABEFRLX][1-8]$/.test(c)))throw new Error(t("Некоректні параметри каналів."));return data;}
+export type ChannelSettings = {version:1;enabled:string[];anchor:string;pilots:number;excluded:string[];fixed?:string[]};
+const channelId = /^[ABEFRLX][1-8]$/;
+export function validateChannels(raw:string): ChannelSettings | null {
+ const data=JSON.parse(raw);
+ if(data===null)return null;
+ if(data.version!==1||!Array.isArray(data.enabled)||data.enabled.length>7||new Set(data.enabled).size!==data.enabled.length||!data.enabled.every((band:unknown)=>typeof band==='string'&&['A','B','E','F','R','L','X'].includes(band))||!Number.isInteger(data.pilots)||data.pilots<2||data.pilots>8||typeof data.anchor!=='string'||(data.anchor!==''&&!channelId.test(data.anchor))||!Array.isArray(data.excluded)||data.excluded.length>56||new Set(data.excluded).size!==data.excluded.length||!data.excluded.every((channel:unknown)=>typeof channel==='string'&&channelId.test(channel))||(data.fixed!==undefined&&(!Array.isArray(data.fixed)||data.fixed.length!==data.pilots||!data.fixed.every((slot:unknown)=>typeof slot==='string'&&(slot===''||channelId.test(slot))))))throw new Error(t("Некоректні параметри каналів."));
+ return data;
+}
 export type BackupPreview={data:CabinetData;places:string|null;channels:string|null;date:string|null;photos:Record<string,Uint8Array>};
 export function parseBackup(bytes:Uint8Array,currentOnly=false):BackupPreview {
  if(bytes.length>zipLimit)throw new Error(t("Копія перевищує 25 MiB."));

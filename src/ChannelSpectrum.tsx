@@ -14,3 +14,24 @@ export function ChannelSpectrum({ assigned, minGap, min, max }: { assigned: Chan
     })}</details>
   </figure>;
 }
+
+export function AndroidChannelSpectrum({assigned,fixed,minGap,min,max}:{assigned:Channel[];fixed:boolean[];minGap:number;min:number;max:number}) {
+  const position=(frequency:number)=>(frequency-min)/(max-min||1)*100;
+  return <figure className="android-channel-spectrum">
+    <figcaption>
+      <span><strong>{t('Карта частот')}</strong><small>{t('Центральні частоти · MHz')}</small></span>
+      <span><strong>{minGap} MHz</strong><small>{t('Мін. відстань')}</small></span>
+    </figcaption>
+    <div className="android-channel-axis" aria-hidden="true"><span>{min}</span><span>{max}</span></div>
+    <ol className="android-channel-spectrum-rows">
+      {assigned.map((channel,index)=><li key={index}>
+        <div className="android-channel-spectrum-label">
+          <strong>{t('Пілот ')}{index+1} · {channel.id}</strong>
+          <small>{channel.frequency} MHz · {fixed[index]?t('Зафіксований'):t('Запропонований')}</small>
+        </div>
+        <div className="android-channel-track" aria-hidden="true"><span className={fixed[index]?'is-fixed':''} style={{left:position(channel.frequency)+'%'}}/></div>
+      </li>)}
+    </ol>
+    <p>{t('Розрахунок за центральними частотами, а не вимірювання ефіру. Не гарантує відсутності завад.')}</p>
+  </figure>;
+}

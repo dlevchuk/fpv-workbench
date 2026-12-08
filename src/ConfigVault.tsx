@@ -1,3 +1,4 @@
+import {confirmAction,promptAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
 import {useAndroidBackGuard,useAndroidBackFallback} from './android';
@@ -21,8 +22,8 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
-  function close(){if(confirm(t("Закрити незбережений snapshot?"))){setCreating(false);return true;}return false;}
-  useAndroidBackGuard(active,()=>creating?preview?(setPreview(false),true):close():undefined);
+  async function close(){if((isAndroid&&!name&&!draft&&!notes)||await confirmAction({title:t("Відхилити зміни?"),message:t("Закрити незбережений snapshot?"),confirmLabel:t("Відхилити зміни"),destructive:true})){setCreating(false);return true;}return false;}
+  useAndroidBackGuard(active,()=>creating?preview?(setPreview(false),true):close():undefined,()=>creating?close():undefined);
   useEffect(() => { setNext(snapshotId); }, [snapshotId]);
   const drone = drones.find(d => d.id === selectedId) || drones[0];
   const snapshots = drone?.snapshots || [];
@@ -47,7 +48,7 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
   async function importNativeCli(){try{const text=await openNativeFile('cli');if(text!==null){setDraft(text);setError('');}}catch(error){setError(error instanceof Error?error.message:t("Не вдалося імпортувати CLI."));}}
   async function exportCli(share=false){if(!b)return;try{await saveText(b.cli,`${b.id}.txt`,'text/plain',share);}catch(error){setError(error instanceof Error?error.message:t("Помилка експорту."));}}
   async function rename(s: Snapshot) {
-    const name = prompt(t("Нова назва snapshot"), s.name)?.trim();
+    const name = (await promptAction({title:t("Нова назва snapshot"),message:"",inputLabel:t("Назва"),initialValue:s.name,maxLength:120,confirmLabel:t("Зберегти")}))?.trim();
     if (!name || name.length > 120 || !drone) return;
     await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: d.snapshots.map(item => item.id === s.id ? { ...item, name } : item) } : d));
   }
@@ -56,7 +57,7 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
     await onChange(drones.map(d => d.id === drone.id ? {...d, snapshots:d.snapshots.map(item => item.id===s.id ? {...item, verified:!item.verified} : item)} : d));
   }
   async function remove(s: Snapshot) {
-    if (!drone || !confirm(t("Видалити snapshot «{0}»? Цю дію не можна скасувати.",[s.name]))) return;
+    if (!drone || !await confirmAction({title:t("Видалити snapshot"),message:t("Видалити snapshot «{0}»? Цю дію не можна скасувати.",[s.name]),confirmLabel:t("Видалити"),destructive:true})) return;
     await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: d.snapshots.filter(item => item.id !== s.id) } : d));
   }
   if(isAndroid&&drone)return <section className="workspace-page android-stage-page">
@@ -76,7 +77,7 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
         <button onClick={()=>void exportCli()}>{t('Експорт оригіналу')}</button>
         <button onClick={()=>void exportCli(true)}>{t('Поділитися CLI')}</button>
         <button onClick={()=>void rename(b)}>{t('Редагувати назву')}</button>
-        <button onClick={async()=>{const value=prompt(t('Примітка'),b.notes);if(value!==null&&value.length<=8000)await onChange(drones.map(d=>d.id===drone.id?{...d,snapshots:d.snapshots.map(s=>s.id===b.id?{...s,notes:value}:s)}:d));}}>{t('Редагувати примітку')}</button>
+        <button onClick={async()=>{const value=await promptAction({title:t('Редагувати примітку'),message:'',inputLabel:t('Примітка'),initialValue:b.notes,multiline:true,maxLength:8000,confirmLabel:t('Зберегти')});if(value!==null&&value.length<=8000)await onChange(drones.map(d=>d.id===drone.id?{...d,snapshots:d.snapshots.map(s=>s.id===b.id?{...s,notes:value}:s)}:d));}}>{t('Редагувати примітку')}</button>
         <button onClick={()=>void toggleVerified(b)}>{t(b.verified?'Зняти позначку «Перевірена»':'Позначити як перевірену')}</button>
         <button className="danger-action" onClick={()=>void remove(b)}>{t('Видалити snapshot')}</button>
       </div></details>
@@ -93,7 +94,9 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
         <button aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{t(showAll?'Усі параметри':'Лише зміни')}</button>
       </div>
       <DiffSummary changes={allComparison?.changes??[]} filter={changeFilter} onFilter={setChangeFilter}/>
-      <div className="android-cli-diff">{visibleChanges.filter(row=>showAll||row.status!=='unchanged').map(row=><article key={row.key} className={'android-cli-change '+row.status}>
+      <div className="android-cli-diff">
+        <div className="android-cli-diff-key"><span>{t('Було')}</span><span aria-hidden="true">→</span><span>{t('Стало')}</span></div>
+        {visibleChanges.filter(row=>showAll||row.status!=='unchanged').map(row=><article key={row.key} className={'android-cli-change '+row.status}>
         <strong>{row.key}</strong><div><code>{row.before?.raw??'—'}</code><span aria-hidden="true">→</span><code>{row.after?.raw??'—'}</code></div>
       </article>)}</div>
       {!visibleChanges.some(row=>showAll||row.status!=='unchanged')&&<p>{t('Змін не знайдено')}</p>}

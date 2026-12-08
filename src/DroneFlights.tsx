@@ -1,3 +1,4 @@
+import {confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
 import {isAndroid,useAndroidBackGuard} from './android';
@@ -34,8 +35,8 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   const original=drone.flights.find(flight=>flight.id===editing);
   const changed=day!==(original?.date??today())||minutes!==(original?String(Math.floor(original.durationSeconds/60)):'')||
     seconds!==(original?String(original.durationSeconds%60):'0')||notes!==(original?.notes??'');
-  function close(){
-    if(changed&&!confirm(t("Скасувати незбережені зміни польоту?")))return false;
+  async function close(){
+    if(changed&&!await confirmAction({title:t("Відхилити зміни?"),message:t("Скасувати незбережені зміни польоту?"),confirmLabel:t("Відхилити зміни"),destructive:true}))return false;
     setOpen(false);setError('');onClose?.();return true;
   }
   useAndroidBackGuard(active,()=>{
@@ -62,7 +63,7 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
     } catch (e) { setError(e instanceof Error ? e.message : t("Не вдалося зберегти політ.")); }
   }
   async function remove(flight: DroneFlight) {
-    if (!confirm(t("Видалити політ за {0} тривалістю {1}? Його час буде віднято від сумарного нальоту.",[displayDay(flight.date),formatFlightTime(flight.durationSeconds)]))) return;
+    if (!await confirmAction({title:t("Видалити політ"),message:t("Видалити політ за {0} тривалістю {1}? Його час буде віднято від сумарного нальоту.",[displayDay(flight.date),formatFlightTime(flight.durationSeconds)]),confirmLabel:t("Видалити"),destructive:true})) return;
     try {
       if (await onChange(removeDroneFlight(drones, drone.id, flight.id))) { setOpen(false); setError(''); setMessage(t("Політ видалено. Наліт перераховано.")); }
     } catch (e) { setError(e instanceof Error ? e.message : t("Не вдалося видалити політ.")); }

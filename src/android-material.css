@@ -28,11 +28,13 @@
 
 /* Match every Android action to the same label scale. Role-specific controls
    keep their existing layout and shape; the tap target is never shortened. */
-.android-material :is(button, input, select, textarea) {
+.android-material :is(button, input, select, textarea),
+.fpv-app-dialog :is(button, input, textarea) {
   min-height: 48px;
 }
 
-.android-material button {
+.android-material button,
+.fpv-app-dialog button {
   max-inline-size: 100%;
   padding: .625rem 1rem;
   font: 600 .875rem/1.4 Roboto, system-ui, sans-serif;
