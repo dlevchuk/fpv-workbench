@@ -3,6 +3,7 @@ import {useAndroidBackFallback} from './android';
 import {validateChannels,type ChannelSettings} from './backup-format';
 import {allocatePilotOptions,bands,channels,type PilotAllocation} from './channels';
 import {AndroidChannelSpectrum} from './ChannelSpectrum';
+import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 import {t} from './i18n.ts';
 import {documents,readDocument} from './storage';
 import {channelsKey} from './workspace-store';
@@ -87,14 +88,14 @@ export function AndroidChannelCalculator({demo,active}:{demo:boolean;active:bool
       <div className="android-row-group android-channel-pilots" aria-label={t('Канали пілотів')} role="group">
         {fixed.map((id,index)=>{
           const unavailable=id&&!available.some(channel=>channel.id===id);
-          return <label key={index}>
-            <span>{t('Пілот ')}{index+1}</span>
-            <select disabled={!ready||writing} value={id} onChange={event=>void update({...settings,fixed:fixed.map((slot,i)=>i===index?event.target.value:slot)})}>
-              <option value="">{t('Підібрати канал')}</option>
-              {unavailable&&<option value={id}>{t('{0} · вимкнено',[id])}</option>}
-              {available.map(channel=><option key={channel.id} value={channel.id}>{channel.id} · {channel.frequency} MHz</option>)}
-            </select>
-          </label>;
+          const choices=[
+            {value:'',label:t('Підібрати канал')},
+            ...(unavailable?[{value:id,label:t('{0} · вимкнено',[id])}]:[]),
+            ...available.map(channel=>({value:channel.id,label:channel.id+' · '+channel.frequency+' MHz'})),
+          ];
+          return <AndroidPreferencePicker key={index} title={t('Пілот ')+(index+1)} value={id}
+            choices={choices} disabled={!ready||writing}
+            onChange={value=>void update({...settings,fixed:fixed.map((slot,i)=>i===index?value:slot)})}/>;
         })}
       </div>
       <details className="android-channel-options">

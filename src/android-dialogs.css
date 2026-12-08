@@ -29,3 +29,13 @@
 .fpv-dialog-actions button.primary{color:var(--dialog-on-primary);background:var(--dialog-primary);border-color:var(--dialog-primary)}
 .fpv-app-dialog :focus-visible{outline:2px solid var(--dialog-primary);outline-offset:2px}
 .android-material .android-cli-diff-key{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding-block:8px;color:var(--muted);font-size:.85rem}
+
+.fpv-dialog-choices{display:grid;gap:.375rem;max-block-size:min(52dvh,25rem);overflow-y:auto;overscroll-behavior:contain;padding:.1875rem}
+.fpv-app-dialog .fpv-dialog-choices button{
+ display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;
+ padding:.5rem .75rem;text-align:start;color:var(--dialog-text);
+ background:var(--dialog-field);border-color:var(--dialog-outline)
+}
+.fpv-app-dialog .fpv-dialog-choices button[aria-pressed=true]{
+ color:var(--dialog-on-primary);background:var(--dialog-primary);border-color:var(--dialog-primary)
+}

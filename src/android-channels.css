@@ -27,18 +27,8 @@
 .android-material .android-channel-pilots {
   overflow: visible;
 }
-.android-material .android-channel-pilots > label {
-  display: grid;
-  grid-template-columns: minmax(4rem, .65fr) minmax(0, 1.35fr);
-  align-items: center;
-  gap: .75rem;
-  padding: .375rem .75rem;
-  margin: 0;
-}
-.android-material .android-channel-pilots select {
-  inline-size: 100%;
-  min-inline-size: 0;
-  margin: 0;
+.android-material .android-channel-pilots > button + button {
+ border-top:1px solid var(--border);
 }
 .android-material .android-channel-options > summary {
   padding-block: .625rem;
