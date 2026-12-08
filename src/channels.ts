@@ -41,3 +41,78 @@ export function allocateChannels(available: Channel[], anchorId: string, count: 
   const minGap=Math.min(...ordered.slice(1).map((c,i)=>c.frequency-ordered[i].frequency));
   return {assigned,minGap};
 }
+
+export type PilotAllocation = { assigned: Channel[]; minGap: number };
+
+/** Rank up to three distinct sets by their smallest gap, preserving the user's slot assignments. */
+export function allocatePilotOptions(available: Channel[], fixed: (Channel | null)[]): PilotAllocation[] {
+  if (fixed.length < 2 || fixed.length > 8) throw new Error(t('Оберіть щонайменше 2 пілотів.'));
+  const fixedChannels = fixed.filter((channel): channel is Channel => channel !== null);
+  const used = new Set(fixedChannels.map(channel => channel.frequency));
+  if (used.size !== fixedChannels.length) throw new Error(t('Кілька пілотів мають однакову частоту. Змініть один із фіксованих каналів.'));
+  if (fixedChannels.some(channel => !available.some(eligible => eligible.id === channel.id))) {
+    throw new Error(t('Деякі фіксовані канали вимкнені. Поверніть їх або змініть канали пілотів.'));
+  }
+  const unique = new Map<number, Channel>();
+  for (const channel of available) {
+    if (!used.has(channel.frequency) && !unique.has(channel.frequency)) unique.set(channel.frequency, channel);
+  }
+  const candidates = [...unique.values()].sort((a, b) => a.frequency - b.frequency);
+  const missing = fixed.length - fixedChannels.length;
+  if (candidates.length < missing) {
+    throw new Error(t('Недостатньо унікальних частот: доступно {0}, потрібно {1}.', [candidates.length + used.size, fixed.length]));
+  }
+  const minimumGap = (items: Channel[]) => {
+    const ordered = items.map(channel => channel.frequency).sort((a, b) => a - b);
+    return Math.min(...ordered.slice(1).map((frequency, index) => frequency - ordered[index]));
+  };
+  if (!missing) return [{assigned: fixedChannels, minGap: minimumGap(fixedChannels)}];
+
+  const options: PilotAllocation[] = [];
+  const seen = new Set<string>();
+  // A complete assignment's minimum gap is necessarily one of these distances.
+  const frequencies = [...used, ...unique.keys()].sort((a, b) => a - b);
+  const gaps = new Set<number>();
+  for (let i = 0; i < frequencies.length; i++) {
+    for (let j = i + 1; j < frequencies.length; j++) gaps.add(frequencies[j] - frequencies[i]);
+  }
+  const limit = fixedChannels.length > 1 ? minimumGap(fixedChannels) : Infinity;
+  for (const gap of [...gaps].sort((a, b) => b - a)) {
+    if (gap > limit) continue;
+    const eligible = candidates.filter(channel => fixedChannels.every(anchor => Math.abs(anchor.frequency - channel.frequency) >= gap));
+    // Earliest fit proves whether a suffix has sufficient capacity before exploring it.
+    function hasRoom(start: number, lower: number, remaining: number) {
+      for (let i = start; remaining && i < eligible.length; i++) {
+        if (eligible[i].frequency >= lower) {
+          remaining--;
+          lower = eligible[i].frequency + gap;
+        }
+      }
+      return remaining === 0;
+    }
+    const selected: Channel[] = [];
+    function collect(start: number, lower: number) {
+      if (options.length === 3) return;
+      if (selected.length === missing) {
+        const key = selected.map(channel => channel.frequency).join(',');
+        if (seen.has(key)) return;
+        seen.add(key);
+        let next = 0;
+        const assigned = fixed.map(channel => channel ?? selected[next++]);
+        options.push({assigned, minGap: minimumGap(assigned)});
+        return;
+      }
+      if (!hasRoom(start, lower, missing - selected.length)) return;
+      for (let i = start; i < eligible.length && options.length < 3; i++) {
+        const channel = eligible[i];
+        if (channel.frequency < lower) continue;
+        selected.push(channel);
+        collect(i + 1, channel.frequency + gap);
+        selected.pop();
+      }
+    }
+    collect(0, -Infinity);
+    if (options.length === 3) break;
+  }
+  return options;
+}

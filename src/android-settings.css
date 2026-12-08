@@ -1,0 +1,177 @@
+.android-material :is(.native-settings, .settings-page, .settings-group) {
+ display: grid;
+ gap: .75rem;
+ align-content: start;
+}
+
+.android-material :is(.native-settings, .settings-page) {
+ gap: 1.25rem;
+}
+
+.android-material .settings-group > h2 {
+ margin: 0;
+ padding-inline: .25rem;
+ color: var(--accent);
+ font-size: .875rem;
+ line-height: 1.4;
+}
+
+.android-material .settings-card {
+ min-width: 0;
+ border-radius: 1rem;
+ background: var(--surface);
+}
+
+.android-material .settings-caption,
+.android-material .settings-card small {
+ display: block;
+ margin: 0;
+ color: var(--muted);
+ font-size: .8125rem;
+ line-height: 1.5;
+}
+
+.android-material .settings-card strong {
+ font-weight: 650;
+}
+
+.android-material .settings-card .android-preference {
+ display: grid;
+ grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.6fr);
+ gap: .25rem .5rem;
+ align-items: center;
+ padding: .375rem .75rem;
+ margin: 0;
+}
+
+.android-material .settings-card > :is(.android-preference,button) + :is(.android-preference,button) {
+ border-top: 1px solid var(--border);
+}
+
+.android-material .settings-card .android-preference > select {
+ max-width: 100%;
+ width: 100%;
+ padding-inline: .375rem;
+ color: var(--text);
+}
+
+.android-material .settings-card [role=alert] {
+ grid-column: 1 / -1;
+ margin-inline: .75rem;
+}
+
+.android-material .settings-nav > button {
+ display: grid;
+ grid-template-columns: auto minmax(0, 1fr) auto;
+ align-items: center;
+ width: 100%;
+ min-height: 60px;
+ gap: .625rem;
+ padding: .625rem .75rem;
+ border: 0;
+ border-radius: 0;
+ background: transparent;
+ text-align: start;
+}
+
+.android-material .settings-nav > button:first-child {border-radius: 1rem 1rem 0 0}
+.android-material .settings-nav > button:last-child {border-radius: 0 0 1rem 1rem}
+.android-material .settings-nav > button:only-child {border-radius: 1rem}
+
+.android-material .settings-nav > button > .icon {
+ width: 1.125rem;
+ height: 1.125rem;
+ color: var(--accent);
+}
+
+.android-material .settings-primary {width: 100%}
+
+.android-material .settings-inset {
+ display: grid;
+ align-content: start;
+ gap: .5rem;
+ padding: .875rem;
+}
+
+.android-material .settings-inset > p {margin: 0}
+
+.android-material .settings-page > .backup-panel {
+ display: grid;
+ gap: .875rem;
+ margin: 0;
+}
+
+.android-material .backup-danger {
+ margin-block-start: 1rem;
+ padding-block-start: 1rem;
+ border-top: 1px solid var(--border);
+}
+
+.android-material .backup-danger > h2 {color: var(--danger)}
+
+.android-material .backup-danger button {justify-self: start}
+
+.android-material .settings-about {
+ grid-template-columns: auto minmax(0, 1fr);
+ align-items: center;
+}
+
+.android-material .settings-link {
+ display: inline-flex;
+ align-items: center;
+ gap: .5rem;
+ min-height: 48px;
+ justify-self: start;
+ max-width: 100%;
+}
+
+.android-material .settings-switch {
+ position: relative;
+ display: grid;
+ grid-template-columns: minmax(0, 1fr) auto;
+ align-items: center;
+ min-height: 48px;
+ margin: 0;
+ cursor: pointer;
+}
+
+.android-material .settings-switch > input {
+ position: absolute;
+ inset: 0;
+ min-height: 0;
+ width: 100%;
+ height: 100%;
+ margin: 0;
+ opacity: 0;
+ cursor: inherit;
+}
+
+.android-material .settings-switch-track {
+ display: flex;
+ align-items: center;
+ width: 2.75rem;
+ height: 1.5rem;
+ padding-inline: .25rem;
+ border-radius: 1rem;
+ border: 1px solid var(--muted);
+ box-sizing: border-box;
+ pointer-events: none;
+}
+
+.android-material .settings-switch-track::before {
+ content: "";
+ width: .875rem;
+ height: .875rem;
+ border-radius: 50%;
+ background: var(--muted);
+}
+
+.android-material .settings-switch > input:checked + .settings-switch-track {
+ justify-content: end;
+ background: var(--accent);
+ border-color: var(--accent);
+}
+
+.android-material .settings-switch > input:checked + .settings-switch-track::before {background: var(--on-accent)}
+.android-material .settings-switch > input:focus-visible + .settings-switch-track {outline: 2px solid var(--accent); outline-offset: 3px}
+.android-material .settings-switch > input:disabled + .settings-switch-track {opacity: .55}

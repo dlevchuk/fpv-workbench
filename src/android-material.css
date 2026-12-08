@@ -26,8 +26,21 @@
   --on-primary-container: #202858;
 }
 
-.android-material :is(button, input, select, textarea) {
+/* Match every Android action to the same label scale. Role-specific controls
+   keep their existing layout and shape; the tap target is never shortened. */
+.android-material :is(button, input, select, textarea),
+.fpv-app-dialog :is(button, input, textarea) {
   min-height: 48px;
+}
+
+.android-material button,
+.fpv-app-dialog button {
+  max-inline-size: 100%;
+  padding: .625rem 1rem;
+  font: 600 .875rem/1.4 Roboto, system-ui, sans-serif;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .android-material button:active:not(:disabled) {
@@ -72,12 +85,19 @@
   height: 24px;
 }
 
+.android-material .android-bottom-nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .android-material .android-bottom-nav button {
+  flex: 1 1 0;
+  min-inline-size: min-content;
   min-height: 72px;
-  padding: 5px 4px;
+  padding: 5px .375rem;
   color: var(--text);
-  font-size: .875rem;
-  overflow-wrap: anywhere;
+  font-size: .75rem;
+  overflow-wrap: normal;
 }
 
 .android-material .android-bottom-nav button[aria-current=page] {
@@ -298,8 +318,9 @@
 }
 
 .android-material button.android-tonal-action {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   max-width: 42%;
+  padding-inline: .75rem;
   color: var(--on-primary-container);
   background: var(--primary-container);
   border-color: transparent;
@@ -341,8 +362,13 @@
   padding-block: 12px;
 }
 
+/* Intrinsic widths wrap the pair instead of shrinking the labels. */
+.android-material .android-stage-form .actions > button {
+  flex: 1 0 auto;
+}
+
 .android-material .android-stage-form .actions > button:first-child {
-  flex: 1;
+  flex-grow: 2;
 }
 
 .android-material .android-duration-fields, .android-specs > div {

@@ -3,11 +3,11 @@ import {Capacitor} from '@capacitor/core';
 import {App} from '@capacitor/app';
 
 export const isAndroid=Capacitor.getPlatform()==='android';
-const backEvent='fpv:android-back';
+export const androidBackEvent='fpv:android-back';
 const backFallbackEvent='fpv:android-back-fallback';
 
 export function dispatchAndroidBack(onBack:()=>void) {
-  if(window.dispatchEvent(new Event(backEvent,{cancelable:true}))&&
+  if(window.dispatchEvent(new Event(androidBackEvent,{cancelable:true}))&&
     window.dispatchEvent(new Event(backFallbackEvent,{cancelable:true})))onBack();
 }
 
@@ -23,17 +23,31 @@ export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
   },[]);
 }
 
-const leaveEvent='fpv:leave-editor';
-export function requestLeave(){return window.dispatchEvent(new Event(leaveEvent,{cancelable:true}));}
+type CloseResult=boolean|undefined|Promise<boolean>;
+const leaveGuards=new Set<()=>CloseResult>();
+let leavePending=false;
+export async function requestLeave(){
+ if(leavePending)return false;
+ leavePending=true;
+ try{
+  for(const guard of leaveGuards){if(await guard()===false)return false;}
+  return true;
+ }catch(error){console.error('Editor close:',error);return false;}
+ finally{leavePending=false;}
+}
 /** Undefined means no editor; true closes it; false preserves the draft. */
-export function useAndroidBackGuard(active:boolean,handle:()=>boolean|undefined){
+export function useAndroidBackGuard(active:boolean,handle:()=>CloseResult,handleLeave:()=>CloseResult=handle){
+ const latest=useRef({handle,handleLeave});latest.current={handle,handleLeave};
  useEffect(()=>{
   if(!active)return;
-  const back=(event:Event)=>{if(handle()!==undefined){event.preventDefault();event.stopImmediatePropagation();}};
-  const leave=(event:Event)=>{if(handle()===false){event.preventDefault();event.stopImmediatePropagation();}};
-  window.addEventListener(backEvent,back);window.addEventListener(leaveEvent,leave);
-  return()=>{window.removeEventListener(backEvent,back);window.removeEventListener(leaveEvent,leave);};
- },[active,handle]);
+  const back=(event:Event)=>{
+   const result=latest.current.handle();
+   if(result!==undefined){event.preventDefault();event.stopImmediatePropagation();void Promise.resolve(result).catch(error=>console.error('Editor close:',error));}
+  };
+  const leave=()=>latest.current.handleLeave();
+  window.addEventListener(androidBackEvent,back);leaveGuards.add(leave);
+  return()=>{window.removeEventListener(androidBackEvent,back);leaveGuards.delete(leave);};
+ },[active]);
 }
 export function useAndroidBackFallback(active:boolean,handle:()=>boolean){
  useEffect(()=>{

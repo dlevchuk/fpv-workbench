@@ -37,12 +37,15 @@ test('Android Back protects an unsaved drone card and consumes cancellation',asy
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
   await page.getByLabel('Назва *',{exact:true}).fill('Unsaved drone');
-  page.once('dialog',dialog=>dialog.dismiss());
   await back(page);
+  const dialog=page.getByRole('dialog',{name:'Картку не збережено'});
+  await expect(dialog).toBeVisible();
+  await back(page);
+  await expect(dialog).toBeHidden();
   await expect(page.getByLabel('Назва *',{exact:true})).toHaveValue('Unsaved drone');
   expect(await page.evaluate(()=>(window as NativeWindow).nativeState.minimized)).toBe(0);
-  page.once('dialog',dialog=>dialog.accept());
   await back(page);
+  await dialog.getByRole('button',{name:'Закрити картку',exact:true}).click();
   await expect(page.getByRole('form',{name:'Власна збірка'})).toBeHidden();
   await expect(page.getByRole('heading',{name:'Дрони',exact:true})).toBeVisible();
 });
@@ -83,8 +86,9 @@ test('Android safe area keeps controls inside system bars and follows viewport c
   await setInsets(32,0,0,0);
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
-  expect(await page.locator('.full-screen-form').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Скасувати',exact:true}).click();
+  expect(await page.locator('.android-drone-editor-content').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  await page.getByRole('form').getByRole('button',{name:'Скасувати',exact:true}).click();
+  await page.getByRole('dialog',{name:'Картку не збережено'}).getByRole('button',{name:'Закрити картку',exact:true}).click();
   // Older WebView: native padding already consumed insets; do not add them twice.
   await setInsets(0,0,0,0);
   await expectBounds(0,0,0,0);
@@ -127,4 +131,66 @@ test('invalid appearance settings do not overwrite the stored source',async({pag
  await expect(page.getByRole('alert')).toContainText('Збережені налаштування не змінено');
  await expect(page.getByLabel('Тема',{exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>localStorage.getItem('fpv-workbench:appearance:v1'))).toBe('{broken');
+});
+
+test('Android button labels stay readable at large system text sizes',async({page},testInfo)=>{
+  await page.setViewportSize({width:320,height:720});
+  await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Навігація Android'});
+  const settings=nav.getByRole('button',{name:'Налаштування',exact:true});
+  const inspect = (el: HTMLElement) => {
+    const rect=el.getBoundingClientRect();
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    const boxes=[...range.getClientRects()].filter(box=>box.width>0&&box.height>0);
+    return {
+      hitHeight: rect.height,
+      fits: boxes.every(box=>box.left>=rect.left-1&&box.right<=rect.right+1),
+      inside: rect.left>=0&&rect.right<=innerWidth+1,
+    };
+  };
+  const assertFit=async(button:ReturnType<Page['getByRole']>)=>{
+    await expect(button).toBeVisible();
+    const bounds=await button.evaluate(inspect);
+    expect(bounds.hitHeight).toBeGreaterThanOrEqual(48);
+    expect(bounds.fits).toBe(true);
+    expect(bounds.inside).toBe(true);
+  };
+  await assertFit(settings);
+  await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+  for(const label of ['Дрони','Інструменти','Налаштування']) {
+    await assertFit(nav.getByRole('button',{name:label,exact:true}));
+  }
+  const settingsLabel=settings.locator('span').last();
+  const lines=await settingsLabel.evaluate(el=>{
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter(rect=>rect.width>0).length;
+  });
+  expect(lines).toBe(1);
+  await settings.click();
+  await page.getByRole('button',{name:'Оновлення',exact:true}).click();
+  const check=page.getByRole('button',{name:'Перевірити оновлення',exact:true});
+  await assertFit(check);
+  const longLabel=await check.evaluate(el=>{
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    return {size:getComputedStyle(el).fontSize,lines:[...range.getClientRects()].filter(rect=>rect.width>0).length};
+  });
+  expect(longLabel).toEqual({size:'28px',lines:2});
+  await check.scrollIntoViewIfNeeded();
+  await expect(check).toBeInViewport({ratio:1});
+  const shot=testInfo.outputPath('android-large-button-labels.png');
+  await page.screenshot({path:shot});
+  await testInfo.attach('Android Ukrainian labels at 320px and 200%',{path:shot,contentType:'image/png'});
+  await back(page);
+  await nav.getByRole('button',{name:'Дрони',exact:true}).click();
+  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
+  await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
+  const editor=page.getByRole('form',{name:'Власна збірка'});
+  await assertFit(editor.getByRole('button',{name:'Створити дрон',exact:true}));
+  await assertFit(editor.getByRole('button',{name:'Скасувати',exact:true}));
+  await editor.getByRole('button',{name:'Скасувати',exact:true}).click();
+  await page.getByRole('dialog',{name:'Картку не збережено'}).getByRole('button',{name:'Закрити картку',exact:true}).click();
+  await expect(editor).toBeHidden();
 });

@@ -1,0 +1,82 @@
+.android-material .aw-screen {
+ --aw-cloud: #a8bdff;
+ --aw-wind: #72dbb9;
+ --aw-rain: #83cef9;
+ max-width: 720px;
+}
+:root[data-theme=light] .android-material .aw-screen {
+ --aw-cloud: #364b98;
+ --aw-wind: #176958;
+ --aw-rain: #1c607e;
+}
+.android-material .aw-screen :is(h1,h2,h3,p) {margin:0}
+.android-material .aw-screen h1 {font-size:clamp(1.3rem,5.5vw,1.625rem);line-height:1.25;letter-spacing:-.024em}
+.android-material .aw-screen :is(.aw-main,.aw-picker) {display:grid;gap:12px}
+.android-material .aw-screen .aw-main[hidden] {display:none}
+.android-material .aw-place,
+.android-material .aw-panel,
+.android-material .aw-selection,
+.android-material .aw-empty {
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:10px 12px;
+ min-width:0;
+}
+.android-material .aw-place {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+.android-material .aw-place-select {display:flex;align-items:center;justify-content:flex-start;text-align:start;gap:7px;min-width:0;min-height:44px;background:none;border-color:transparent;padding-inline:2px}
+.android-material .aw-place-select strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.android-material .aw-place-select .icon {flex:none;color:var(--accent)}
+.android-material .aw-place-select .icon:last-child {margin-inline-start:1px;color:var(--muted)}
+.android-material .aw-freshness {grid-column:1;margin:-4px 0 3px 25px;color:var(--muted);font-size:.75rem;line-height:1.35}
+.android-material .aw-refresh {grid-column:2;grid-row:1/span 2;align-self:center;min-height:44px}
+.android-material .aw-source,.android-material .aw-screen .aw-note,.android-material .aw-status {color:var(--muted);font-size:.75rem;line-height:1.45}
+.android-material .aw-source {text-align:center}
+.android-material .aw-empty {display:grid;justify-items:center;gap:7px;text-align:center;padding:22px 12px}
+.android-material .aw-empty>.icon {width:32px;height:32px;color:var(--accent)}
+.android-material .aw-empty h2 {font-size:1rem}
+.android-material .aw-empty p {color:var(--muted);font-size:.875rem}
+.android-material .aw-forecast {display:grid;gap:10px;min-width:0}
+.android-material .aw-panel {display:grid;gap:8px}
+.android-material .aw-forecast-head {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.android-material .aw-forecast-head h2 {font-size:1rem}
+.android-material .aw-forecast-head span {font-size:.75rem;color:var(--muted)}
+.android-material .aw-period {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.android-material .aw-layer-controls {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.android-material .aw-screen :is(.aw-period,.aw-layer-controls) button {min-width:0;min-height:44px;padding-inline:4px;font-size:.75rem;line-height:1.25;overflow-wrap:anywhere}
+.android-material .aw-period button[aria-pressed=true] {color:var(--accent);background:var(--surface-high,var(--surface-2));border-color:var(--accent)}
+.android-material .aw-layer--cloud {--aw-series-color:var(--aw-cloud)}
+.android-material .aw-layer--wind {--aw-series-color:var(--aw-wind)}
+.android-material .aw-layer--rain {--aw-series-color:var(--aw-rain)}
+.android-material .aw-layer[aria-pressed=true] {border-color:var(--aw-series-color)}
+.android-material .aw-layer[aria-pressed=true]::before {content:'';width:6px;height:6px;border-radius:50%;margin-inline-end:5px;background:var(--aw-series-color);display:inline-block}
+.android-material .aw-graph {display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.android-material .aw-lane-title {font-size:11px;font-weight:650;fill:var(--aw-series-color)}
+.android-material .aw-axis-label {font-size:10px;fill:var(--muted)}
+.android-material .aw-gridline {stroke:var(--border);stroke-width:1}
+.android-material .aw-cursor {stroke:var(--text);stroke-width:1;stroke-dasharray:3 2;pointer-events:none}
+.android-material .aw-series line {stroke:var(--aw-series-color);stroke-width:2;stroke-linecap:round}
+.android-material .aw-series circle {fill:var(--aw-series-color)}
+.android-material .aw-series .aw-point {stroke:var(--surface);stroke-width:1}
+.android-material .aw-series--cloud {--aw-series-color:var(--aw-cloud)}
+.android-material .aw-series--wind,.android-material .aw-series--gust {--aw-series-color:var(--aw-wind)}
+.android-material .aw-series--gust line {stroke-dasharray:3 3;stroke-width:1.4;stroke-linecap:butt}
+.android-material .aw-rain {fill:var(--aw-rain);opacity:.7}
+.android-material .aw-time-control {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.android-material .aw-time-control input {padding:0;width:100%;min-width:0;accent-color:var(--accent);background:transparent;border:0}
+.android-material .aw-time-control button {min-height:44px}
+.android-material .aw-selection h3 {font-size:.875rem}
+.android-material .aw-selection h3 span {color:var(--muted);font-weight:400}
+.android-material .aw-selection dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:8px 0 0}
+.android-material .aw-selection dt {font-size:.75rem;color:var(--muted);line-height:1.25}
+.android-material .aw-selection dd {margin:2px 0 0;color:var(--aw-series-color);font-size:.875rem;font-weight:600;line-height:1.35}
+.android-material .aw-picker .weather-location {display:flex;flex-direction:column;gap:10px;border-radius:16px;padding:12px;background:var(--surface)}
+.android-material .aw-picker .weather-location p {font-size:.75rem;line-height:1.4}
+.android-material .aw-picker .weather-search {order:-2}
+.android-material .aw-picker .weather-location .weather-place-results {order:-1}
+.android-material .aw-picker .weather-search,
+.android-material .aw-picker .aw-coordinates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px}
+.android-material .aw-picker .weather-search label,
+.android-material .aw-picker .aw-coordinates button {grid-column:1/-1}
+.android-material .aw-picker form :is(label,input) {min-width:0;width:100%}
+.android-material .aw-picker .saved-weather-places {margin:0}

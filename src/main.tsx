@@ -89,7 +89,7 @@ function App() {
   useEffect(()=>{if(!selected||demo||!ready||blocked)return;const current=data.drones.find(d=>d.id===selected);if(current)void commit({...data,drones:data.drones.map(d=>d.id===selected?{...d,lastOpenedAt:new Date().toISOString()}:d)});},[selected]);
   useLayoutEffect(()=>{document.querySelectorAll<HTMLElement>('.editor-content').forEach(el=>{el.scrollTop=0;el.scrollLeft=0;});window.scrollTo(0,0);},[page,selected,cabinetTab,demoAction,demo,ready]);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
-  function navigate(next: Page) { if(savingLock.current||!requestLeave())return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isAndroid)setCabinetHome(home=>home+1);} setPage(next); }
+  async function navigate(next: Page) { if(savingLock.current||!(await requestLeave())||savingLock.current)return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isAndroid)setCabinetHome(home=>home+1);} setPage(next); }
   function openConfigs(id: string, snapshotId = '') { setSelected(id); setSnapshot(snapshotId); setPage('vault'); }
   function showDemoStep(step:DemoStep) {
     if(!demo)return;
@@ -98,8 +98,8 @@ function App() {
     setDemoAction(n=>n+1);setDemoStep(step);setDemoError('');setSelected(drone.id);setCabinetTab(step==='history'?'configs':'inventory');
     setSnapshot(step==='compare'?drone.snapshots[drone.snapshots.length-1].id:'');setPage(step==='compare'?'vault':'cabinet');
   }
-  function changeDemo() {
-    if(isAndroid||!requestLeave())return;
+  async function changeDemo() {
+    if(isAndroid||!(await requestLeave()))return;
     clearDemoPhotos();
     const next = !demo;
     const url = new URL(window.location.href);
@@ -119,7 +119,7 @@ function App() {
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
     vault={<ConfigVault key={`${selected}-${demoAction}`} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}
-      onOpenCabinet={id => {if(!requestLeave())return;setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
+      onOpenCabinet={async id => {if(!(await requestLeave()))return;setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
 
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);

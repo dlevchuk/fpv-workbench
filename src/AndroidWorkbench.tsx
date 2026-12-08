@@ -11,6 +11,8 @@ import {FlightWeather} from './FlightWeather';
 import {ChannelCalculator} from './ChannelCalculator';
 import './graphite.css';
 import './android-material.css';
+import './android-settings.css';
+import {AndroidDialogHost} from './AndroidDialogs';
 
 type Props = {
   vault: ReactNode;
@@ -29,7 +31,11 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   const drone = page === 'cabinet' || page === 'vault';
   const tools = page === 'tools' || page === 'weather' || page === 'calculators';
   const showBack = page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
-  const rootTitle = page === 'tools' ? t('Інструменти') : page === 'settings' ? t('Налаштування') : '';
+  const title = page === 'settings' ? t('Налаштування')
+    : page === 'backups' ? t('Резервні копії')
+    : page === 'updates' ? t('Оновлення')
+    : page === 'about' ? t('Про застосунок')
+    : page === 'tools' ? t('Інструменти') : '';
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
     {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
@@ -40,7 +46,8 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
     {(page!=='cabinet'||droneOpen)&&<header className="ide-titlebar">
       {showBack
         ? <button type="button" className="android-back" aria-label={t('Назад')} disabled={saving} onClick={onBack}><Icon name="back"/></button>
-        : <><Quad/>{rootTitle ? <h1>{rootTitle}</h1> : <strong>FPV Workbench</strong>}</>}
+        : <Quad/>}
+      {title ? <h1>{title}</h1> : !showBack && <strong>FPV Workbench</strong>}
     </header>}
     <div className="ide-layout">
       <div className="editor-area">
@@ -58,30 +65,34 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
           </section>}
           {page === 'updates' && <Updates/>}
           {page === 'about' && <Updates about/>}
-          {page === 'backups' && <section className="workspace-page">
-            <h1>{t('Резервні копії')}</h1>
+          {page === 'backups' && <section className="workspace-page settings-page" aria-label={t('Резервні копії')}>
             {backups}
           </section>}
           {page === 'settings' && <section className="workspace-page native-settings">
-            <div className="surface android-preferences">
-              <div className="android-preference">
-                <label htmlFor="appearance-theme">{t('Тема')}</label>
-                <select id="appearance-theme" value={appearance.theme} disabled={appearance.disabled} onChange={event => appearance.change(event.target.value as Theme)}>
-                  <option value="dark">{t('Темна')}</option>
-                  <option value="light">{t('Світла')}</option>
-                  <option value="system">{t('Як у системі')}</option>
-                </select>
+            <section className="settings-group" aria-labelledby="settings-appearance">
+              <h2 id="settings-appearance">{t('Вигляд')}</h2>
+              <div className="settings-card">
+                <div className="android-preference">
+                  <label htmlFor="appearance-theme">{t('Тема')}</label>
+                  <select id="appearance-theme" value={appearance.theme} disabled={appearance.disabled} onChange={event => appearance.change(event.target.value as Theme)}>
+                    <option value="dark">{t('Темна')}</option>
+                    <option value="light">{t('Світла')}</option>
+                    <option value="system">{t('Як у системі')}</option>
+                  </select>
+                </div>
+                <div className="android-preference"><LanguageSelector/></div>
+                {appearance.error && <p role="alert">{appearance.error}</p>}
               </div>
-              <div className="android-preference"><LanguageSelector/></div>
-              {appearance.error && <p role="alert">{appearance.error}</p>}
-            </div>
-            <div className="native-tool-list">
-              <button onClick={() => onNavigate('backups')}><Icon name="inventory"/><strong>{t('Дані та резервні копії')}</strong><Icon name="chevron"/></button>
-            </div>
-            <div className="native-tool-list">
-              <button onClick={()=>onNavigate('updates')}><Icon name="download"/><strong>{t('Оновлення')}</strong><Icon name="chevron"/></button>
-              <button onClick={()=>onNavigate('about')}><Quad/><strong>{t('Про застосунок')}</strong><Icon name="chevron"/></button>
-            </div>
+            </section>
+            <section className="settings-group" aria-labelledby="settings-app">
+              <h2 id="settings-app">{t('Дані й застосунок')}</h2>
+              <div className="settings-card settings-nav">
+                <button aria-labelledby="settings-backups-title" onClick={() => onNavigate('backups')}><Icon name="inventory"/><span><strong id="settings-backups-title">{t('Дані та резервні копії')}</strong><small>{t('Створення ZIP, відновлення')}</small></span><Icon name="chevron"/></button>
+                <button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong><small>{t('Стабільний')}</small></span><Icon name="chevron"/></button>
+                <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong><small>FPV Workbench</small></span><Icon name="chevron"/></button>
+              </div>
+            </section>
+            <p className="settings-caption">{t('Дані зберігаються на цьому пристрої.')}</p>
           </section>}
         </main>
       </div>
@@ -92,5 +103,6 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
         <span>{item.label}</span>
       </button>)}
     </nav>
+    <AndroidDialogHost/>
   </div>;
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateChannels, channels, type Channel } from '../src/channels.ts';
+import { allocateChannels, allocatePilotOptions, channels, type Channel } from '../src/channels.ts';
+import { validateChannels } from "../src/backup-format.ts";
 const make=(values:number[]):Channel[]=>values.map((frequency,i)=>({id:`C${i}`,band:'test',frequency}));
 function brute(values:Channel[],anchor:string,count:number){
  let best=0;
@@ -48,4 +49,44 @@ test('L and X allocation follows the TX2501 table and supports mixed bands',()=>
  assert.equal(result.minGap,brute(mixed,'L4',4));
  assert.equal(result.assigned[0].id,'L4');
  assert.equal(allocateChannels(channels,'R1',2).assigned[1].id,'X1');
+});
+
+test('pilot options maximise spacing over every assignment and preserve each manual position',()=>{
+ const available=make([1,3,8,9,12,20,31]);
+ for(const fixed of [[null,null,null,null],[null,available[5],null,available[0]],[available[2],null,available[4],null]]){
+  const manual=fixed.filter(c=>c!==null);
+  const rest=available.filter(c=>!manual.includes(c));
+  const assignments:number[]=[];
+  function enumerate(start:number,picked:Channel[]){
+   if(picked.length+manual.length===fixed.length){
+    const frequencies=[...picked,...manual].map(c=>c.frequency).sort((a,b)=>a-b);
+    assignments.push(Math.min(...frequencies.slice(1).map((f,i)=>f-frequencies[i])));
+    return;
+   }
+   for(let i=start;i<rest.length;i++)enumerate(i+1,[...picked,rest[i]]);
+  }
+  enumerate(0,[]);
+  const options=allocatePilotOptions(available,fixed);
+  assert.deepEqual(options.map(option=>option.minGap),assignments.sort((a,b)=>b-a).slice(0,3));
+  assert.equal(new Set(options.map(option=>option.assigned.map(c=>c.frequency).join(','))).size,options.length);
+  for(const option of options)for(let i=0;i<fixed.length;i++)if(fixed[i])assert.equal(option.assigned[i],fixed[i]);
+ }
+});
+
+test('already assigned channels are checked without changes; aliases do not provide spare frequencies',()=>{
+ const r7=channels.find(c=>c.id==='R7')!,f8=channels.find(c=>c.id==='F8')!,r1=channels.find(c=>c.id==='R1')!;
+ assert.deepEqual(allocatePilotOptions([f8,r1,r7],[r7,r1]),[{assigned:[r7,r1],minGap:222}]);
+ assert.deepEqual(allocatePilotOptions([f8,r1,r7],[null,r7]),[{assigned:[r1,r7],minGap:222}]);
+ assert.throws(()=>allocatePilotOptions([f8,r1,r7],[r7,f8]),/однакову частоту/);
+ assert.throws(()=>allocatePilotOptions([f8,r1,r7],[null,null,null]),/Недостатньо/);
+ assert.throws(()=>allocatePilotOptions([f8,r1],[r7,null]),/вимкнені/);
+});
+
+test('current channel backups accept indexed fixed channels while keeping legacy backups readable',()=>{
+ const legacy={version:1,enabled:['R'],pilots:3,anchor:'R1',excluded:[]};
+ assert.deepEqual(validateChannels(JSON.stringify(legacy)),legacy);
+ assert.deepEqual(validateChannels(JSON.stringify({...legacy,fixed:['','R2','R1']}))?.fixed,['','R2','R1']);
+ for(const fixed of [null, ['R1'], ['R1','n/a',''], ['R1','','','R8']]){
+  assert.throws(()=>validateChannels(JSON.stringify({...legacy,fixed})),/Некоректні параметри/);
+ }
 });

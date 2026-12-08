@@ -2,46 +2,74 @@ import {useState} from 'react';
 import {cloudBase,type Forecast} from './weather';
 import {t,locale} from './i18n';
 
+const windows=[6,12,24,48] as const;
+const lanes=[
+ {key:'cloud',title:'Оцінка основи хмар (LCL)',unit:'м',top:23,bottom:76},
+ {key:'wind',title:'Вітер / пориви на 10 м',unit:'м/с',top:110,bottom:163},
+ {key:'rain',title:'Імовірність опадів',unit:'%',top:197,bottom:250},
+] as const;
+const start=37,end=348;
+const roundUp=(value:number,step:number)=>Math.ceil(value/step)*step;
+
 export function WeatherChart({forecast,selected,onSelect}:{forecast:Forecast;selected:number;onSelect:(index:number)=>void}){
- const [period,setPeriod]=useState(12);
+ const [period,setPeriod]=useState<number>(12);
  const [layers,setLayers]=useState({cloud:true,wind:true,rain:true});
- const hours=forecast.hours.slice(0,period),index=Math.min(selected,hours.length-1),hour=hours[index];
+ const startTime=forecast.hours[0].time;
+ const hours=forecast.hours.filter(h=>h.time<startTime+period*3600000);
+ const index=Math.min(selected,hours.length-1), hour=hours[index];
  const bases=hours.map(h=>cloudBase(h.temperature_2m,h.dew_point_2m));
- const ceiling=Math.max(1000,...bases.map(value=>value??0));
- const windMax=Math.max(1,...hours.map(h=>h.wind_gusts_10m??h.wind_speed_10m??0));
- const x=(i:number)=>45+i/Math.max(1,hours.length-1)*310;
- const y=(value:number,max:number)=>210-value/max*140;
- const time=(value:number)=>new Intl.DateTimeFormat(locale,{timeZone:forecast.timezone,hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',hourCycle:'h23'}).format(value);
- const value=(number:number|null,unit:string)=>number===null?t('Немає даних'):number.toLocaleString(locale,{maximumFractionDigits:1})+' '+unit;
- return <section className="weather-unified">
-  <div className="weather-tooltip" aria-live="polite">
-   <strong>{time(hour.time)} · {value(hour.temperature_2m,'°C')}</strong>
-   <strong>{t('Нижня межа хмар')} ≈ {value(bases[index],t('м'))}</strong>
-   <small>{t('Вітер')} {value(hour.wind_speed_10m,t('м/с'))} · {t('Пориви')} {value(hour.wind_gusts_10m,t('м/с'))}</small>
-   <small>{t('Опади')} {value(hour.precipitation_probability,'%')} · {value(hour.precipitation,t('мм'))}</small>
-  </div>
-  <div className="weather-shared-plot">
-   <svg viewBox="0 0 370 240" role="img" aria-label={t('Прогноз за годинами')}>
-    {[0,.5,1].map(ratio=><g key={ratio}><line x1="45" x2="355" y1={y(ceiling*ratio,ceiling)} y2={y(ceiling*ratio,ceiling)} className="plot-grid"/><text x="40" y={y(ceiling*ratio,ceiling)} textAnchor="end" className="plot-label">{Math.round(ceiling*ratio)} м</text></g>)}
-    {hours.map((h,i)=>{
-     const night=Number(new Intl.DateTimeFormat('en',{timeZone:forecast.timezone,hour:'2-digit',hourCycle:'h23'}).format(h.time));
-     return night<6||night>=20?<rect key={h.time} x={x(i)-3} y="65" width={310/hours.length} height="145" fill="currentColor" opacity=".04"/>:null;
-    })}
-    {layers.rain&&hours.map((h,i)=>h.precipitation_probability===null?null:<rect key={h.time} x={x(i)-2} y={210-h.precipitation_probability*.35} width="4" height={Math.max(1,h.precipitation_probability*.35)} className="weather-rain"/>)}
-    {hours.slice(1).map((h,j)=>{
-     const i=j+1,b=bases[i],a=bases[i-1],old=hours[i-1].wind_speed_10m;
-     return <g key={h.time}>
-      {layers.cloud&&a!==null&&b!==null&&<line x1={x(i-1)} x2={x(i)} y1={y(a,ceiling)} y2={y(b,ceiling)} className="weather-cloud-line"/>}
-      {layers.wind&&old!==null&&h.wind_speed_10m!==null&&<line x1={x(i-1)} x2={x(i)} y1={y(old,windMax)} y2={y(h.wind_speed_10m,windMax)} className="weather-wind-line"/>}
-     </g>;
-    })}
-    <line x1={x(index)} x2={x(index)} y1="65" y2="210" className="plot-selection"/>
-    <text x="45" y="232" className="plot-label">{time(hours[0].time)}</text><text x="355" y="232" textAnchor="end" className="plot-label">{time(hours[hours.length-1].time)}</text>
+ const winds=hours.map(h=>h.wind_speed_10m), gusts=hours.map(h=>h.wind_gusts_10m);
+ const rains=hours.map(h=>h.precipitation_probability);
+ const ceilings=[roundUp(Math.max(500,...bases.map(v=>v??0)),500),roundUp(Math.max(2,...[...winds,...gusts].map(v=>v??0)),2),100];
+ const elapsed=Math.max(1,hours[hours.length-1].time-startTime);
+ const x=(i:number)=>start+(hours[i].time-startTime)/elapsed*(end-start);
+ const y=(value:number,lane:number)=>lanes[lane].bottom-value/ceilings[lane]*(lanes[lane].bottom-lanes[lane].top);
+ const clock=new Intl.DateTimeFormat(locale,{timeZone:forecast.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const dateTime=new Intl.DateTimeFormat(locale,{timeZone:forecast.timezone,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const value=(number:number|null,unit:string)=>number===null?t('Немає даних'):number.toLocaleString(locale,{maximumFractionDigits:1})+(unit==='%'?'%':' '+unit);
+ const series=(values:(number|null)[],lane:number,name:string)=><g className={'aw-series aw-series--'+name}>
+  {values.map((v,i)=>{
+    if(v===null)return null;
+    const prev=values[i-1];
+    return i>0&&prev!==null&&hours[i].time-hours[i-1].time===3600000?<line key={i} x1={x(i-1)} y1={y(prev,lane)} x2={x(i)} y2={y(v,lane)}/>:<circle key={i} cx={x(i)} cy={y(v,lane)} r="1.8"/>;
+  })}
+  {values[index]!==null&&<circle className="aw-point" cx={x(index)} cy={y(values[index],lane)} r="3"/>}
+ </g>;
+ const metrics=[
+  {title:t('LCL, над землею'),value:bases[index]===null?value(null,t('м')):'≈ '+value(bases[index],t('м')),type:'cloud'},
+  {title:t('Вітер / пориви'),value:[value(winds[index],t('м/с')),value(gusts[index],t('м/с'))].join(' / '),type:'wind'},
+  {title:t('Імовірність опадів'),value:value(rains[index],'%'),type:'rain'},
+  {title:t('Опади за годину'),value:value(hour.precipitation,t('мм')),type:'rain'},
+ ];
+ return <section className="aw-forecast" aria-label={t('Прогноз за годинами')}>
+  <div className="aw-panel">
+   <div className="aw-forecast-head"><h2>{t('Прогноз за годинами')}</h2><span>{forecast.timezone}</span></div>
+   <div className="aw-period" role="group" aria-label={t('Період')}>{windows.map(n=><button key={n} aria-pressed={period===n} onClick={()=>{setPeriod(n);onSelect(Math.min(selected,forecast.hours.filter(h=>h.time<startTime+n*3600000).length-1));}}>{n} {t('год')}</button>)}</div>
+   <div className="aw-layer-controls" role="group" aria-label={t('Шари прогнозу')}>{lanes.map(({key},i)=><button key={key} className={'aw-layer aw-layer--'+key} aria-pressed={layers[key]} onClick={()=>setLayers({...layers,[key]:!layers[key]})}>{t(['Хмари','Вітер','Опади'][i])}</button>)}</div>
+   <svg className="aw-graph" viewBox="0 0 360 273" role="img" aria-label={t('Єдина шкала часу: оцінка LCL у метрах, вітер у м/с, імовірність опадів у відсотках.')} onPointerDown={event=>{
+    const box=event.currentTarget.getBoundingClientRect();
+    const point=(event.clientX-box.left)/box.width*360;
+    const closest=hours.reduce((best,_,i)=>Math.abs(x(i)-point)<Math.abs(x(best)-point)?i:best,0);
+    onSelect(closest);
+   }}>
+    {lanes.map((lane,i)=><g key={lane.key} className={'aw-lane aw-layer--'+lane.key}>
+      <text x={start} y={lane.top-11} className="aw-lane-title">{t(lane.title)} · {t(lane.unit)}</text>
+      {[0,.5,1].map(ratio=><g key={ratio}><line x1={start} x2={end} y1={y(ceilings[i]*ratio,i)} y2={y(ceilings[i]*ratio,i)} className="aw-gridline"/><text x={start-5} y={y(ceilings[i]*ratio,i)+3} textAnchor="end" className="aw-axis-label">{ceilings[i]*ratio}</text></g>)}
+      {!layers[lane.key]&&<text x={(start+end)/2} y={(lane.top+lane.bottom)/2-7} textAnchor="middle" className="aw-axis-label">{t('Шар приховано')}</text>}
+      {layers[lane.key]&&!(i===0?bases:i===1?[...winds,...gusts]:rains).some(v=>v!==null)&&<text x={(start+end)/2} y={(lane.top+lane.bottom)/2-7} textAnchor="middle" className="aw-axis-label">{t('Немає даних')}</text>}
+    </g>)}
+    {layers.cloud&&series(bases,0,'cloud')}
+    {layers.wind&&<>{series(winds,1,'wind')}{series(gusts,1,'gust')}</>}
+    {layers.rain&&rains.map((v,i)=>v===null?null:<rect key={i} x={x(i)-2} y={v===0?249:y(v,2)} width="4" height={Math.max(1,250-y(v,2))} rx="1" className="aw-rain"/>)}
+    <line x1={x(index)} x2={x(index)} y1="21" y2="251" className="aw-cursor"/>
+    {Array.from(new Set([0,Math.round((hours.length-1)/3),Math.round((hours.length-1)*2/3),hours.length-1])).map(i=><text key={i} x={x(i)} y="268" textAnchor={i===0?'start':i===hours.length-1?'end':'middle'} className="aw-axis-label">{clock.format(hours[i].time)}</text>)}
    </svg>
-   <input type="range" min="0" max={hours.length-1} value={index} aria-label={t('Година прогнозу')} aria-valuetext={time(hour.time)} onChange={event=>onSelect(Number(event.target.value))}/>
+   <div className="aw-time-control"><input type="range" min="0" max={hours.length-1} value={index} aria-label={t('Година прогнозу')} aria-valuetext={dateTime.format(hour.time)} onChange={event=>onSelect(Number(event.target.value))}/><button onClick={()=>onSelect(0)}>{t('Початок')}</button></div>
   </div>
-  <div className="actions">{(['cloud','wind','rain'] as const).map((key,i)=><button key={key} aria-pressed={layers[key]} onClick={()=>setLayers({...layers,[key]:!layers[key]})}>{t(['Хмари','Вітер','Опади'][i])}</button>)}</div>
-  <div className="actions"><select aria-label={t('Період')} value={period} onChange={event=>{setPeriod(Number(event.target.value));onSelect(0);}}>{[6,12,24,48].map(n=><option key={n} value={n}>{n} {t('год')}</option>)}</select><button onClick={()=>onSelect(0)}>{t('Зараз')}</button></div>
-  <small>{t('Висота хмар — оцінка LCL над землею. Вітер має окрему шкалу в м/с, опади — у %.')}</small>
+  <div className="aw-selection" aria-live="polite">
+   <h3>{dateTime.format(hour.time)} <span>· {value(hour.temperature_2m,'°C')}</span></h3>
+   <dl>{metrics.map(metric=><div key={metric.title} className={'aw-layer--'+metric.type}><dt>{metric.title}</dt><dd>{metric.value}</dd></div>)}</dl>
+  </div>
+   <p className="aw-note">{t('LCL — оцінка, а не виміряна висота хмар. Пунктир — пориви. Пропуски на графіку означають, що даних немає.')}</p>
  </section>;
 }

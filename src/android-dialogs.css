@@ -1,0 +1,31 @@
+.fpv-app-dialog{width:min(28rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);padding:0;color:var(--text,#edf2fa);background:var(--surface,#17202a);border:1px solid var(--line,#526073);border-radius:16px;box-shadow:0 16px 60px #0007}
+.fpv-app-dialog::backdrop{background:#0b101bb8}
+.fpv-app-dialog form{display:grid;gap:1rem;margin:0;padding:1.125rem}
+.fpv-app-dialog h2,.fpv-app-dialog p{margin:0;overflow-wrap:anywhere}
+.fpv-app-dialog h2{font-size:1.2rem}
+.fpv-app-dialog p{white-space:pre-line}
+.fpv-app-dialog label{display:grid;gap:.4rem}
+.fpv-app-dialog :is(input,textarea){width:100%;min-width:0}
+.fpv-app-dialog textarea{min-height:6rem;resize:vertical}
+.fpv-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.fpv-dialog-actions .fpv-dialog-danger{color:#fff;background:#a22838;border-color:#a22838}
+.fpv-dialog-actions button:disabled{opacity:.45}
+
+/* Dialogs render in the document top layer, outside the themed workbench. */
+.fpv-app-dialog{
+  --dialog-surface:#24283a;--dialog-field:#181b28;--dialog-text:#eef0ff;
+  --dialog-outline:#8185a0;--dialog-primary:#c1c5ff;--dialog-on-primary:#222958;
+  color:var(--dialog-text);background:var(--dialog-surface);border-color:var(--dialog-outline);
+  font-family:Roboto,system-ui,sans-serif
+}
+:root[data-theme=light] .fpv-app-dialog{
+  --dialog-surface:#f0effa;--dialog-field:#f8f7ff;--dialog-text:#1b1c2a;
+  --dialog-outline:#777b95;--dialog-primary:#495593;--dialog-on-primary:#fff;
+  color-scheme:light
+}
+.fpv-app-dialog :is(input,textarea){font:inherit}
+.fpv-app-dialog :is(input,textarea){color:var(--dialog-text);background:var(--dialog-field);border-color:var(--dialog-outline)}
+.fpv-dialog-actions button{color:var(--dialog-text);background:transparent;border-color:var(--dialog-outline)}
+.fpv-dialog-actions button.primary{color:var(--dialog-on-primary);background:var(--dialog-primary);border-color:var(--dialog-primary)}
+.fpv-app-dialog :focus-visible{outline:2px solid var(--dialog-primary);outline-offset:2px}
+.android-material .android-cli-diff-key{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding-block:8px;color:var(--muted);font-size:.85rem}

@@ -1,3 +1,4 @@
+import {confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
 import {isAndroid,useAndroidBackGuard} from './android';
@@ -9,7 +10,7 @@ export function DroneNotes({drone,drones,owner,onChange,active=true}:Props){
  const [composing,setComposing]=useState(false),[editing,setEditing]=useState<string|null>(null),[title,setTitle]=useState(''),[body,setBody]=useState(''),[query,setQuery]=useState(''),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [searchOpen,setSearchOpen]=useState(false),[expanded,setExpanded]=useState<string|null>(null),[menu,setMenu]=useState<string|null>(null);
  const original=drone.noteCommits.find(note=>note.id===editing);
- function close(){if((title!==(original?.title??'')||body!==(original?.body??''))&&!confirm(t("Скасувати незбережений запис?")))return false;setComposing(false);setTitle('');setBody('');setEditing(null);setError('');return true;}
+ async function close(){if((title!==(original?.title??'')||body!==(original?.body??''))&&!await confirmAction({title:t("Відхилити зміни?"),message:t("Скасувати незбережений запис?"),confirmLabel:t("Відхилити зміни"),destructive:true}))return false;setComposing(false);setTitle('');setBody('');setEditing(null);setError('');return true;}
  useAndroidBackGuard(active,()=>{
   if(composing)return close();
   if(menu){setMenu(null);return true;}
@@ -17,7 +18,7 @@ export function DroneNotes({drone,drones,owner,onChange,active=true}:Props){
  });
  function edit(note?:NoteCommit){setMenu(null);setTitle(note?.title??'');setBody(note?.body??'');setEditing(note?.id??null);setComposing(true);setMessage('');setError('');}
  async function save(e:FormEvent){e.preventDefault();setError('');try{const next=editing?editDroneNote(drones,drone.id,editing,{title,body}):appendDroneNote(drones,drone.id,{title,body},owner);if(await onChange(next)){setComposing(false);setTitle('');setBody('');setEditing(null);setMessage(t("Запис збережено."));}else setError(t('Не вдалося зберегти запис.'));}catch(e){setError(e instanceof Error?e.message:t("Не вдалося зберегти запис."));}}
- async function remove(note:NoteCommit){if(!confirm(t("Видалити запис «{0}»?",[note.title])))return;if(await onChange(drones.map(d=>d.id===drone.id?{...d,noteCommits:d.noteCommits.filter(n=>n.id!==note.id)}:d)))setMessage(t("Запис видалено."));}
+ async function remove(note:NoteCommit){if(!await confirmAction({title:t("Видалити запис"),message:t("Видалити запис «{0}»?",[note.title]),confirmLabel:t("Видалити"),destructive:true}))return;if(await onChange(drones.map(d=>d.id===drone.id?{...d,noteCommits:d.noteCommits.filter(n=>n.id!==note.id)}:d)))setMessage(t("Запис видалено."));}
  const notes=[...drone.noteCommits].reverse().sort((a,b)=>(b.createdAt??'').localeCompare(a.createdAt??'')).filter(n=>(n.title+' '+n.body).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
  if(isAndroid)return <section className="android-notes">
   <header className="android-screen-heading">
