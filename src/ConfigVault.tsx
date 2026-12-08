@@ -9,16 +9,17 @@ import { SnapshotSummary } from './SnapshotSummary';
 import { DiffSummary, type ChangeFilter } from './DiffSummary';
 import {saveText,openNativeFile} from './files';
 import {isAndroid} from './android';
+import './android-config-compare.css';
 import { droneStatuses, type Drone, type Snapshot } from './inventory-store';
 
-type Props = { active?:boolean; drones: Drone[]; selectedId: string; snapshotId: string; onSelect: (id: string) => void; onChange: (drones: Drone[]) => Promise<boolean>; onOpenCabinet: (id: string) => void };
-export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSelect, onChange, onOpenCabinet }: Props) {
+type Props = { active?:boolean; startCreating?:boolean; drones: Drone[]; selectedId: string; snapshotId: string; onSelect: (id: string) => void; onChange: (drones: Drone[]) => Promise<boolean>; onOpenCabinet: (id: string) => void };
+export function ConfigVault({ active=true, startCreating=false, drones, selectedId, snapshotId, onSelect, onChange, onOpenCabinet }: Props) {
   const [base, setBase] = useState(''), [next, setNext] = useState(snapshotId), [search, setSearch] = useState('');
   const [screen,setScreen]=useState<'list'|'detail'|'compare'>('list');
   const [showAll,setShowAll]=useState(false),[preview,setPreview]=useState(false);
   const [name,setName]=useState(''),[notes,setNotes]=useState('');
   useAndroidBackFallback(isAndroid&&active,()=>{if(screen==='list')return false;setScreen('list');return true;});
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(isAndroid&&startCreating);
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -33,6 +34,15 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
   const allComparison = a && b ? compareCli(parseCli(a.cli), parseCli(b.cli)) : null;
   const comparison = a && b ? compareCli(parseCli(a.cli), parseCli(b.cli), search) : null;
   const visibleChanges = comparison?.changes.filter(row => changeFilter === 'all' || row.status === changeFilter) ?? [];
+  const changedCount=allComparison?.changes.filter(row=>row.status!=='unchanged').length??0;
+  const androidRows=visibleChanges.filter(row=>showAll||row.status!=='unchanged');
+
+  function openCompare(before='',after=''){
+    setBase(before);setNext(after);setSearch('');setChangeFilter('all');setShowAll(false);setScreen('compare');
+  }
+  function changeCompareMode(){
+    setShowAll(!showAll);setChangeFilter('all');
+  }
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!drone) return;
     const fields = new FormData(e.currentTarget);
@@ -68,7 +78,7 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
         <span><strong>{snapshot.name}{snapshot.verified&&' ✓'}</strong><small>{new Date(snapshot.date).toLocaleString(locale)} · Betaflight {parseCli(snapshot.cli).version||'—'}</small>{snapshot.notes&&<small className="android-line-preview">{snapshot.notes}</small>}</span><Icon name="chevron"/>
       </button>)}</div>
       {!snapshots.length&&<p>{t('Конфігурацій ще немає')}</p>}
-      <div className="android-screen-action"><button disabled={snapshots.length<2} onClick={()=>{setBase('');setNext('');setScreen('compare');}}>{t('Порівняти')}</button></div>
+      <div className="android-screen-action"><button disabled={snapshots.length<2} onClick={()=>openCompare()}>{t('Порівняти')}</button></div>
       <div className="android-screen-action"><button className="primary" onClick={()=>{setName('');setNotes('');setDraft('');setPreview(false);setCreating(true);}}>{t('+ Конфіг')}</button></div>
     </>}
     {screen==='detail'&&b&&<>
@@ -81,27 +91,39 @@ export function ConfigVault({ active=true, drones, selectedId, snapshotId, onSel
         <button onClick={()=>void toggleVerified(b)}>{t(b.verified?'Зняти позначку «Перевірена»':'Позначити як перевірену')}</button>
         <button className="danger-action" onClick={()=>void remove(b)}>{t('Видалити snapshot')}</button>
       </div></details>
-      {previous&&<button onClick={()=>{setBase(previous.id);setScreen('compare');}}>{t('Порівняти з попереднім')}</button>}
+      {previous&&<button onClick={()=>openCompare(previous.id,b.id)}>{t('Порівняти з попереднім')}</button>}
       {b.notes&&<p className="preserve-lines">{b.notes}</p>}
       <pre className="android-cli-original">{b.cli}</pre>
     </>}
-    {screen==='compare'&&a&&b&&<>
+    {screen==='compare'&&a&&b&&<section className="android-compare">
+      <div className="android-compare-summary">
+        <strong role="status">{t('Параметрів зі змінами: {0}',[changedCount])}</strong>
+        <button type="button" onClick={changeCompareMode}>{t(showAll?'Показати лише зміни':'Показати весь конфіг')}</button>
+      </div>
       <div className="android-filter-fields">
         <label>{t('Базовий snapshot')}<select value={a.id} onChange={event=>setBase(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>{t('Порівняти з')}<select value={b.id} onChange={event=>setNext(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <button onClick={()=>{setBase(b.id);setNext(a.id);}}>{t('Поміняти місцями')}</button>
         <label>{t('Пошук параметрів')}<input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></label>
-        <button aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{t(showAll?'Усі параметри':'Лише зміни')}</button>
       </div>
-      <DiffSummary changes={allComparison?.changes??[]} filter={changeFilter} onFilter={setChangeFilter}/>
-      <div className="android-cli-diff">
+      <details className="android-compare-details">
+        <summary>{t('Фільтри змін')}</summary>
+        <DiffSummary changes={allComparison?.changes??[]} filter={changeFilter} onFilter={filter=>{if(filter==='unchanged')setShowAll(true);setChangeFilter(filter);}}/>
+      </details>
+      {androidRows.length>0&&<div className="android-cli-diff">
         <div className="android-cli-diff-key"><span>{t('Було')}</span><span aria-hidden="true">→</span><span>{t('Стало')}</span></div>
-        {visibleChanges.filter(row=>showAll||row.status!=='unchanged').map(row=><article key={row.key} className={'android-cli-change '+row.status}>
-        <strong>{row.key}</strong><div><code>{row.before?.raw??'—'}</code><span aria-hidden="true">→</span><code>{row.after?.raw??'—'}</code></div>
-      </article>)}</div>
-      {!visibleChanges.some(row=>showAll||row.status!=='unchanged')&&<p>{t('Змін не знайдено')}</p>}
+        {androidRows.map(row=><article key={row.key} className={'android-cli-change '+row.status}>
+          <strong>{row.key}</strong>
+          <div><code>{row.before?.raw??'—'}</code><span aria-hidden="true">→</span><code>{row.after?.raw??'—'}</code></div>
+        </article>)}
+      </div>}
+      {!androidRows.length&&<p>{t(showAll||search||changeFilter!=='all'?'Немає параметрів за обраними фільтрами.':'Змін не знайдено')}</p>}
+      {showAll&&([a,b] as const).map((snapshot,index)=><details className="android-compare-details" key={index}>
+        <summary>{t(index===0?'Було':'Стало')} · {t('Оригінальний CLI ·')} {snapshot.name}</summary>
+        <pre className="android-cli-original">{snapshot.cli}</pre>
+      </details>)}
       {comparison?.warnings.map(warning=><p className="warning" key={warning}>{warning}</p>)}
-    </>}
+    </section>}
     {creating&&<EditorForm className="full-screen-form android-stage-form" aria-label={t('Новий конфіг')} onRequestClose={close} onSubmit={event=>{if(!preview){event.preventDefault();const parsed=parseCli(draft);if(!parsed.entries.size&&!parsed.unsupported.length){setError(t('Вставте конфігурацію CLI.'));return;}setError('');setPreview(true);}else void create(event);}}>
       <h1>{t(preview?'Перегляд конфігурації':'Новий конфіг')}</h1>
       {error&&<p role="alert" className="warning">{error}</p>}

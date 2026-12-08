@@ -35,25 +35,28 @@
  font-weight: 650;
 }
 
-.android-material .settings-card .android-preference {
- display: grid;
- grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.6fr);
- gap: .25rem .5rem;
- align-items: center;
- padding: .375rem .75rem;
- margin: 0;
-}
-
+.android-material .settings-card .android-preference {min-width:0}
 .android-material .settings-card > :is(.android-preference,button) + :is(.android-preference,button) {
  border-top: 1px solid var(--border);
 }
-
-.android-material .settings-card .android-preference > select {
- max-width: 100%;
- width: 100%;
- padding-inline: .375rem;
- color: var(--text);
+.android-material .android-preference-picker {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;
+ align-items:center;
+ gap:.5rem;
+ width:100%;
+ padding:.5rem .75rem;
+ border:0;
+ border-radius:0;
+ background:transparent;
+ text-align:start;
 }
+.android-material .android-preference-value {
+ color:var(--muted);
+ text-align:end;
+ overflow-wrap:anywhere;
+}
+.android-material .android-preference-picker svg {width:1rem;height:1rem}
 
 .android-material .settings-card [role=alert] {
  grid-column: 1 / -1;

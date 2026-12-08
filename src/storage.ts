@@ -3,6 +3,7 @@ import type {Change} from './workspace-store';
 import {readBrowserDocument,commitBrowserDocuments} from './browser-documents';
 import {registerPlugin} from '@capacitor/core';
 import {isAndroid} from './android';
+import {androidCardDraftKey} from './android-card-draft';
 import {readWithMigration,type DocumentStore} from './document-store';
 
 const NativeStorage=registerPlugin<{reset(options:{confirmation:string}):Promise<void>;commit(options:{changes:Change[];backup:boolean}):Promise<void>;read(options:{key:string}):Promise<{value:string|null}>;write(options:{key:string;value:string;expected:string|null}):Promise<void>}>('WorkbenchStorage');
@@ -22,5 +23,5 @@ export async function commitDocuments(changes:Change[],backup=true){if(isAndroid
 export async function resetAndroidWorkspace(){
  if(!isAndroid)throw new Error('Android only');
  await NativeStorage.reset({confirmation:'ВИДАЛИТИ'});
- for(const key of ['fpv-weather-cache:v1','betaflight-vault:v1','fpv-weather-places:v1','fpv-channels:v1'])localStorage.removeItem(key);
+ for(const key of ['fpv-weather-cache:v1','betaflight-vault:v1','fpv-weather-places:v1','fpv-channels:v1',androidCardDraftKey])localStorage.removeItem(key);
 }

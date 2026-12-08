@@ -27,40 +27,37 @@
 .android-material .android-channel-pilots {
   overflow: visible;
 }
-.android-material .android-channel-pilots > label {
+.android-material .android-channel-pilots > button + button {
+ border-top:1px solid var(--border);
+}
+.android-material .android-channel-options {
   display: grid;
-  grid-template-columns: minmax(4rem, .65fr) minmax(0, 1.35fr);
-  align-items: center;
-  gap: .75rem;
-  padding: .375rem .75rem;
-  margin: 0;
+  justify-items: start;
+  gap: .625rem;
 }
-.android-material .android-channel-pilots select {
+.android-material .android-channel-band-picker {
   inline-size: 100%;
-  min-inline-size: 0;
-  margin: 0;
 }
-.android-material .android-channel-options > summary {
-  padding-block: .625rem;
-  min-height: 48px;
+.android-material .android-channel-band-picker h2 {
+  margin: .25rem 0 .5rem;
+  font-size: 1rem;
 }
-.android-material .android-channel-options fieldset {
-  margin-block: .5rem;
-}
-.android-material .android-channel-options fieldset label {
+.android-material .android-channel-band-list {
   display: flex;
-  align-items: center;
-  gap: .4rem;
-  min-height: 48px;
-  min-width: 48px;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+.android-material .android-channel-band-list button {
+  min-inline-size: 48px;
+  padding-inline: .625rem;
+  border-radius: 999px;
+}
+.android-material .android-channel-legacy-note {
   margin: 0;
-  cursor: pointer;
+  color: var(--muted);
+  font-size: .8rem;
 }
-.android-material .android-channel-options fieldset input {
-  inline-size: 1.2rem;
-  min-height: 0;
-}
-.android-material .android-channel-options button[aria-pressed=true],
+.android-material .android-channel-band-list button[aria-pressed=true],
 .android-material .android-channel-choices button[aria-pressed=true] {
   border-color: var(--accent);
   background: var(--primary-container);

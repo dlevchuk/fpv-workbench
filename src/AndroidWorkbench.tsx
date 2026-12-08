@@ -13,6 +13,7 @@ import './graphite.css';
 import './android-material.css';
 import './android-settings.css';
 import {AndroidDialogHost} from './AndroidDialogs';
+import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 
 type Props = {
   vault: ReactNode;
@@ -73,14 +74,11 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
               <h2 id="settings-appearance">{t('Вигляд')}</h2>
               <div className="settings-card">
                 <div className="android-preference">
-                  <label htmlFor="appearance-theme">{t('Тема')}</label>
-                  <select id="appearance-theme" value={appearance.theme} disabled={appearance.disabled} onChange={event => appearance.change(event.target.value as Theme)}>
-                    <option value="dark">{t('Темна')}</option>
-                    <option value="light">{t('Світла')}</option>
-                    <option value="system">{t('Як у системі')}</option>
-                  </select>
+                  <AndroidPreferencePicker<Theme> title={t('Тема')} value={appearance.theme} disabled={appearance.disabled} onChange={appearance.change} choices={[
+                    {value:'dark',label:t('Темна')},{value:'light',label:t('Світла')},{value:'system',label:t('Як у системі')},
+                  ]}/>
                 </div>
-                <div className="android-preference"><LanguageSelector/></div>
+                <div className="android-preference"><LanguageSelector androidPicker/></div>
                 {appearance.error && <p role="alert">{appearance.error}</p>}
               </div>
             </section>

@@ -3,6 +3,7 @@ import {useAndroidBackFallback} from './android';
 import {validateChannels,type ChannelSettings} from './backup-format';
 import {allocatePilotOptions,bands,channels,type PilotAllocation} from './channels';
 import {AndroidChannelSpectrum} from './ChannelSpectrum';
+import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 import {t} from './i18n.ts';
 import {documents,readDocument} from './storage';
 import {channelsKey} from './workspace-store';
@@ -13,7 +14,7 @@ const defaults = (demo:boolean):AndroidSettings => ({
   version:1, enabled:demo?['R','L','X']:['R'], anchor:'R1', pilots:demo?6:4, excluded:[],
   fixed:Array.from({length:demo?6:4},(_,i)=>i===0?'R1':''),
 });
-const eligible = (settings:ChannelSettings) => channels.filter(channel => settings.enabled.includes(channel.band) && !settings.excluded.includes(channel.id));
+const eligible = (settings:ChannelSettings) => channels.filter(channel => settings.enabled.includes(channel.band));
 
 export function AndroidChannelCalculator({demo,active}:{demo:boolean;active:boolean}) {
   const [settings,setSettings]=useState(()=>defaults(demo));
@@ -50,7 +51,8 @@ export function AndroidChannelCalculator({demo,active}:{demo:boolean;active:bool
     if(lock.current||!ready)return;
     lock.current=true;setWriting(true);
     try {
-      const valid=eligible(next), anchor=valid.find(channel=>channel.id===next.fixed[0])?.id
+      // Legacy Web still reads anchor and excluded; Android uses only the enabled bands.
+      const valid=eligible(next).filter(channel=>!next.excluded.includes(channel.id)), anchor=valid.find(channel=>channel.id===next.fixed[0])?.id
         ??valid.find(channel=>channel.id===next.anchor)?.id??valid[0]?.id??'';
       const data={...next,anchor},raw=JSON.stringify(data);
       validateChannels(raw);
@@ -87,27 +89,28 @@ export function AndroidChannelCalculator({demo,active}:{demo:boolean;active:bool
       <div className="android-row-group android-channel-pilots" aria-label={t('Канали пілотів')} role="group">
         {fixed.map((id,index)=>{
           const unavailable=id&&!available.some(channel=>channel.id===id);
-          return <label key={index}>
-            <span>{t('Пілот ')}{index+1}</span>
-            <select disabled={!ready||writing} value={id} onChange={event=>void update({...settings,fixed:fixed.map((slot,i)=>i===index?event.target.value:slot)})}>
-              <option value="">{t('Підібрати канал')}</option>
-              {unavailable&&<option value={id}>{t('{0} · вимкнено',[id])}</option>}
-              {available.map(channel=><option key={channel.id} value={channel.id}>{channel.id} · {channel.frequency} MHz</option>)}
-            </select>
-          </label>;
+          const choices=[
+            {value:'',label:t('Підібрати канал')},
+            ...(unavailable?[{value:id,label:t('{0} · вимкнено',[id])}]:[]),
+            ...available.map(channel=>({value:channel.id,label:channel.id+' · '+channel.frequency+' MHz'})),
+          ];
+          return <AndroidPreferencePicker key={index} title={t('Пілот ')+(index+1)} value={id}
+            choices={choices} disabled={!ready||writing}
+            onChange={value=>void update({...settings,fixed:fixed.map((slot,i)=>i===index?value:slot)})}/>;
         })}
       </div>
-      <details className="android-channel-options">
-        <summary>{t('Діапазони й доступні канали')}</summary>
-        <fieldset disabled={!ready||writing}>
-          <legend>{t('Доступні діапазони')}</legend>
-          <div className="actions">{Object.keys(bands).map(band=><label key={band}><input type="checkbox" checked={enabled.includes(band)} onChange={()=>void update({...settings,enabled:enabled.includes(band)?enabled.filter(item=>item!==band):[...enabled,band]})}/>{band}</label>)}</div>
-        </fieldset>
-        <details><summary>{t('Доступні канали')}</summary><div className="actions">
-          {channels.filter(channel=>enabled.includes(channel.band)).map(channel=><button disabled={!ready||writing} key={channel.id} aria-pressed={!excluded.includes(channel.id)} aria-label={channel.id+' · '+channel.frequency+' MHz'} onClick={()=>void update({...settings,excluded:excluded.includes(channel.id)?excluded.filter(item=>item!==channel.id):[...excluded,channel.id]})}>{channel.id}</button>)}
-        </div></details>
-        <button disabled={!ready||writing} onClick={()=>void update(defaults(false))}>{t('Скинути параметри')}</button>
-      </details>
+      <div className="android-channel-options">
+        <div className="android-channel-band-picker" role="group" aria-label={t('Доступні діапазони')}>
+          <h2>{t('Доступні діапазони')}</h2>
+          <div className="android-channel-band-list">
+            {Object.keys(bands).map(band=><button key={band} type="button" disabled={!ready||writing}
+              aria-pressed={enabled.includes(band)}
+              onClick={()=>void update({...settings,enabled:enabled.includes(band)?enabled.filter(item=>item!==band):[...enabled,band]})}>{band}</button>)}
+          </div>
+        </div>
+        {excluded.length>0&&<p className="android-channel-legacy-note">{t('Окремі канали, виключені раніше, тут не фільтруються.')}</p>}
+        <button type="button" disabled={!ready||writing} onClick={()=>void update({...defaults(false),excluded})}>{t('Скинути параметри')}</button>
+      </div>
       {calculationError&&<p className="warning" role="alert">{calculationError}</p>}
       <div className="android-screen-action"><button ref={runButton} className="primary" disabled={!ready||writing} onClick={calculate}>{checked?t('Перевірити канали'):t('Підібрати варіанти')}</button></div>
     </div>:<>
