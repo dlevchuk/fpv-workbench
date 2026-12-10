@@ -36,4 +36,30 @@
 
 .android-config-baseline{padding:12px 14px;border:1px solid var(--border);border-radius:12px;margin-block:10px;background:#202a2e}
 .android-config-baseline strong{color:#89e6c5}
-.android-config-chip{display:inline-block;margin-inline-start:8px;padding:2px 6px;border-radius:5px;background:#243c38;color:#a0e9d0;font-size:.75em;white-space:nowrap}
+.android-config-chip{display:inline-block;padding:2px 6px;border-radius:5px;background:#243c38;color:#a0e9d0;font-size:.75em;white-space:nowrap}
+
+.android-material .android-config-actions {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.android-material .android-config-actions > button,
+.android-material .android-config-actions > button.primary {
+  border-radius: .875rem;
+}
+
+.android-material .android-config-type {
+  padding: 4px;
+}
+
+.android-material .android-snapshot-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.android-material .android-snapshot-labels .android-config-verified {
+  color: var(--positive);
+}

@@ -8,9 +8,9 @@ import {writeZip} from '../src/zip.ts';
 const example={date:'2026-12-10',durationSeconds:1250,simulator:'Liftoff',notes:'Тестова сесія'};
 const encode=(value:string)=>new TextEncoder().encode(value);
 
-test('legacy cabinet profiles stay unchanged; new sessions and unlocks survive ZIP parsing',async()=>{
+test('legacy profiles stay unchanged; prior time, sessions and unlocks survive ZIP parsing',async()=>{
   const old=emptyCabinet();
-  const current={...old,profile:{...old.profile,simulatorSessions:saveSimulatorSession([],example),achievementUnlocks:['sim-first','sim-first']}};
+  const current={...old,profile:{...old.profile,simulatorSessions:saveSimulatorSession([],example),priorSimulatorSeconds:45000,achievementUnlocks:['sim-first','sim-first']}};
   assert.deepEqual(decodeCabinet(encodeCabinet(old),true),old);
   assert.deepEqual(decodeCabinet(encodeCabinet(current),true).profile.achievementUnlocks,['sim-first']);
   const zip=writeZip({
@@ -21,6 +21,7 @@ test('legacy cabinet profiles stay unchanged; new sessions and unlocks survive Z
   const restored=await parseBackup(zip,true);
   assert.deepEqual(restored.data.profile.simulatorSessions,current.profile.simulatorSessions);
   assert.deepEqual(restored.data.profile.achievementUnlocks,['sim-first']);
+  assert.equal(restored.data.profile.priorSimulatorSeconds,45000);
 });
 
 test('session editing keeps IDs and does not mutate the prior journal or real flights',()=>{
@@ -48,4 +49,16 @@ test('seven-day filter uses inclusive calendar days and keeps all when disabled'
   const dates=['2026-12-03','2026-12-04','2026-12-10','2026-12-11'].map(date=>({date}));
   assert.deepEqual(selectJournalPeriod(dates,'2026-12-10',7),dates.slice(1,3));
   assert.deepEqual(selectJournalPeriod(dates,'2026-12-10',null),dates);
+});
+
+test('prior simulator time is optional and rejects corrupted values without creating a session',()=>{
+  const old=emptyCabinet();
+  assert.equal(decodeCabinet(encodeCabinet(old)).profile.priorSimulatorSeconds,undefined);
+  for(const invalid of [0,-60,59,61,60.5,36000000,'3600',null]){
+    assert.throws(()=>decodeCabinet(JSON.stringify({...old,profile:{name:'',priorSimulatorSeconds:invalid}})));
+  }
+  const withPrior=decodeCabinet(encodeCabinet({...old,profile:{...old.profile,priorSimulatorSeconds:45000}}));
+  assert.equal(withPrior.profile.simulatorSessions,undefined);
+  assert.equal(withPrior.profile.achievementUnlocks,undefined);
+  assert.equal(withPrior.drones.length,0);
 });

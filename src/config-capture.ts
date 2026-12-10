@@ -3,12 +3,23 @@ import {compareCli, parseCli} from './cli.ts';
 export type CaptureKind = 'dump' | 'diff';
 type Capture = {cli:string; date:string; captureKind?:CaptureKind};
 
+export function detectCliCaptureKind(cli:string):CaptureKind|undefined {
+  // The command echo can follow a banner. Never infer a type from the file name or size.
+  let detected:CaptureKind|undefined;
+  for(const line of cli.split(/\r?\n/,40)){
+    const text=line.trim();
+    const command=text.match(/^(?:#\s*)?(dump|diff) all(?: (?:showdefaults|nosave))*$/i);
+    if(command){
+      const kind=command[1].toLowerCase() as CaptureKind;
+      if(detected&&detected!==kind)return undefined;
+      detected=kind;
+    }else if(text&&!text.startsWith('#'))break;
+  }
+  return detected;
+}
+
 export function captureKind(snapshot:Capture):CaptureKind|undefined {
-  if(snapshot.captureKind) return snapshot.captureKind;
-  // Legacy CLI transcripts may include the command echo. Do not guess from length or name.
-  const command=snapshot.cli.trimStart().split(/\r?\n/,1)[0]
-    .match(/^(?:#\s*)?(dump|diff) all(?: [\w ]+)?\s*$/i);
-  return command?.[1].toLowerCase() as CaptureKind|undefined;
+  return snapshot.captureKind??detectCliCaptureKind(snapshot.cli);
 }
 
 export function fullBaseline<T extends Capture>(snapshots:readonly T[], at?:string):T|undefined {

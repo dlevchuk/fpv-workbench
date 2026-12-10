@@ -1,7 +1,4 @@
 .board-history{display:grid;gap:1rem;min-width:0}
-.board-history-filters{display:flex;flex-wrap:wrap;gap:.375rem}
-.board-history-filters button{min-height:48px;padding:.35rem .625rem;border-radius:.625rem}
-.board-history-filters button[aria-pressed=true]{background:var(--primary-container);color:var(--on-primary-container);border-color:var(--accent)}
 .board-history-day h2{margin:0 0 .5rem;font-size:.875rem;color:var(--muted)}
 .board-history-day ul{margin:0;padding:0;list-style:none;display:grid;gap:.375rem}
 .board-history-day li{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.65rem;padding:.625rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface)}

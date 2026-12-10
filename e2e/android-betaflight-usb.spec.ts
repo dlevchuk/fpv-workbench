@@ -13,7 +13,8 @@ test('USB previews a full dump once, then compares a saved diff with it',async({
  await page.getByRole('button',{name:'Імпортувати / порівняти CLI'}).click();
  await expect(page.getByText('Повного дампа ще немає')).toBeVisible();
  const begin=async()=>{
-  await page.getByRole('button',{name:'Зчитати через USB',exact:true}).click();
+  await page.getByRole('button',{name:'Додати конфіг',exact:true}).click();
+  await page.getByRole('dialog',{name:'Додати конфіг',exact:true}).getByRole('button',{name:'Зчитати через USB',exact:true}).click();
   await page.getByRole('button',{name:'Зчитати',exact:true}).click();
  };
  const saved=()=>page.evaluate(key=>JSON.parse(JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key]).drones[0].snapshots,key);
@@ -33,4 +34,57 @@ test('USB previews a full dump once, then compares a saved diff with it',async({
  await expect(page.locator('.android-compare').getByRole('status')).toHaveText('Параметрів зі змінами: 1');
  await expect(page.locator('.android-cli-change').locator('code')).toHaveText(['set craft_name = Original','set craft_name = Updated']);
  expect(await page.evaluate(()=>(window as NativeWindow).nativeState.usbKinds)).toEqual(['dump','dump','diff']);
+});
+
+test('a manually imported or previously saved dump can be confirmed without rewriting CLI',async({page})=>{
+ const key='betaflight-vault:v1',seed=createDemoCabinet();
+ const raw='# version\n# Betaflight / TEST (TEST) 4.5.0\nset craft_name = Local fixture\nsave\n';
+ seed.drones[0].snapshots=[{id:'legacy',name:'Local config',notes:'',cli:raw,date:'2026-01-01T00:00:00Z',verified:true}];
+ await installNativeBridge(page);
+ await page.addInitScript(({key,seed})=>{
+  if(!sessionStorage.getItem('mock-native-documents'))sessionStorage.setItem('mock-native-documents',JSON.stringify({[key]:JSON.stringify(seed)}));
+ },{key,seed});
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('/');
+ await page.getByRole('button',{name:/Freestyle 5″/}).filter({has:page.getByText('Freestyle 5″',{exact:true})}).click();
+ await page.getByRole('navigation',{name:'Розділи картки'}).getByRole('button',{name:'Конфігурації'}).click();
+ await page.getByRole('button',{name:'Імпортувати / порівняти CLI'}).click();
+ await expect(page.getByText('Повний дамп не підтверджено')).toBeVisible();
+ const actions=page.locator('.android-config-actions');
+ await expect(actions.getByRole('button')).toHaveCount(1);
+ const oldConfig=page.getByRole('button',{name:/Local config.*Betaflight/});
+ await expect(oldConfig.getByText('Тип не визначено',{exact:true})).toBeVisible();
+ await expect(oldConfig.getByText('Перевірено',{exact:true})).toBeVisible();
+ await actions.getByRole('button',{name:'Додати конфіг',exact:true}).click();
+ const addConfig=page.getByRole('dialog',{name:'Додати конфіг',exact:true});
+ await expect(addConfig.getByRole('button',{name:'Зчитати через USB',exact:true})).toBeVisible();
+ await addConfig.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(oldConfig).toBeVisible();
+ await oldConfig.click();
+ const markAsFull=async()=>{
+  await page.getByRole('button',{name:'Тип конфігурації',exact:true}).click();
+  await page.getByRole('dialog',{name:'Тип конфігурації',exact:true}).getByRole('button',{name:'Повний дамп',exact:true}).click();
+ };
+ await markAsFull();
+ await expect(page.getByRole('button',{name:'Тип конфігурації',exact:true})).toHaveAccessibleDescription('Повний дамп');
+ await page.getByRole('button',{name:'Назад',exact:true}).click();
+ await expect(page.getByText('Повний дамп уже в історії')).toBeVisible();
+ await expect(page.getByText('Наступне зчитування: тільки diff all')).toBeVisible();
+ await actions.getByRole('button',{name:'Додати конфіг',exact:true}).click();
+ await addConfig.getByRole('button',{name:'З файлу або тексту',exact:true}).click();
+ const form=page.getByRole('form',{name:'Новий конфіг',exact:true});
+ await form.getByLabel('Назва',{exact:true}).fill('Manual copy');
+ await form.getByLabel('Вставити CLI',{exact:true}).fill(raw);
+ await form.getByRole('button',{name:'Переглянути',exact:true}).click();
+ await markAsFull();
+ await form.getByRole('button',{name:'Зберегти',exact:true}).click();
+ await expect(page.getByRole('button',{name:/Manual copy.*Повний дамп/})).toBeVisible();
+ await expect(actions.getByRole('button',{name:'Порівняти',exact:true})).toBeVisible();
+ const addBox=(await actions.getByRole('button',{name:'Додати конфіг',exact:true}).boundingBox())!;
+ const compareBox=(await actions.getByRole('button',{name:'Порівняти',exact:true}).boundingBox())!;
+ expect(compareBox.width).toBeCloseTo(addBox.width,0);
+ expect(compareBox.y-addBox.y-addBox.height).toBeGreaterThanOrEqual(8);
+ const copies=await page.evaluate(key=>JSON.parse(JSON.parse(sessionStorage.getItem('mock-native-documents')!)[key]).drones[0].snapshots,key);
+ expect(copies.map(({captureKind,cli}:{captureKind:string;cli:string})=>[captureKind,cli])).toEqual([['dump',raw],['dump',raw]]);
+ expect(await page.evaluate(()=>(window as NativeWindow).nativeState.usbKinds)).toEqual([]);
 });

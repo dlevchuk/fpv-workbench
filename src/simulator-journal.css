@@ -1,3 +1,21 @@
+.android-material .simulator-journal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.android-material .simulator-journal-tabs > button[aria-current=page] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--accent);
+}
+
+.android-material .simulator-prior-time {
+  padding: 0;
+  margin-block-start: 12px;
+}
+
 .android-material .simulator-journal-period {
   display: flex;
   align-items: center;
@@ -37,7 +55,7 @@
   background: var(--surface);
 }
 .android-material .simulator-journal-rows .android-list-link > .simulator-mark { flex: 0 0 36px; }
-.android-material .simulator-journal-rows .android-list-link > .simulator-duration {
+.android-material :is(.simulator-journal-rows, .simulator-prior-time) .android-list-link > .simulator-duration {
   flex: 0 1 auto;
   min-inline-size: 0;
   max-inline-size: 38%;

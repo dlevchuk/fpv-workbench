@@ -6,14 +6,14 @@ import {EditorForm} from './EditorForm';
 import {Icon} from './Icon';
 import {locale,t} from './i18n.ts';
 import {formatFlightDuration,type Drone} from './inventory-store';
-import {orderSimulatorSessions,saveSimulatorSession,selectJournalPeriod,type SimulatorSession} from './simulator-sessions.ts';
+import {decodePriorSimulatorSeconds,maxPriorSimulatorHours,orderSimulatorSessions,saveSimulatorSession,selectJournalPeriod,type SimulatorSession} from './simulator-sessions.ts';
 import './simulator-journal.css';
 
 const defaultSimulator='Liftoff';
 const simulators=['Liftoff','VelociDrone','Uncrashed','TRYP FPV','DRL Simulator'] as const;
 type SimulatorChoice = typeof simulators[number] | 'other';
 type Period = '7' | '30' | 'all';
-type Draft = {id?:string; choice:SimulatorChoice; simulator:string; date:string; minutes:string; seconds:string; notes:string};
+type Draft = {priorHours?:string;id?:string; choice:SimulatorChoice; simulator:string; date:string; minutes:string; seconds:string; notes:string};
 
 function today() {
   const now = new Date();
@@ -33,16 +33,16 @@ function Gamepad(){
 }
 
 type Props = {
-  active:boolean; blocked:boolean; initialCreate?:boolean; sessions:SimulatorSession[]; drones:Drone[];
-  onChange:(sessions:SimulatorSession[])=>Promise<boolean>; onBack:()=>void; onOpenDrone:(id:string)=>void;
+  active:boolean; blocked:boolean; initialCreate?:boolean; sessions:SimulatorSession[]; priorSeconds?:number; drones:Drone[];
+  onChange:(sessions:SimulatorSession[])=>Promise<boolean>; onPriorChange:(seconds:number)=>Promise<boolean>; onBack:()=>void; onOpenDrone:(id:string)=>void;
 };
 function newDraft(sessions:SimulatorSession[]):Draft{
   const simulator=sessions.at(-1)?.simulator??defaultSimulator;
   return {choice:simulators.find(item=>item===simulator)??'other',simulator,date:today(),minutes:'',seconds:'0',notes:''};
 }
-export function SimulatorJournal({active,blocked,initialCreate=false,sessions,drones,onChange,onBack,onOpenDrone}:Props){
+export function SimulatorJournal({active,blocked,initialCreate=false,sessions,priorSeconds,drones,onChange,onPriorChange,onBack,onOpenDrone}:Props){
   const [tab,setTab]=useState<'real'|'simulator'>(initialCreate?'simulator':'real');
-  const [period,setPeriod]=useState<Period>('7');
+  const [period,setPeriod]=useState<Period>(priorSeconds&&!sessions.length?'all':'7');
   const [draft,setDraft]=useState<Draft|null>(()=>initialCreate&&!blocked?newDraft(sessions):null);
   const [baseline,setBaseline]=useState<Draft|null>(draft);
   const [message,setMessage]=useState('');
@@ -54,7 +54,9 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
   const realFlights=selectJournalPeriod(drones.flatMap(drone=>drone.flights.map(flight=>({ ...flight, droneId:drone.id, droneName:drone.name }))),today(),days)
     .sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
   const shown=tab==='simulator'?visibleSessions:realFlights;
-  const total=shown.reduce((sum,item)=>sum+item.durationSeconds,0);
+  const prior=draft?.priorHours!==undefined;
+  const formTitle=t(prior?'Минулий наліт':draft?.id?'Редагувати тренування':'Нове тренування');
+  const total=shown.reduce((sum,item)=>sum+item.durationSeconds,0)+(tab==='simulator'&&period==='all'?(priorSeconds??0):0);
   const options=[...simulators.map(name=>({value:name,label:name})),{value:'other' as const,label:t('Інший симулятор')}];
   const setField=<K extends keyof Draft>(key:K,value:Draft[K])=>setDraft(current=>current?{...current,[key]:value}:current);
 
@@ -64,10 +66,15 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
       : newDraft(sessions);
     setDraft(next);setBaseline(next);setMessage('');setError('');
   }
+  function showPriorTime(){
+    const seconds=priorSeconds??0;
+    const next={...newDraft(sessions),priorHours:String(Math.floor(seconds/3600)),minutes:String(Math.floor(seconds/60)%60)};
+    setDraft(next);setBaseline(next);setMessage('');setError('');
+  }
   async function closeForm(){
     if(busy)return false;
     if(draft && JSON.stringify(draft)!==JSON.stringify(baseline) &&
-      !await confirmAction({title:t('Відхилити зміни?'),message:t('Скасувати незбережені зміни тренування?'),confirmLabel:t('Відхилити зміни'),destructive:true}))return false;
+      !await confirmAction({title:t('Відхилити зміни?'),message:t(prior?'Відхилити незбережений минулий наліт?':'Скасувати незбережені зміни тренування?'),confirmLabel:t('Відхилити зміни'),destructive:true}))return false;
     setDraft(null);setError('');return true;
   }
   useAndroidBackGuard(active&&Boolean(draft),()=>closeForm(),()=>closeForm());
@@ -82,13 +89,22 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
     if(!draft||busy||blocked)return;
     setBusy(true);setError('');
     try{
+      if(draft.priorHours!==undefined){
+        const hours=Number(draft.priorHours),minutes=Number(draft.minutes);
+        if((!priorSeconds&&sessions.length)||!draft.priorHours||!draft.minutes||!Number.isSafeInteger(hours)||hours<0||
+           !Number.isSafeInteger(minutes)||minutes<0||minutes>59)throw new Error(t('Вкажіть минулий наліт у годинах і хвилинах.'));
+        const duration=decodePriorSimulatorSeconds(hours*3600+minutes*60);
+        if(!await onPriorChange(duration))throw new Error(t('Не вдалося зберегти минулий наліт.'));
+        setPeriod('all');setDraft(null);setMessage(t('Минулий наліт збережено.'));
+        return;
+      }
       const min=Number(draft.minutes),sec=Number(draft.seconds);
       if(!draft.minutes||!draft.seconds||!Number.isSafeInteger(min)||min<0||!Number.isSafeInteger(sec)||sec<0||sec>59)throw new Error(t('Вкажіть цілі хвилини та секунди від 0 до 59.'));
       const next=saveSimulatorSession(sessions,{simulator:draft.simulator,date:draft.date,notes:draft.notes,durationSeconds:min*60+sec},draft.id);
       if(!await onChange(next))throw new Error(t('Не вдалося зберегти тренування.'));
       if(!selectJournalPeriod([{date:draft.date}],today(),days).length)setPeriod('all');
       setDraft(null);setMessage(t('Тренування збережено.'));
-    }catch(e){setError(e instanceof Error?e.message:t('Не вдалося зберегти тренування.'));}
+    }catch(e){setError(e instanceof Error?e.message:t(prior?'Не вдалося зберегти минулий наліт.':'Не вдалося зберегти тренування.'));}
     finally{setBusy(false);}
   }
   async function remove(){
@@ -107,7 +123,7 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
       <button type="button" className="android-icon-action" aria-label={t('Назад')} onClick={onBack}><Icon name="back"/></button>
       <h1>{t('Льотний журнал')}</h1>
     </header>
-    <nav className="android-drone-tabs" aria-label={t('Розділи льотного журналу')}>
+    <nav className="simulator-journal-tabs" aria-label={t('Розділи льотного журналу')}>
       <button type="button" aria-current={tab==='real'?'page':undefined} onClick={()=>{setTab('real');setMessage('');}}>{t('Реальні польоти')}</button>
       <button type="button" aria-current={tab==='simulator'?'page':undefined} onClick={()=>{setTab('simulator');setMessage('');}}>{t('Симулятор')}</button>
     </nav>
@@ -116,6 +132,15 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
       <strong>{formatFlightDuration(total)}</strong>
       <small>{t('Записи за період: {0}',[shown.length])}</small>
     </div>
+    {tab==='simulator'&&!sessions.length&&!priorSeconds&&<div className="android-screen-action">
+      <button type="button" className="primary" disabled={blocked} onClick={showPriorTime}>{t('Внести минулий наліт')}</button>
+    </div>}
+    {tab==='simulator'&&priorSeconds!==undefined&&<div className="surface simulator-prior-time">
+      <button type="button" className="android-list-link" disabled={blocked} onClick={showPriorTime} aria-label={t('Редагувати минулий наліт')}>
+        <span><strong>{t('Минулий наліт')}</strong><small>{t('Враховується лише за весь час.')}</small></span>
+        <strong className="simulator-duration">{formatFlightDuration(priorSeconds)}</strong>
+      </button>
+    </div>}
     <div className="simulator-journal-period">
       <h2>{t('Останні записи')}</h2>
       <AndroidPreferencePicker<Period> title={t('Період')} value={period} onChange={setPeriod} choices={[{value:'7',label:t('7 днів')},{value:'30',label:t('30 днів')},{value:'all',label:t('Усі')}]}/>
@@ -140,10 +165,14 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
       </li>)}</ul>:<p>{t(drones.some(drone=>drone.flights.length)?'За цей період записів немає.':'Польотів ще немає')}</p>}
       <p className="caption">{t('Відкрийте картку борта, щоб додати або змінити реальний політ.')}</p>
     </>}
-    {draft&&<EditorForm onRequestClose={closeForm} onSubmit={save} className="full-screen-form android-stage-form simulator-editor" aria-label={t(draft.id?'Редагувати тренування':'Нове тренування')} aria-busy={busy}>
-      <h1>{t(draft.id?'Редагувати тренування':'Нове тренування')}</h1>
-      <p className="caption">{t('Виберіть симулятор і вкажіть тривалість заняття.')}</p>
+    {draft&&<EditorForm onRequestClose={closeForm} onSubmit={save} className="full-screen-form android-stage-form simulator-editor" aria-label={formTitle} aria-busy={busy}>
+      <h1>{formTitle}</h1>
+      <p className="caption">{t(prior?'Внесіть загальний час попередніх тренувань без дат та окремих записів.':'Виберіть симулятор і вкажіть тривалість заняття.')}</p>
       {error&&<p className="warning" role="alert">{error}</p>}
+      {prior?<div className="android-duration-fields">
+        <label>{t('Години')}<input type="number" inputMode="numeric" min="0" max={maxPriorSimulatorHours} step="1" required value={draft.priorHours} onChange={e=>setField('priorHours',e.target.value)}/></label>
+        <label>{t('Хвилини')}<input type="number" inputMode="numeric" min="0" max="59" step="1" required value={draft.minutes} onChange={e=>setField('minutes',e.target.value)}/></label>
+      </div>:<>
       <AndroidPreferencePicker<SimulatorChoice> title={t('Симулятор')} value={draft.choice} choices={options} disabled={busy||blocked} onChange={choice=>setDraft(current=>current?{...current,choice,simulator:choice==='other'?'':choice}:current)}/>
       {draft.choice==='other'&&<label>{t('Назва симулятора')}<input value={draft.simulator} maxLength={80} required onChange={e=>setField('simulator',e.target.value)}/></label>}
       <label>{t('Дата')}<input type="date" value={draft.date} required onChange={e=>setField('date',e.target.value)}/></label>
@@ -158,9 +187,10 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,dr
       </div>
       <label>{t('Примітка (необов’язково)')}<textarea rows={3} maxLength={8000} value={draft.notes} onChange={e=>setField('notes',e.target.value)}/></label>
       {draft.id&&<button type="button" className="danger-action" disabled={busy||blocked} onClick={()=>void remove()}>{t('Видалити тренування')}</button>}
+      </>}
       <div className="actions">
         <button type="button" disabled={busy} onClick={()=>void closeForm()}>{t('Скасувати')}</button>
-        <button className="primary" type="submit" disabled={busy||blocked}>{t('Зберегти тренування')}</button>
+        <button className="primary" type="submit" disabled={busy||blocked}>{t(prior?'Зберегти минулий наліт':'Зберегти тренування')}</button>
       </div>
     </EditorForm>}
   </section>;
