@@ -23,10 +23,39 @@ test('Android drone registry keeps filters and detail sections visible and creat
  const sections=page.getByRole('navigation',{name:'Розділи картки'});
  await expect(sections.getByRole('button',{name:'Огляд'})).toHaveAttribute('aria-current','page');
  await expect(page.getByText('Fixture frame',{exact:true})).toBeVisible();
+ const detail=page.getByRole('heading',{name:'Test quad',exact:true});
+ const content=page.getByRole('main');
+ await expect(detail).toBeInViewport({ratio:1});
+ expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
+ const summary=page.getByRole('region',{name:'Огляд',exact:true});
+ const hardware=page.getByRole('heading',{name:'Комплектація',exact:true}).locator('..');
+ const [summaryBox,hardwareBox]=await Promise.all([summary.boundingBox(),hardware.boundingBox()]);
+ expect(hardwareBox!.y-summaryBox!.y-summaryBox!.height).toBeGreaterThanOrEqual(11);
+ await hardware.getByText('Fixture frame',{exact:true}).scrollIntoViewIfNeeded();
+ await expect(hardware.getByText('Fixture frame',{exact:true})).toBeInViewport({ratio:1});
+ expect(await content.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await expect(page.getByRole('navigation',{name:'Навігація Android'})).toBeInViewport({ratio:1});
  await sections.getByRole('button',{name:'Примітки'}).click();
  await expect(sections.getByRole('button',{name:'Примітки'})).toHaveAttribute('aria-current','page');
  await sections.getByRole('button',{name:'Конфігурації'}).click();
- await expect(page.getByRole('heading',{name:'Історія конфігурацій'})).toBeVisible();
+ const historyHeading=page.getByRole('heading',{name:'Історія конфігурацій'});
+ const importButton=page.getByRole('button',{name:'Імпортувати / порівняти CLI',exact:true});
+ await expect(historyHeading).toBeVisible();
+ const [configHeaderBox,importBox]=await Promise.all([historyHeading.locator('..').boundingBox(),importButton.boundingBox()]);
+ expect(importBox!.width).toBeCloseTo(configHeaderBox!.width,0);
+ const tabBoxes=await sections.getByRole('button').evaluateAll(elements=>elements.map(el=>{
+  const {x,y,width,height}=el.getBoundingClientRect();
+  return {x,y,width,height};
+ }));
+ expect(tabBoxes).toHaveLength(5);
+ for(const box of tabBoxes){
+  expect(box.width).toBeCloseTo(tabBoxes[0].width,0);
+  expect(box.height).toBeCloseTo(tabBoxes[0].height,0);
+ }
+ expect(tabBoxes[2].y).toBe(tabBoxes[0].y);
+ expect(tabBoxes[4].y).toBe(tabBoxes[3].y);
+ expect(tabBoxes[3].y).toBeGreaterThan(tabBoxes[0].y+tabBoxes[0].height);
+ expect((tabBoxes[3].x+tabBoxes[4].x+tabBoxes[4].width)/2).toBeCloseTo((tabBoxes[0].x+tabBoxes[2].x+tabBoxes[2].width)/2,0);
  await expect(sections.getByRole('button',{name:'Польоти'})).toBeVisible();
  const back=()=>page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
  await back();

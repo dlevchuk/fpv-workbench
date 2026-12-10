@@ -55,9 +55,10 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
   setTab(initialTab);
   setMenuOpen(false);
  },[selectedId,initialTab]);
+ const showingDroneCard=Boolean(selectedId&&!draft);
  useLayoutEffect(()=>{
   if(isAndroid&&active)document.querySelector('.android-material .editor-content')?.scrollTo(0,0);
- },[active,tab,journalOpen]);
+ },[active,tab,journalOpen,selectedId,showingDroneCard]);
  const [adding,setAdding]=useState(false),[catalog,setCatalog]=useState(false);
  const [preset,setPreset]=useState<DronePreset|null>(null);
  const touched=useRef(new Set<PresetKey>()), launchedFromCatalog=useRef(false),photoTouched=useRef(false);
@@ -173,7 +174,7 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
  }
  async function exportCli(cli:string,name:string){try{await saveText(cli,name,'text/plain');}catch(e){setError(e instanceof Error?e.message:t("Помилка експорту."));}}
  const alerts=<>{error&&<p role="alert" className="warning">{error}</p>}{message&&<p role="status" className="save-message">{message}</p>}</>;
- const configs=drone&&(<section className="surface"><div className="heading"><h2>{t("Історія конфігурацій")}</h2><button onClick={()=>onOpenConfigs(drone.id)}>{t("Імпортувати / порівняти CLI")}</button></div>{[...drone.snapshots].reverse().map(s=><article key={s.id} className="snapshot-record"><strong>{s.name}</strong><small>{displayDate(s.date)} · Betaflight {parseCli(s.cli).version||t("Невідома")}</small><SnapshotSummary snapshot={s} previous={drone.snapshots[drone.snapshots.findIndex(item=>item.id===s.id)-1]}/><p>{s.notes}</p><div className="actions"><button onClick={()=>onOpenConfigs(drone.id,s.id)}>{t("Порівняти")}</button><button onClick={()=>void exportCli(s.cli,`${s.id}.txt`)}>{t("Експорт CLI")}</button></div></article>)}{!drone.snapshots.length&&<p>{t("Конфігурацій ще немає")}</p>}</section>);
+ const configs=drone&&(<section className="surface android-config-history"><div className="heading"><h2>{t("Історія конфігурацій")}</h2><button onClick={()=>onOpenConfigs(drone.id)}>{t("Імпортувати / порівняти CLI")}</button></div>{[...drone.snapshots].reverse().map(s=><article key={s.id} className="snapshot-record"><strong>{s.name}</strong><small>{displayDate(s.date)} · Betaflight {parseCli(s.cli).version||t("Невідома")}</small><SnapshotSummary snapshot={s} previous={drone.snapshots[drone.snapshots.findIndex(item=>item.id===s.id)-1]}/><p>{s.notes}</p><div className="actions"><button onClick={()=>onOpenConfigs(drone.id,s.id)}>{t("Порівняти")}</button><button onClick={()=>void exportCli(s.cli,`${s.id}.txt`)}>{t("Експорт CLI")}</button></div></article>)}{!drone.snapshots.length&&<p>{t("Конфігурацій ще немає")}</p>}</section>);
  if(isAndroid&&catalog)return <DroneCatalog onBack={()=>setCatalog(false)} onChoose={selectPreset}/>;
  if(draft){
   const photoActions=<><button type="button" disabled={photoBusy} onClick={()=>void choosePhoto()}>{t(isAndroid&&(draft.photo||pendingPhoto)?'Змінити фото':'Обрати фото')}</button>{(draft.photo||pendingPhoto)&&<button type="button" disabled={photoBusy} onClick={()=>{photoTouched.current=true;setPendingPhoto(null);setDraft({...draft,photo:null});}}>{t("Прибрати фото")}</button>}</>;
