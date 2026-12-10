@@ -20,10 +20,10 @@ test('a personal catalog photo persists, fills a new card, and never fetches a g
   (window as NativeWindow).nativeState.files.photo=canvas.toDataURL('image/png').split(',')[1];
  });
  await variant.getByRole('button',{name:'Додати своє фото'}).click();
- await expect(variant.locator('.preset-thumbnail')).toBeVisible();
+ await expect(variant.locator('.preset-thumbnail')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
  await page.reload();
  variant=await openVariant();
- await expect(variant.locator('.preset-thumbnail')).toBeVisible();
+ await expect(variant.locator('.preset-thumbnail')).toHaveAttribute('src',/^data:image\/jpeg;base64,/);
  await variant.getByRole('button',{name:/Racing BETAFPV/}).click();
  const form=page.getByRole('form',{name:'Власна збірка'});
  await expect(form.getByRole('img',{name:'Фото дрона'})).toBeVisible();
@@ -45,10 +45,10 @@ test('a single-variant model still opens its draft directly',async({page})=>{
  await expect(page.getByRole('form',{name:'Власна збірка'}).getByLabel('Назва дрона',{exact:true})).toHaveValue('Air75');
 });
 
-test('Air65 variants share offline artwork without overwriting personal photos',async({page})=>{
+test('Air65 variants share offline artwork without overwriting personal photos',async({page,baseURL})=>{
  await installNativeBridge(page);
  const external:string[]=[];
- page.on('request',request=>{if(/^https?:/.test(request.url())&&!request.url().startsWith('http://127.0.0.1:4173/'))external.push(request.url());});
+ page.on('request',request=>{if(/^https?:/.test(request.url())&&new URL(request.url()).origin!==new URL(baseURL!).origin)external.push(request.url());});
  await page.goto('/');
  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
  await page.getByRole('button',{name:'З каталогу',exact:true}).click();
