@@ -1,9 +1,11 @@
+import {captureComparison,captureKind,fullBaseline,type CaptureKind} from './config-capture';
+import {readBetaflight} from './betaflight-usb';
 import {confirmAction,promptAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
 import {useAndroidBackGuard,useAndroidBackFallback} from './android';
-import { useEffect, useState, type FormEvent } from 'react';
-import { parseCli, compareCli } from './cli';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { parseCli } from './cli';
 import { Icon } from './Icon';
 import { SnapshotSummary } from './SnapshotSummary';
 import { DiffSummary, type ChangeFilter } from './DiffSummary';
@@ -23,16 +25,20 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
-  async function close(){if((isAndroid&&!name&&!draft&&!notes)||await confirmAction({title:t("Відхилити зміни?"),message:t("Закрити незбережений snapshot?"),confirmLabel:t("Відхилити зміни"),destructive:true})){setCreating(false);return true;}return false;}
-  useAndroidBackGuard(active,()=>creating?preview?(setPreview(false),true):close():undefined,()=>creating?close():undefined);
+  const [usbKind,setUsbKind]=useState<CaptureKind>();
+  const [reading,setReading]=useState(false);
+  const readingLock=useRef(false), saveLock=useRef(false);
+  async function close(){if(readingLock.current||saveLock.current)return false;if((isAndroid&&!name&&!draft&&!notes)||await confirmAction({title:t("Відхилити зміни?"),message:t("Закрити незбережений snapshot?"),confirmLabel:t("Відхилити зміни"),destructive:true})){setCreating(false);return true;}return false;}
+  useAndroidBackGuard(active,()=>creating?preview&&!usbKind?(setPreview(false),true):close():undefined,()=>creating?close():undefined);
   useEffect(() => { setNext(snapshotId); }, [snapshotId]);
   const drone = drones.find(d => d.id === selectedId) || drones[0];
   const snapshots = drone?.snapshots || [];
+  const baseline=fullBaseline(snapshots);
   const b = snapshots.find(s => s.id === next) || snapshots[snapshots.length - 1];
   const previous = snapshots[snapshots.findIndex(s => s.id === b?.id) - 1];
-  const a = snapshots.find(s => s.id === base) || previous || snapshots[0];
-  const allComparison = a && b ? compareCli(parseCli(a.cli), parseCli(b.cli)) : null;
-  const comparison = a && b ? compareCli(parseCli(a.cli), parseCli(b.cli), search) : null;
+  const a = snapshots.find(s => s.id === base) || (b&&captureKind(b)==='diff'?fullBaseline(snapshots,b.date):undefined) || previous || snapshots[0];
+  const allComparison = a && b ? captureComparison(a,b) : null;
+  const comparison = a && b ? captureComparison(a,b,search) : null;
   const visibleChanges = comparison?.changes.filter(row => changeFilter === 'all' || row.status === changeFilter) ?? [];
   const changedCount=allComparison?.changes.filter(row=>row.status!=='unchanged').length??0;
   const androidRows=visibleChanges.filter(row=>showAll||row.status!=='unchanged');
@@ -43,17 +49,34 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
   function changeCompareMode(){
     setShowAll(!showAll);setChangeFilter('all');
   }
+  async function startUsbImport(){
+    if(!drone||readingLock.current)return;
+    readingLock.current=true;
+    try{
+      if(!await confirmAction({title:t('Зчитати через USB'),message:t('Зніміть пропелери. Контролер може перезапуститися після зчитування; налаштування не зміняться.'),confirmLabel:t('Зчитати')}))return;
+      setReading(true);setError('');
+      const kind:CaptureKind=fullBaseline(drone.snapshots)?'diff':'dump';
+      const cli=await readBetaflight(kind);
+      setUsbKind(kind);setDraft(cli);setName(kind==='dump'?t('Повний дамп'):'diff all');setNotes('');
+      setPreview(true);setCreating(true);
+    }catch(e){setError(e instanceof Error?e.message:t('Помилка імпорту'));}
+    finally{readingLock.current=false;setReading(false);}
+  }
+  useAndroidBackGuard(active,()=>readingLock.current?false:undefined,()=>readingLock.current?false:undefined);
   async function create(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); if (!drone) return;
+    e.preventDefault(); if (!drone||saveLock.current) return;
     const fields = new FormData(e.currentTarget);
     const title = String(fields.get('name') || '').trim();
     if (!title || title.length > 120) { setError(t("Назва: від 1 до 120 символів.")); return; }
+    saveLock.current=true;
     try {
+      if(usbKind==='dump'&&fullBaseline(drone.snapshots))throw new Error(t('Повний дамп уже є. Зчитайте diff all.'));
       const parsed = parseCli(draft);
-      if (!parsed.entries.size && !parsed.unsupported.length) throw new Error(t("Вставте конфігурацію CLI."));
-      const snapshot: Snapshot = { id: crypto.randomUUID(), name:title, notes: String(fields.get('notes') || ''), cli: draft, date: new Date().toISOString() };
-      if (await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: [...d.snapshots, snapshot] } : d))) { setNext(snapshot.id); setCreating(false); setScreen('list'); setPreview(false); setDraft(''); setError(''); }else setError(t('Не вдалося зберегти конфігурацію.'));
+      if (!parsed.entries.size && !parsed.unsupported.length) if(!usbKind||!parsed.version)throw new Error(t("Вставте конфігурацію CLI."));
+      const snapshot: Snapshot = { id: crypto.randomUUID(), name:title, notes: String(fields.get('notes') || ''), cli: draft, date: new Date().toISOString(), ...(usbKind?{captureKind:usbKind}:{}) };
+      if (await onChange(drones.map(d => d.id === drone.id ? { ...d, snapshots: [...d.snapshots, snapshot] } : d))) { setNext(snapshot.id); setCreating(false); setScreen('list'); setPreview(false); setDraft(''); setUsbKind(undefined); setError(''); }else setError(t('Не вдалося зберегти конфігурацію.'));
     } catch (e) { setError(e instanceof Error ? e.message : t("Помилка імпорту")); }
+    finally{saveLock.current=false;}
   }
   async function importNativeCli(){try{const text=await openNativeFile('cli');if(text!==null){setDraft(text);setError('');}}catch(error){setError(error instanceof Error?error.message:t("Не вдалося імпортувати CLI."));}}
   async function exportCli(share=false){if(!b)return;try{await saveText(b.cli,`${b.id}.txt`,'text/plain',share);}catch(error){setError(error instanceof Error?error.message:t("Помилка експорту."));}}
@@ -74,12 +97,14 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
     <header className="android-screen-heading"><div><h1>{t(screen==='compare'?'Порівняння':'Конфігурації')}</h1><small>{drone.name}</small></div></header>
     {error&&!creating&&<p role="alert" className="warning">{error}</p>}
     {screen==='list'&&<>
-      <div className="android-row-group">{[...snapshots].reverse().map(snapshot=><button className="android-list-link" key={snapshot.id} onClick={()=>{setNext(snapshot.id);setScreen('detail');}}>
-        <span><strong>{snapshot.name}{snapshot.verified&&' ✓'}</strong><small>{new Date(snapshot.date).toLocaleString(locale)} · Betaflight {parseCli(snapshot.cli).version||'—'}</small>{snapshot.notes&&<small className="android-line-preview">{snapshot.notes}</small>}</span><Icon name="chevron"/>
+      <div className="android-row-group">
+        <div className="android-config-baseline" role="status"><strong>{t(baseline?'Повний дамп уже в історії':'Повного дампа ще немає')}</strong><small>{baseline?t('Наступне зчитування: тільки diff all'):t('Наступне зчитування: повний дамп')}</small></div>
+      {[...snapshots].sort((l,r)=>Date.parse(r.date)-Date.parse(l.date)).map(snapshot=><button disabled={reading} className="android-list-link" key={snapshot.id} onClick={()=>{const savedBase=fullBaseline(snapshots,snapshot.date);if(captureKind(snapshot)==='diff'&&savedBase)openCompare(savedBase.id,snapshot.id);else{setNext(snapshot.id);setScreen('detail');}}}>
+        <span><strong>{snapshot.name}{snapshot.verified&&' ✓'}{captureKind(snapshot)&&<code className="android-config-chip">{captureKind(snapshot)==='dump'?'dump all':'diff all'}</code>}</strong><small>{new Date(snapshot.date).toLocaleString(locale)} · Betaflight {parseCli(snapshot.cli).version||'—'}</small>{snapshot.notes&&<small className="android-line-preview">{snapshot.notes}</small>}</span><Icon name="chevron"/>
       </button>)}</div>
       {!snapshots.length&&<p>{t('Конфігурацій ще немає')}</p>}
-      <div className="android-screen-action"><button disabled={snapshots.length<2} onClick={()=>openCompare()}>{t('Порівняти')}</button></div>
-      <div className="android-screen-action"><button className="primary" onClick={()=>{setName('');setNotes('');setDraft('');setPreview(false);setCreating(true);}}>{t('+ Конфіг')}</button></div>
+      <div className="android-screen-action"><button disabled={reading||snapshots.length<2} onClick={()=>openCompare()}>{t('Порівняти')}</button></div>
+      <div className="android-screen-action"><button className="primary" disabled={reading} onClick={()=>void startUsbImport()}>{t(reading?'Зчитую конфігурацію…':'Зчитати через USB')}</button><button disabled={reading} onClick={()=>{setUsbKind(undefined);setName('');setNotes('');setDraft('');setPreview(false);setCreating(true);}}>{t('+ Конфіг')}</button></div>
     </>}
     {screen==='detail'&&b&&<>
       <h2>{b.name}</h2>
@@ -100,6 +125,7 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
         <strong role="status">{t('Параметрів зі змінами: {0}',[changedCount])}</strong>
         <button type="button" onClick={changeCompareMode}>{t(showAll?'Показати лише зміни':'Показати весь конфіг')}</button>
       </div>
+      {captureKind(b)==='diff'&&<div className="android-config-baseline"><span>{t('Базовий snapshot')}: {new Date(a.date).toLocaleString(locale)}</span><small>{t('Показано лише параметри, присутні в diff all.')}</small><details><summary>{t('Переглянути оригінал CLI')}</summary><pre className="android-cli-original">{b.cli}</pre></details></div>}
       <div className="android-filter-fields">
         <label>{t('Базовий snapshot')}<select value={a.id} onChange={event=>setBase(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>{t('Порівняти з')}<select value={b.id} onChange={event=>setNext(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -129,9 +155,9 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
       {error&&<p role="alert" className="warning">{error}</p>}
       <label>{t('Назва')}<input name="name" required maxLength={120} value={name} onChange={event=>setName(event.target.value)}/></label>
       {!preview&&<button type="button" onClick={()=>void importNativeCli()}>{t('Вибрати файл')}</button>}
-      <label>{t('Вставити CLI')}<textarea required readOnly={preview} rows={12} spellCheck={false} value={draft} onChange={event=>setDraft(event.target.value)}/></label>
+      <label>{t('Вставити CLI')}<textarea required readOnly={preview||!!usbKind} rows={12} spellCheck={false} value={draft} onChange={event=>setDraft(event.target.value)}/></label>
       <label>{t('Примітка (необов’язково)')}<textarea name="notes" maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
-      <div className="actions"><button className="primary" type="submit">{t(preview?'Зберегти':'Переглянути')}</button><button type="button" onClick={()=>preview?setPreview(false):close()}>{t(preview?'Назад':'Скасувати')}</button></div>
+      <div className="actions"><button className="primary" type="submit">{t(preview?'Зберегти':'Переглянути')}</button><button type="button" onClick={()=>preview&&!usbKind?setPreview(false):close()}>{t(preview&&!usbKind?'Назад':'Скасувати')}</button></div>
     </EditorForm>}
   </section>;
   return <div className="shell"><aside><p className="eyebrow drone-models-title"><Icon name="drone"/>DRONE MODELS</p>{drones.map(d => <button key={d.id} className={'model ' + (d.id === drone?.id ? 'active' : '')} onClick={() => { if (creating && !confirm(t("Закрити незбережений snapshot?"))) return; onSelect(d.id); setBase(''); setNext(''); setCreating(false); }}><strong>{d.name}</strong><small>{d.inventoryId || d.fc || t("Нова модель")} · {d.snapshots.length} CLI</small></button>)}<button onClick={() => onOpenCabinet('')}>{t("Усі дрони")}</button><p className="privacy">{t("Усі конфігурації прив’язані до картки дрона.")}</p></aside><main>{!creating&&error && <p role="alert" className="warning">{error}</p>}

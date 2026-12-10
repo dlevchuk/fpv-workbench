@@ -1,9 +1,10 @@
+import type {CaptureKind} from './config-capture.ts';
 import {t} from './i18n.ts';
 import {decodeSimulatorSessions, type SimulatorSession} from './simulator-sessions.ts';
 export type {SimulatorSession} from './simulator-sessions.ts';
 export type DroneFlight = { id: string; date: string; durationSeconds: number; notes: string; createdAt: string; reflection?: {wentWell:string; nextTime:string} };
 export type NoteCommit = { modifiedAt?: string | null; id: string; title: string; body: string; author: string; createdAt: string | null };
-export type Snapshot = { id: string; name: string; notes: string; cli: string; date: string; verified?: boolean };
+export type Snapshot = { id: string; name: string; notes: string; cli: string; date: string; verified?: boolean; captureKind?:CaptureKind };
 export const droneStatuses = {
   ready: t("Готовий до польоту"), maintenance: t("На обслуговуванні"), archived: t("В архіві"),
 };
@@ -62,14 +63,16 @@ function validateStatusChanges(input:unknown):DroneStatusChange[]{
 function validateDrone(input: unknown, legacy: boolean, migrating: boolean): Drone {
   const d = object(input);
   if (!Array.isArray(d.snapshots)) throw new Error(t("Відсутня історія конфігурацій."));
-  const snapshots = d.snapshots.map(input => {
+  const snapshots = d.snapshots.map((input):Snapshot => {
     const s = object(input);
     const cli = text(s.cli, 524288, true);
     if (new TextEncoder().encode(cli).length > 524288) throw new Error('CLI exceeds 512 KiB');
     const created = date(s.date);
     if (!created) throw new Error(t("Відсутня дата конфігурації."));
     if (s.verified !== undefined && typeof s.verified !== 'boolean') throw new Error(t("Некоректна позначка перевірки конфігурації."));
-    return { ...(s.verified === undefined ? {} : { verified: s.verified }), id: text(s.id, 200, true), name: text(s.name, 120, true), notes: text(s.notes, 8000), cli, date: created };
+    const kind = s.captureKind;
+    if(kind!==undefined&&kind!=='dump'&&kind!=='diff')throw new Error(t("Некоректний тип знімка."));
+    return { ...(kind===undefined?{}:{captureKind:kind}), ...(s.verified === undefined ? {} : { verified: s.verified }), id: text(s.id, 200, true), name: text(s.name, 120, true), notes: text(s.notes, 8000), cli, date: created };
   });
   uniqueIds(snapshots);
   const legacyNotes = text(d.notes, 8000);
