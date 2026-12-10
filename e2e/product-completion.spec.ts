@@ -7,7 +7,10 @@ test('updates require an explicit request and expose newer preview APKs',async({
  await page.route('https://api.github.com/**',async route=>{
   requests++;
   expect(route.request().headers().authorization).toBeUndefined();
-  await route.fulfill({json:[{tag_name:'v9.0.0-rc.1',prerelease:true,draft:false,published_at:'2026-12-04T00:00:00Z',body:'Release notes',assets:[{name:'app.apk',browser_download_url:'https://github.com/dlevchuk/fpv-workbench/releases/download/v9.0.0-rc.1/app.apk'}]}]});
+  await route.fulfill({json:[{tag_name:'v9.0.0-rc.1',prerelease:true,draft:false,published_at:'2026-12-04T00:00:00Z',body:'Release notes',assets:[
+   {name:'fpv-workbench-9.0.0-rc.1-android.apk',size:14_000_000,browser_download_url:'https://github.com/dlevchuk/fpv-workbench/releases/download/v9.0.0-rc.1/fpv-workbench-9.0.0-rc.1-android.apk'},
+   {name:'SHA256SUMS',browser_download_url:'https://github.com/dlevchuk/fpv-workbench/releases/download/v9.0.0-rc.1/SHA256SUMS'},
+  ]}]});
  });
  await page.goto('/');
  await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
@@ -23,7 +26,33 @@ test('updates require an explicit request and expose newer preview APKs',async({
  await expect(page.getByText('Ще не перевіряли',{exact:true})).toBeVisible();
  expect(requests).toBe(1);
  await page.getByRole('button',{name:'Перевірити оновлення',exact:true}).click();
- await expect(page.getByRole('link',{name:'Завантажити APK'})).toHaveAttribute('href',/v9.0.0-rc.1/);
+ const calls=()=>page.evaluate(()=>(window as NativeWindow).nativeState.updateCalls.map(item=>item.method));
+ const button=page.getByRole('button',{name:'Завантажити й встановити'});
+ await expect(button).toBeVisible();
+ await expect(page.getByText('Release notes',{exact:true})).toBeVisible();
+ await expect(page.getByText('Розмір APK: 14 МБ',{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Відкрити реліз на GitHub'})).toHaveAttribute('href',/\/releases\/tag\/v9.0.0-rc.1$/);
+ expect(requests).toBe(2);
+ expect(await calls()).toEqual([]);
+ await page.evaluate(()=>(window as NativeWindow).nativeState.updateFailure=true);
+ await button.click();
+ await expect(page.getByRole('alert')).toHaveText('APK не пройшов перевірку. Встановлення не розпочато.');
+ expect(await calls()).toEqual(['prepare']);
+ await page.evaluate(()=>(window as NativeWindow).nativeState.updateFailure=false);
+ await button.click();
+ await expect(page.getByText('Перевірена збірка: 99')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Налаштування дозволу Android'})).toBeVisible();
+ expect(await calls()).toEqual(['prepare','prepare','install']);
+ await page.getByRole('button',{name:'Налаштування дозволу Android'}).click();
+ await page.evaluate(()=>(window as NativeWindow).nativeState.updatePermission=true);
+ await page.getByRole('button',{name:'Відкрити встановлення'}).click();
+ await expect(page.getByText('Підтвердьте оновлення в системному вікні Android.')).toBeVisible();
+ expect(await calls()).toEqual(['prepare','prepare','install','openInstallSettings','install']);
+ await page.reload();
+ await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
+ await page.getByRole('button',{name:'Оновлення',exact:true}).click();
+ await expect(preview).toBeChecked();
+ expect(await calls()).toEqual([]);
  expect(requests).toBe(2);
 });
 

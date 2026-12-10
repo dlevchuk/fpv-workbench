@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WorkbenchStoragePlugin.class);
         registerPlugin(WorkbenchFilesPlugin.class);
         registerPlugin(WorkbenchUsbPlugin.class);
+        registerPlugin(WorkbenchUpdatePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
