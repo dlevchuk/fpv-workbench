@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_title">FPV Workbench</string>
+    <string name="widget_title">Quadlog</string>
     <string name="widget_record_flight">Record flight</string>
     <string name="widget_record_simulator">Simulator</string>
     <string name="widget_no_board">No recent board</string>

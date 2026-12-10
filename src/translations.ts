@@ -3,6 +3,7 @@ import {weatherRefreshEnglish} from './weather-refresh-translations.ts';
 import {achievementEnglish} from './achievement-translations.ts';
 
 export const english:Record<string,string>={
+"FPV журнал":"FPV journal",
  'Розгорнути':'Expand',
  'Згорнути':'Collapse',
 "Зчитати через USB":"Read over USB",
@@ -420,7 +421,7 @@ export const english:Record<string,string>={
  "Змінено": "Changed",
  "Змінено:": "Edited:",
  "Змініть запит або статус.": "Change your search or status filter.",
- "Знайомство з Workbench": "Workbench walkthrough",
+ "Знайомство з Quadlog": "Workbench walkthrough",
  "Знайти місце": "Find place",
  "Зняти позначку «Перевірена»": "Unmark as verified",
  "Кабінет · локальне сховище": "Inventory · local storage",

@@ -15,7 +15,7 @@ test('demo comparison and quick flights leave personal records and places unchan
   }, { personal, places, cabinetKey, placesKey });
   await page.goto('/?demo=1');
 
-  const guide = page.getByRole('navigation', { name: 'Знайомство з Workbench' });
+  const guide = page.getByRole('navigation', { name: 'Знайомство з Quadlog' });
   await guide.getByRole('button', { name: /1\. Обрати дрон/ }).click();
   await expect(page.getByRole('heading', { name: 'Паспорт та комплектація' })).toBeVisible();
   await guide.getByRole('button', { name: /2\. Переглянути історію/ }).click();
