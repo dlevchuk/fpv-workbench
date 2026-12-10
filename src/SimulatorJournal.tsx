@@ -1,3 +1,4 @@
+import {CompactNoteField} from './CompactNoteField';
 import {useState, type FormEvent} from 'react';
 import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 import {confirmAction} from './AndroidDialogs';
@@ -202,7 +203,7 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,le
         <button type="button" onClick={()=>bump(10)}>{t('+{0} хв',[10])}</button>
         {!draft.id&&ordered.length>0&&<button type="button" onClick={repeat}>{t('Як минулого разу')}</button>}
       </div>
-      <label>{t('Примітка (необов’язково)')}<textarea rows={3} maxLength={8000} value={draft.notes} onChange={e=>setField('notes',e.target.value)}/></label>
+      <CompactNoteField label={t('Примітка (необов’язково)')} maxLength={8000} value={draft.notes} onChange={e=>setField('notes',e.target.value)}/>
       {draft.id&&<button type="button" className="danger-action" disabled={busy||blocked} onClick={()=>void remove()}>{t('Видалити тренування')}</button>}
       </>}
       <div className="actions">

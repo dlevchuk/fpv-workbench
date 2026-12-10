@@ -1,0 +1,34 @@
+import {expect,test} from '@playwright/test';
+import {installNativeBridge} from './native-bridge';
+
+test('a compact Android note expands and preserves multiline text across collapse and save',async({page})=>{
+ await installNativeBridge(page);
+ await page.setViewportSize({width:360,height:640});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Льотний журнал',exact:true}).click();
+ await page.getByRole('button',{name:'Симулятор',exact:true}).click();
+ await page.getByRole('button',{name:'Додати тренування',exact:true}).click();
+ const form=page.getByRole('form',{name:'Нове тренування'});
+ const label='Примітка (необов’язково)';
+ const note=form.getByLabel(label,{exact:true});
+ const expand=form.getByRole('button',{name:'Розгорнути · '+label});
+ const collapse=form.getByRole('button',{name:'Згорнути · '+label});
+ await expect(note).toHaveAttribute('rows','1');
+ await expect(expand).toHaveAttribute('aria-expanded','false');
+ const originalHeight=(await note.boundingBox())!.height;
+ await expand.focus();
+ await expand.press('Space');
+ await expect(collapse).toBeFocused();
+ await expect(collapse).toHaveAttribute('aria-expanded','true');
+ expect((await note.boundingBox())!.height).toBeGreaterThan(originalHeight);
+ await note.fill('Перший рядок\nДругий рядок');
+ await collapse.click();
+ await expect(note).toHaveAttribute('rows','1');
+ await expect(note).toHaveValue('Перший рядок\nДругий рядок');
+ await form.getByRole('button',{name:'+5 хв',exact:true}).click();
+ await form.getByRole('button',{name:'Зберегти тренування',exact:true}).click();
+ await page.getByRole('button',{name:/Liftoff.*Перший рядок/}).click();
+ const edit=page.getByRole('form',{name:'Редагувати тренування'});
+ await expect(edit.getByLabel(label,{exact:true})).toHaveValue('Перший рядок\nДругий рядок');
+ await expect(edit.getByRole('button',{name:'Розгорнути · '+label})).toHaveAttribute('aria-expanded','false');
+});
