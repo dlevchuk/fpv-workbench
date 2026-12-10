@@ -2,7 +2,7 @@
 
 Android-застосунок використовує ті самі React-екрани, parser Betaflight та моделі даних, що й вебверсія. Capacitor пакує `dist-android/` усередину APK; `server.url` не використовується. Локальні екрани й калькулятор працюють без вебсайту; погоді потрібна мережа.
 
-Поточна тестова версія: **0.3.0**, app ID `com.dlevchuk.fpvworkbench`. Capacitor 8, Android 8.0+ (API 26), compile/target SDK 36, Java 21.
+App ID: `com.dlevchuk.fpvworkbench`. Capacitor 9, Android 8.0+ (API 26), compile/target SDK 37, Java 21.
 
 ## Постійне сховище
 
@@ -65,7 +65,7 @@ Browser bridge-тести та емулятор не замінюють пере
 
 ## Локальна розробка
 
-Потрібні Node.js 24, Android SDK 36 та JDK 21; `ANDROID_HOME` або незакомічений `android/local.properties` має вказувати на SDK.
+Потрібні Node.js 24, Android SDK 37 (`platforms;android-37.0`) та JDK 21; `ANDROID_HOME` або незакомічений `android/local.properties` має вказувати на SDK.
 
 ```sh
 npm ci

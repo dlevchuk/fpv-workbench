@@ -8,8 +8,11 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
     groups:
+      capacitor:
+        patterns: ['@capacitor/*']
       npm-minor-and-patch:
         patterns: ['*']
+        exclude-patterns: ['@capacitor/*']
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
