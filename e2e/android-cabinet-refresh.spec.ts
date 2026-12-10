@@ -76,9 +76,12 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await expect(page.getByRole('button',{name:'Додати політ для Test quad',exact:true})).toBeEnabled();
 });
 
-test('Android registry controls stay aligned and sorting opens an in-app dialog',async({page},testInfo)=>{
+test('Android registry controls stay aligned and default sorting lives in Settings',async({page},testInfo)=>{
  await installNativeBridge(page);
- const seed={...emptyCabinet(),drones:[{...newDrone(),name:'Registry fixture',model:'Sample'}]};
+ const seed={...emptyCabinet(),drones:[
+  {...newDrone(),name:'Alpha fixture',model:'Sample',updatedAt:'2026-11-02T00:00:00Z'},
+  {...newDrone(),name:'Zulu fixture',model:'Sample',updatedAt:'2026-11-03T00:00:00Z'},
+ ]};
  await page.addInitScript(({key,seed})=>{
   if(!sessionStorage.getItem('mock-native-documents'))sessionStorage.setItem('mock-native-documents',JSON.stringify({[key]:JSON.stringify(seed)}));
  },{key:storageKey,seed});
@@ -87,7 +90,6 @@ test('Android registry controls stay aligned and sorting opens an in-app dialog'
  const status=page.getByRole('group',{name:'Фільтр за статусом'});
  const buttons=status.getByRole('button');
  const search=page.getByRole('searchbox',{name:'Пошук у реєстрі'});
- const more=page.getByRole('button',{name:'Додаткові дії',exact:true});
  await expect(buttons).toHaveCount(3);
  const geometry=()=>buttons.evaluateAll(elements=>elements.map(el=>{
   const rect=el.getBoundingClientRect();
@@ -106,22 +108,20 @@ test('Android registry controls stay aligned and sorting opens an in-app dialog'
  }
  expect(row[0].x).toBeCloseTo(searchBox.x,0);
  expect(row[2].x+row[2].width).toBeCloseTo(searchBox.x+searchBox.width,0);
- await more.click();
- const sort=page.getByRole('button',{name:'Сортування',exact:true});
+ const rowNames=page.locator('.android-drone-row-text strong');
+ await expect(rowNames).toHaveText(['Zulu fixture','Alpha fixture']);
+ const sort=page.getByRole('button',{name:'Сортування за замовчуванням',exact:true});
  const archive=page.getByRole('button',{name:'Архів',exact:true});
- await expect(sort).toHaveAccessibleDescription('Нещодавно використані');
+ await expect(sort).toHaveCount(0);
  await expect(archive).toBeVisible();
- const sortBox=(await sort.boundingBox())!;
- const archiveBox=(await archive.boundingBox())!;
- expect(sortBox.x).toBeCloseTo(archiveBox.x,0);
- expect(sortBox.width).toBeCloseTo(archiveBox.width,0);
- expect(sortBox.height).toBeCloseTo(archiveBox.height,0);
- expect(sortBox.y-row[0].y-row[0].height).toBeGreaterThanOrEqual(8);
  const shot=testInfo.outputPath('android-registry-controls.png');
  await page.screenshot({path:shot});
  await testInfo.attach('Android registry controls',{path:shot,contentType:'image/png'});
+ const nav=page.getByRole('navigation',{name:'Навігація Android'});
+ await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
+ await expect(sort).toHaveAccessibleDescription('Нещодавно використані');
  await sort.click();
- const dialog=page.getByRole('dialog',{name:'Сортування',exact:true});
+ const dialog=page.getByRole('dialog',{name:'Сортування за замовчуванням',exact:true});
  await dialog.getByRole('button',{name:'Назва',exact:true}).click();
  await expect(dialog).toBeHidden();
  await expect(sort).toBeFocused();
@@ -129,9 +129,14 @@ test('Android registry controls stay aligned and sorting opens an in-app dialog'
  await sort.click();
  await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
  await expect(sort).toHaveAccessibleDescription('Назва');
+ await nav.getByRole('button',{name:'Дрони',exact:true}).click();
+ await expect(rowNames).toHaveText(['Alpha fixture','Zulu fixture']);
+ await page.reload();
+ await expect(rowNames).toHaveText(['Alpha fixture','Zulu fixture']);
  await archive.click();
  await expect(page.getByRole('heading',{name:'Архів',exact:true})).toBeVisible();
  await expect(status).toBeHidden();
+ await expect(page.getByText('Архів порожній')).toBeVisible();
  await page.getByRole('button',{name:'Назад',exact:true}).click();
 
  await page.setViewportSize({width:320,height:800});

@@ -1,4 +1,4 @@
-# FPV Workbench contribution workflow
+# Quadlog contribution workflow
 
 - Read `CONTRIBUTING.md` before changing the repository.
 - Work on a focused feature/fix/chore branch. Never commit or push directly to `main`.

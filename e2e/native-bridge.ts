@@ -1,14 +1,14 @@
 import type {Page} from '@playwright/test';
-export type NativeState={listeners:Record<string,()=>void>;shortcutListeners:Record<string,(event:{url:string})=>void>;minimized:number;storageWrites:number;failWrite:boolean;exports:{text:string;base64?:string;name:string;mime:string;mode:string}[];files:Record<string,string>;cancelFile:boolean;locationAllowed:boolean;locationRequests:number;positions:number;systemBars:string[];usbKinds: string[];usbFailure:boolean};
+export type NativeState={listeners:Record<string,()=>void>;shortcutListeners:Record<string,(event:{url:string})=>void>;minimized:number;storageWrites:number;failWrite:boolean;exports:{text:string;base64?:string;name:string;mime:string;mode:string}[];files:Record<string,string>;cancelFile:boolean;locationAllowed:boolean;locationRequests:number;positions:number;systemBars:string[];usbKinds: string[];usbFailure:boolean;updateCalls:{method:string;tag:string}[];updatePermission:boolean;updateFailure:boolean};
 export type NativeWindow=Window&{androidBridge:object;nativeState:NativeState;Capacitor:object};
 export async function installNativeBridge(page:Page,launchUrl?:string,retainedColdEvent=false){
  await page.addInitScript(({launchUrl,retainedColdEvent})=>{
   const win=window as NativeWindow;
-  win.androidBridge={};win.nativeState={listeners:{},shortcutListeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0,systemBars:[],usbKinds:[],usbFailure:false};
+  win.androidBridge={};win.nativeState={listeners:{},shortcutListeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0,systemBars:[],usbKinds:[],usbFailure:false,updateCalls:[],updatePermission:false,updateFailure:false};
   let id=0;
   const promise=(name:string)=>({name,rtype:'promise'});
   win.Capacitor={
-   PluginHeaders:[{name:'WorkbenchUsb',methods:[promise('read')]},{name:'SystemBars',methods:[promise('setStyle')]},{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp'),promise('getInfo'),promise('getLaunchUrl')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write'),promise('commit'),promise('reset')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share'),promise('putPhoto'),promise('readPhoto'),promise('removePhoto')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
+   PluginHeaders:[{name:'WorkbenchUpdate',methods:[promise('prepare'),promise('install'),promise('openInstallSettings')]},{name:'WorkbenchUsb',methods:[promise('read')]},{name:'SystemBars',methods:[promise('setStyle')]},{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp'),promise('getInfo'),promise('getLaunchUrl')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write'),promise('commit'),promise('reset')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share'),promise('putPhoto'),promise('readPhoto'),promise('removePhoto')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
    nativeCallback:(_plugin:string,method:string,options:{eventName:string},callback:(event?:{url:string})=>void)=>{if(method!=='addListener')throw new Error('Unexpected callback');const key=String(++id);if(options.eventName==='appUrlOpen'){
      win.nativeState.shortcutListeners[key]=callback;
      if(retainedColdEvent&&launchUrl&&!sessionStorage.getItem('mock-retained-launch-delivered')){
@@ -23,6 +23,15 @@ export async function installNativeBridge(page:Page,launchUrl?:string,retainedCo
      if(state.usbFailure)throw Object.assign(new Error('USB read failed'),{code:'USB_READ'});
      const name=options.kind==='dump'?'Original':'Updated';
      return {cli:'# version\n# Betaflight / TEST (TEST) 4.5.2\nset craft_name = '+name+'\nsave\n'};
+    }
+    if(plugin==='WorkbenchUpdate'){
+     state.updateCalls.push({method,tag:String(options.tag)});
+     if(method==='prepare'){
+      if(state.updateFailure)throw Object.assign(new Error('Checksum mismatch'),{code:'UPDATE_INVALID'});
+      return {build:'99'};
+     }
+     if(method==='install')return {needsPermission:!state.updatePermission};
+     if(method==='openInstallSettings')return;
     }
     if(plugin==='SystemBars'){state.systemBars.push(options.style as string);return;}
     if(plugin==='App'){

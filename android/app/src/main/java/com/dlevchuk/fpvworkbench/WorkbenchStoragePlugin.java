@@ -14,7 +14,7 @@ public class WorkbenchStoragePlugin extends Plugin {
     @PluginMethod public void reset(PluginCall call){
         if(!"ВИДАЛИТИ".equals(call.getString("confirmation"))){call.reject("Confirmation required","INVALID_INPUT");return;}
         getBridge().execute(()->{try{database.reset();
-            WorkbenchWidget.reset(getContext());
+            WorkbenchWidget.refresh(getContext());
             deleteOwned(new java.io.File(getContext().getFilesDir(),"photos"));
             deleteOwned(new java.io.File(getContext().getCacheDir(),"exports"));
             deleteOwned(new java.io.File(getContext().getCacheDir(),"pending-exports"));call.resolve();

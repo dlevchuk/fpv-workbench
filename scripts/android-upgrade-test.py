@@ -1,4 +1,4 @@
-"""Verify clean installation and current-schema persistence on a disposable CI emulator."""
+"""Verify an in-place signed upgrade and data persistence on a disposable CI emulator."""
 import json
 import os
 from pathlib import Path
@@ -35,10 +35,10 @@ def main():
     installed = adb('shell', 'pm', 'list', 'packages', PACKAGE)
     if ('package:' + PACKAGE).encode() in installed:
         adb('uninstall', PACKAGE)
-    adb('install', sys.argv[2])
+    adb('install', sys.argv[1])
     adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
     adb('shell', 'am', 'force-stop', PACKAGE)
-    raw = json.dumps({'version': 3, 'profile': {'name': ''}, 'drones': []})
+    raw = json.dumps({'version': 3, 'profile': {'name': 'Upgrade fixture', 'priorSimulatorSeconds': 3600}, 'drones': []})
     places = '[{"id":"upgrade-field","name":"Test field","latitude":50.0,"longitude":30.0}]'
     with tempfile.TemporaryDirectory() as temp:
         db = Path(temp) / 'seed.db'
@@ -48,7 +48,8 @@ def main():
             connection.execute('PRAGMA user_version = 1')
         adb('shell', 'run-as', PACKAGE, 'mkdir', '-p', 'databases')
         adb('shell', '-T', 'run-as', PACKAGE, 'dd', 'of=databases/fpv-workbench.db', input=db.read_bytes())
-        # Restart the clean-installed app with a valid current-schema document.
+        # Upgrade in place; deleting or replacing the package would lose the seeded documents.
+        assert b'Success' in adb('install', '-r', sys.argv[2])
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
         def wait_for_screen(*labels):
             path = '/sdcard/upgrade-window.xml'
@@ -84,7 +85,7 @@ def main():
         assert actual[KEY] == raw, 'Startup changed the current-schema document.'
         assert actual[PLACES] == places
 
-    print('PASS: clean signed APK routes native shortcuts on cold and warm launches and preserves current-schema documents.')
+    print('PASS: signed in-place update routes native shortcuts and preserves simulator history, SQLite data and saved places.')
 
 
 if __name__ == '__main__':

@@ -124,11 +124,11 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
 
-      - name: Fetch the published migration baseline
+      - name: Fetch the published v0.8.1 upgrade baseline
         if: github.event_name != 'pull_request'
         run: |
-          curl --fail --location --max-time 60 --max-filesize 30000000 --output "$RUNNER_TEMP/fpv-baseline.apk" https://github.com/dlevchuk/fpv-workbench/releases/download/v0.3.0/fpv-workbench-0.3.0-android.apk
-          printf '%s  %s\n' ae6d126563fe7e205bc0110ef033923d8a2e031fdc0284caeaa6edf76784cb49 "$RUNNER_TEMP/fpv-baseline.apk" | sha256sum --check
+          curl --fail --location --max-time 60 --max-filesize 30000000 --output "$RUNNER_TEMP/fpv-baseline.apk" https://github.com/dlevchuk/fpv-workbench/releases/download/v0.8.1/fpv-workbench-0.8.1-android.apk
+          printf '%s  %s\n' d79ca9b63ec6b5d948cfa89388f5368432c9e53114b45c5d1bde2016dbf1deeb "$RUNNER_TEMP/fpv-baseline.apk" | sha256sum --check
 
       - name: Build APKs with the stable preview signature
         id: preview
@@ -152,7 +152,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: sudo chmod a+rw /dev/kvm
 
-      - name: Verify native SQLite persistence on Android
+      - name: Verify SQLite persistence and signed upgrade on Android
         if: github.event_name != 'pull_request'
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -228,6 +228,6 @@ jobs:
           gh release create "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --prerelease --title "FPV Workbench $VERSION · Android preview" \
+            --prerelease --title "Quadlog $VERSION · Android preview" \
             --notes-file "docs/releases/v$VERSION.md" \
             "release/fpv-workbench-$VERSION-android.apk" release/SHA256SUMS

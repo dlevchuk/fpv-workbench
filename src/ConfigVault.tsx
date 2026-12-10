@@ -1,3 +1,4 @@
+import {CompactNoteField} from './CompactNoteField';
 import {captureComparison,captureKind,detectCliCaptureKind,fullBaseline,type CaptureKind} from './config-capture';
 import {readBetaflight} from './betaflight-usb';
 import {chooseAction,confirmAction,promptAction} from './AndroidDialogs';
@@ -209,7 +210,7 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
         <AndroidPreferencePicker title={t('Тип конфігурації')} value={manualKind??'unknown'} choices={typeChoices} onChange={next=>setManualKind(next==='unknown'?undefined:next)}/>
       </div>}
       <label>{t('Вставити CLI')}<textarea required readOnly={preview||!!usbKind} rows={12} spellCheck={false} value={draft} onChange={event=>{setDraft(event.target.value);setManualKind(undefined);}}/></label>
-      <label>{t('Примітка (необов’язково)')}<textarea name="notes" maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
+      <CompactNoteField label={t('Примітка (необов’язково)')} name="notes" maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/>
       <div className="actions"><button className="primary" type="submit">{t(preview?'Зберегти':'Переглянути')}</button><button type="button" onClick={()=>preview&&!usbKind?setPreview(false):close()}>{t(preview&&!usbKind?'Назад':'Скасувати')}</button></div>
     </EditorForm>}
   </section>;

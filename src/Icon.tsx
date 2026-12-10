@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'more' | 'back' | 'tools' | 'drone' | 'explorer' | 'home' | 'inventory' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location' | 'book' | 'external' | 'settings';
+export type IconName = 'search' | 'more' | 'back' | 'tools' | 'drone' | 'explorer' | 'home' | 'inventory' | 'archive' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location' | 'book' | 'external' | 'settings';
 const shapes: Record<IconName, ReactNode> = {
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,
   more: <><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></>,
@@ -17,6 +17,7 @@ const shapes: Record<IconName, ReactNode> = {
   explorer: <><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 5V3h10M9 5v15"/></>,
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-7h4v7"/></>,
   inventory: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6m6-6v6M9 15h6"/></>,
+  archive: <><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></>,
   terminal: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></>,
   radio: <><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"/><circle cx="12" cy="12" r="2"/></>,
   chevron: <path d="m9 6 6 6-6 6"/>,

@@ -93,6 +93,10 @@ cd android
 
 Підписані APK доступні у [Releases](https://github.com/dlevchuk/fpv-workbench/releases). Виберіть реліз і файл `fpv-workbench-<version>-android.apk` у **Assets**; поруч є `SHA256SUMS`. На відміну від CI-артефактів, assets релізу не мають семиденного строку зберігання. Репозиторій публічний; APK можна завантажити без входу.
 
+На Android відкрийте **Налаштування → Оновлення → Перевірити оновлення**. За бажанням увімкніть «Тестові версії»; вибір зберігається лише на пристрої. Для нової версії екран показує розмір APK і короткі примітки. Кнопка **Завантажити й встановити** завантажує тільки офіційний APK з GitHub Releases, перевіряє SHA-256, ідентифікатор пакета, номер збірки та відповідність підпису встановленому застосунку. APK передається системному інсталятору лише після перевірок; підтвердження встановлення залишається за користувачем.
+
+За потреби Android попросить дозвіл на встановлення з цього застосунку. Надайте його лише якщо хочете продовжити, поверніться і натисніть «Відкрити встановлення». Якщо розділ оновлень не може підготувати APK, можна відкрити сторінку релізу. Немає фонових перевірок або завантажень.
+
 Для наступного випуску:
 
 1. У PR оновіть версію `package.json` / `package-lock.json`, `versionName` і збільште `versionCode` в `android/app/build.gradle`; додайте `docs/releases/v<version>.md`.
@@ -114,3 +118,9 @@ See [Android shortcuts and board history](android-shortcuts-and-history.md) for 
 ## Inventory v3 and ZIP
 
 The Graphite inventory update introduces schema v3, persistent private photos, Ukrainian/English/system language selection, full-screen editors and ZIP backup/restore. Web documents use IndexedDB transactions; Android remains SQLite. Migration keeps an exact internal rollback copy before replacing the original document. See [cabinet v3](cabinet-v3.md) for limits, compatibility and recovery behavior. Full CI now tests upgrade from the published v0.3.0 APK, pinned by SHA-256.
+
+### Основа хмар
+
+На графіку хмар суцільна лінія — погодинний прогноз основи від Tomorrow.io (метри над землею), пунктир — приблизний рівень конденсації LCL з температури й точки роси Open-Meteo. Для ясного неба та туману немає умовної висоти; для туману показуємо видимість, якщо вона відома. Значення LCL не є виміряною нижньою межею або авіаційною стелею.
+
+Друге джерело необов’язкове: у «Налаштування → Джерела погоди» задайте власний API-ключ на поточний сеанс, а у відкритому прогнозі натисніть «Завантажити прогноз основи хмар». Лише ця дія передає вибрані координати Tomorrow.io. Ключ і відповідь не записуються в бекап або офлайн-кеш; основний прогноз працює й без ключа. Дані двох джерел зіставляються за погодинним часом UTC.

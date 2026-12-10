@@ -50,6 +50,8 @@ test('prior simulator time can be entered first and counts only in the all-time 
  await prior.click();
  const form=page.getByRole('form',{name:'Минулий наліт',exact:true});
  await expect(form.getByLabel('Дата',{exact:true})).toHaveCount(0);
+ await form.getByRole('button',{name:'Симулятор',exact:true}).click();
+ await page.getByRole('dialog',{name:'Симулятор',exact:true}).getByRole('button',{name:'Uncrashed',exact:true}).click();
  await form.getByLabel('Години',{exact:true}).fill('12');
  await form.getByLabel('Хвилини',{exact:true}).fill('30');
  await form.getByRole('button',{name:'Зберегти минулий наліт',exact:true}).click();
@@ -57,9 +59,9 @@ test('prior simulator time can be entered first and counts only in the all-time 
  const total=page.locator('.android-flight-summary strong');
  await expect(total).toHaveText('12 год 30 хв');
  await expect(page.getByText('Записи за період: 0')).toBeVisible();
- await expect(prior).toBeHidden();
+ await expect(page.getByRole('button',{name:/Uncrashed.*Минулий наліт/})).toBeVisible();
  const savedProfile=await page.evaluate(()=>JSON.parse(JSON.parse(sessionStorage.getItem('mock-native-documents')!)['betaflight-vault:v1']).profile);
- expect(savedProfile.priorSimulatorSeconds).toBe(45000);
+ expect(savedProfile.priorSimulatorTimes).toEqual([{simulator:'Uncrashed',durationSeconds:45000}]);
  expect(savedProfile.simulatorSessions?.length??0).toBe(0);
  expect(savedProfile.achievementUnlocks??[]).not.toContain('first-sim');
  await page.reload();
@@ -77,9 +79,49 @@ test('prior simulator time can be entered first and counts only in the all-time 
  await page.getByRole('button',{name:'Реальні польоти',exact:true}).click();
  await expect(total).toHaveText('0 с');
  await page.getByRole('button',{name:'Симулятор',exact:true}).click();
- await page.getByRole('button',{name:'Редагувати минулий наліт',exact:true}).click();
+ await page.getByRole('button',{name:/Uncrashed.*Минулий наліт/}).click();
  await expect(form.getByLabel('Години',{exact:true})).toHaveValue('12');
  await form.getByLabel('Хвилини',{exact:true}).fill('45');
  await form.getByRole('button',{name:'Зберегти минулий наліт',exact:true}).click();
  await expect(total).toHaveText('12 год 50 хв');
+});
+
+
+test('legacy previous time can be assigned without doubling it, then custom simulator time added separately',async({page})=>{
+ await installNativeBridge(page);
+ await page.addInitScript(()=>{
+  if(!sessionStorage.getItem('mock-native-documents'))sessionStorage.setItem('mock-native-documents',JSON.stringify({
+    'betaflight-vault:v1':JSON.stringify({version:3,profile:{name:'',priorSimulatorSeconds:3600},drones:[]}),
+  }));
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:'Льотний журнал',exact:true}).click();
+ await page.getByRole('button',{name:'Симулятор',exact:true}).click();
+ const total=page.locator('.android-flight-summary strong');
+ const unassigned=page.getByRole('button',{name:/Без симулятора.*Минулий наліт/});
+ await expect(total).toHaveText('1 год');
+ await unassigned.click();
+ const form=page.getByRole('form',{name:'Минулий наліт',exact:true});
+ const picker=form.getByRole('button',{name:'Симулятор',exact:true});
+ const options=page.getByRole('dialog',{name:'Симулятор',exact:true});
+ const save=form.getByRole('button',{name:'Зберегти минулий наліт',exact:true});
+ await expect(picker).toHaveAccessibleDescription('Без симулятора');
+ await picker.click();
+ await options.getByRole('button',{name:'Liftoff',exact:true}).click();
+ await save.click();
+ await expect(unassigned).toHaveCount(0);
+ await expect(total).toHaveText('1 год');
+ await page.getByRole('button',{name:'Внести минулий наліт',exact:true}).click();
+ await form.getByLabel('Хвилини',{exact:true}).fill('30');
+ await save.click();
+ await expect(form.getByRole('alert')).toHaveText(/вже є/);
+ await picker.click();
+ await options.getByRole('button',{name:'Інший симулятор',exact:true}).click();
+ await form.getByLabel('Назва симулятора',{exact:true}).fill('Custom sim');
+ await save.click();
+ await expect(page.getByRole('button',{name:/Custom sim.*Минулий наліт/})).toBeVisible();
+ await expect(total).toHaveText('1 год 30 хв');
+ const state=await page.evaluate(()=>JSON.parse(JSON.parse(sessionStorage.getItem('mock-native-documents')!)['betaflight-vault:v1']).profile);
+ expect(state.priorSimulatorSeconds).toBeUndefined();
+ expect(state.priorSimulatorTimes).toEqual([{simulator:'Liftoff',durationSeconds:3600},{simulator:'Custom sim',durationSeconds:1800}]);
 });

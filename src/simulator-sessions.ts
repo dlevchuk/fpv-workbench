@@ -3,6 +3,26 @@ import {t} from './i18n.ts';
 export type SimulatorSession = {id: string; simulator: string; date: string; durationSeconds: number; notes: string};
 export type SimulatorSessionInput = Omit<SimulatorSession, 'id'>;
 
+export type PriorSimulatorTime = {simulator:string; durationSeconds:number};
+
+function decodeSimulatorName(input:unknown):string {
+  if(typeof input!=='string'||!input.trim()||input.length>80)throw new Error(t('Вкажіть назву симулятора (до 80 символів).'));
+  return input.trim();
+}
+
+export function decodePriorSimulatorTimes(input:unknown):PriorSimulatorTime[] {
+  if(!Array.isArray(input)||input.length>100)throw new Error(t('Некоректний минулий наліт.'));
+  const names=new Set<string>();
+  return input.map(value=>{
+    if(!value||typeof value!=='object'||Array.isArray(value))throw new Error(t('Некоректний минулий наліт.'));
+    const simulator=decodeSimulatorName(value.simulator);
+    const key=simulator.toLowerCase();
+    if(names.has(key))throw new Error(t('Минулий наліт для цього симулятора вже є. Відредагуйте наявний запис.'));
+    names.add(key);
+    return {simulator,durationSeconds:decodePriorSimulatorSeconds(value.durationSeconds)};
+  });
+}
+
 export const maxPriorSimulatorHours=9999;
 
 export function decodePriorSimulatorSeconds(input:unknown):number {
@@ -15,7 +35,7 @@ export function decodePriorSimulatorSeconds(input:unknown):number {
 export function validateSimulatorSession(input: unknown): SimulatorSessionInput {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error(t('Некоректний запис симулятора.'));
   const {simulator, date, durationSeconds, notes} = input as Record<string, unknown>;
-  if (typeof simulator !== 'string' || !simulator.trim() || simulator.length > 80) throw new Error(t('Вкажіть назву симулятора (до 80 символів).'));
+  const simulatorName=decodeSimulatorName(simulator);
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(t('Вкажіть коректну дату тренування.'));
   const parsed = new Date(date + 'T00:00:00Z');
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) throw new Error(t('Вкажіть коректну дату тренування.'));
@@ -23,7 +43,7 @@ export function validateSimulatorSession(input: unknown): SimulatorSessionInput 
     throw new Error(t('Тривалість тренування: від 1 секунди до 24 годин.'));
   }
   if (typeof notes !== 'string' || notes.length > 8000) throw new Error(t('Некоректне або надто довге текстове поле.'));
-  return {simulator: simulator.trim(), date, durationSeconds, notes};
+  return {simulator:simulatorName, date, durationSeconds, notes};
 }
 
 export function decodeSimulatorSessions(input: unknown): SimulatorSession[] {

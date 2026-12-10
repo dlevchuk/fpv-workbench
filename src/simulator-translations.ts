@@ -1,5 +1,8 @@
 export const simulatorEnglish: Record<string, string> = {
   'Години': 'Hours',
+  'Без симулятора': 'No simulator assigned',
+  'Некоректний минулий наліт.': 'Invalid previous simulator time.',
+  'Минулий наліт для цього симулятора вже є. Відредагуйте наявний запис.': 'Previous time for this simulator already exists. Edit the existing entry.',
   'Внести минулий наліт': 'Add previous simulator time',
   'Редагувати минулий наліт': 'Edit previous simulator time',
   'Минулий наліт': 'Previous simulator time',

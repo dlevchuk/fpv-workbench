@@ -12,6 +12,7 @@ import React, { useCallback,useEffect,useLayoutEffect,useRef,useState } from 're
 import { createRoot } from 'react-dom/client';
 import { Workbench, type Page, type DemoStep } from './Workbench';
 import { Cabinet } from './Cabinet';
+import {parseRegistrySort,registrySortKey,type RegistrySort} from './registry-sort';
 import { ConfigVault } from './ConfigVault';
 import { decodeCabinet, emptyCabinet, encodeCabinet, storageKey, type CabinetData, type Drone } from './inventory-store';
 import { createDemoCabinet } from './demo';
@@ -29,6 +30,14 @@ async function readInitial() {
 }
 function App() {
   const [data, setData] = useState(emptyCabinet);
+  const [registrySort,setRegistrySort]=useState<RegistrySort>(()=>{
+    try{return isAndroid?parseRegistrySort(localStorage.getItem(registrySortKey)):'recent';}catch{return 'recent';}
+  });
+  const [registrySortError,setRegistrySortError]=useState('');
+  function changeRegistrySort(next:RegistrySort){
+    try{localStorage.setItem(registrySortKey,next);setRegistrySort(next);setRegistrySortError('');}
+    catch{setRegistrySortError(t('Не вдалося зберегти сортування.'));}
+  }
   const [ready,setReady]=useState(false);
   const [saving,setSaving]=useState(false);
   const [achievementNotice,setAchievementNotice]=useState(0);
@@ -149,9 +158,9 @@ function App() {
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
-  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
+  return <Workbench registrySort={registrySort} registrySortError={registrySortError} onRegistrySortChange={changeRegistrySort} saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
-    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onBack={pressBack} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
+    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} registrySort={registrySort} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onBack={pressBack} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
     vault={<ConfigVault key={`${selected}-${demoAction}-${vaultEntry.revision}`} startCreating={isAndroid&&vaultEntry.create} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}

@@ -1,4 +1,5 @@
 import {DroneCatalog} from './DroneCatalog';
+import type {RegistrySort} from './registry-sort';
 import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 import {applyDronePreset,type PresetKey} from './drone-preset-apply';
 import {readCardDraft,saveCardDraft,clearCardDraft,type CardDraft} from './android-card-draft';
@@ -27,9 +28,10 @@ import {preparePhoto} from './photos';
 import './android-cabinet-refresh.css';
 import {confirmAction,promptAction} from './AndroidDialogs';
 const displayDate=(date:string|null)=>date?new Date(date).toLocaleString(locale):t("Не вказано");
-type Props={active?:boolean;initialTab?:'inventory'|'configs';initialShortcut?:AndroidShortcut;data:CabinetData;selectedId:string;onBack:()=>void;blocked:boolean;demo?:boolean;onSelect:(id:string)=>void;onSave:(data:CabinetData,restore?:boolean,extras?:RestoreExtras)=>Promise<boolean>;onDronesChange:(drones:Drone[])=>Promise<boolean>;onOpenConfigs:(id:string,snapshotId?:string,create?:boolean)=>void};
-export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDronesChange,onOpenConfigs,demo=false,active=true,initialTab='inventory',initialShortcut}:Props){
- const [draft,setDraft]=useState<Drone|null>(null),[query,setQuery]=useState(''),[status,setStatus]=useState('all'),[archive,setArchive]=useState(false),[sort,setSort]=useState('recent');
+type Props={registrySort:RegistrySort;active?:boolean;initialTab?:'inventory'|'configs';initialShortcut?:AndroidShortcut;data:CabinetData;selectedId:string;onBack:()=>void;blocked:boolean;demo?:boolean;onSelect:(id:string)=>void;onSave:(data:CabinetData,restore?:boolean,extras?:RestoreExtras)=>Promise<boolean>;onDronesChange:(drones:Drone[])=>Promise<boolean>;onOpenConfigs:(id:string,snapshotId?:string,create?:boolean)=>void};
+export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDronesChange,onOpenConfigs,demo=false,active=true,initialTab='inventory',initialShortcut,registrySort}:Props){
+ const [draft,setDraft]=useState<Drone|null>(null),[query,setQuery]=useState(''),[status,setStatus]=useState('all'),[archive,setArchive]=useState(false),[webSort,setSort]=useState('recent');
+ const sort=isAndroid?registrySort:webSort;
  const [tab,setTab]=useState<'inventory'|'configs'|'notes'|'flights'|'specs'|'history'>(initialTab),[quickDrone,setQuickDrone]=useState(()=>{const available=data.drones.filter(d=>d.status!=='archived');return initialShortcut==='record-flight'&&!blocked&&available.length===1?available[0].id:'';}),[ownerName,setOwnerName]=useState(data.profile.name),[profileOpen,setProfileOpen]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[photoBusy,setPhotoBusy]=useState(false);
  const [menuOpen,setMenuOpen]=useState(false);
  const [journalOpen,setJournalOpen]=useState(initialShortcut==='record-simulator');
@@ -230,9 +232,9 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
  }
  const recovery=<>{blocked&&<button onClick={async()=>{try{await saveText(await readUnvalidated(storageKey)??'','unreadable-cabinet.json');}catch{setError(t("Немає доступу до локального сховища."));}}}>{t("Завантажити непрочитані дані")}</button>}</>;
  if(isAndroid){
-  if(journalOpen&&!drone)return <SimulatorJournal active={active} blocked={blocked} initialCreate={startSimulatorDraft} sessions={data.profile.simulatorSessions??[]} priorSeconds={data.profile.priorSimulatorSeconds} drones={data.drones}
+  if(journalOpen&&!drone)return <SimulatorJournal active={active} blocked={blocked} initialCreate={startSimulatorDraft} sessions={data.profile.simulatorSessions??[]} legacyPriorSeconds={data.profile.priorSimulatorSeconds} priorTimes={data.profile.priorSimulatorTimes??[]} drones={data.drones}
    onChange={simulatorSessions=>onSave({...data,profile:{...data.profile,simulatorSessions}})}
-   onPriorChange={priorSimulatorSeconds=>onSave({...data,profile:{...data.profile,priorSimulatorSeconds}})} onBack={closeJournal} onOpenDrone={id=>{closeJournal();onSelect(id);}}/>;
+   onPriorChange={(priorSimulatorTimes,priorSimulatorSeconds)=>onSave({...data,profile:{...data.profile,priorSimulatorTimes,priorSimulatorSeconds}})} onBack={closeJournal} onOpenDrone={id=>{closeJournal();onSelect(id);}}/>;
   const quick=data.drones.find(item=>item.id===quickDrone);
   const stats=(item:Drone)=>formatFlightDuration(flightStats(item.flights).totalSeconds);
   const statusText=(item:Drone)=>item.status==='ready'?t('Готовий'):droneStatuses[item.status];
@@ -284,7 +286,6 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
     {quickEditor}
    </div>;
   }
-  const sortOptions=[['recent',t('Нещодавно використані')],['name',t('Назва')],['flight',t('Наліт')],['added',t('Дата додавання')]];
   if(chooseFlightDrone&&!drone)return <section className="workspace-page android-stage-page">
    <header className="android-screen-heading">
     <button type="button" className="android-icon-action" aria-label={t('Назад')} onClick={()=>setChooseFlightDrone(false)}><Icon name="back"/></button>
@@ -298,20 +299,16 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
   const countLabel=t(countFormat==='one'?'{0} дрон':countFormat==='few'?'{0} дрони':'{0} дронів',[activeDrones.length]);
   return <div className="workspace-page android-stage-page android-drone-list">
    <header className="android-screen-heading">
-    {archive?<button type="button" className="android-icon-action" aria-label={t('Назад')} onClick={()=>{if(menuOpen)setMenuOpen(false);else changeArchive(false);}}><Icon name="back"/></button>:<Quad/>}<h1>{archive?t('Архів'):t('Дрони')}</h1>
-    <button type="button" className="android-icon-action" aria-label={t('Додаткові дії')} aria-expanded={menuOpen} onClick={()=>setMenuOpen(!menuOpen)}><Icon name="more"/></button>
+    {archive?<button type="button" className="android-icon-action" aria-label={t('Назад')} onClick={()=>changeArchive(false)}><Icon name="back"/></button>:<Quad/>}<h1>{archive?t('Архів'):t('Дрони')}</h1>
+    {!archive&&<button type="button" className="android-icon-action" aria-label={t('Архів')} onClick={()=>changeArchive(true)}><Icon name="archive"/></button>}
    </header>
    {!archive&&<><p className="android-inventory-summary">{countLabel} · {formatFlightDuration(activeTime)}</p>
     <button type="button" className="android-list-link simulator-journal-entry" onClick={()=>setJournalOpen(true)}><Icon name="clock"/><strong>{t('Льотний журнал')}</strong><Icon name="chevron"/></button>
    </>}
-   {(allSelected>0||menuOpen)&&<div className="android-drone-filters">
+   {allSelected>0&&<div className="android-drone-filters">
     {allSelected>0&&<input type="search" aria-label={t('Пошук у реєстрі')} placeholder={t('Пошук дронів')} value={query} onChange={event=>setQuery(event.target.value)}/>}
     {!archive&&allSelected>0&&<div className="android-drone-status-filters" role="group" aria-label={t('Фільтр за статусом')}>
      {([['all','Усі статуси'],['ready','Готові'],['maintenance','На обслуговуванні']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={status===id} onClick={()=>setStatus(id)}>{t(label)}</button>)}
-    </div>}
-    {menuOpen&&<div className="surface android-menu-panel">
-     {allSelected>0&&<AndroidPreferencePicker title={t('Сортування')} value={sort} choices={sortOptions.map(([value,label])=>({value,label}))} onChange={setSort}/>}
-     <button type="button" onClick={()=>changeArchive(!archive)}><strong>{archive?t('Активні дрони'):t('Архів')}</strong><Icon name="chevron"/></button>
     </div>}
    </div>}
    {alerts}
