@@ -1,0 +1,165 @@
+import {useState, type FormEvent} from 'react';
+import {AndroidPreferencePicker} from './AndroidPreferencePicker';
+import {confirmAction} from './AndroidDialogs';
+import {useAndroidBackGuard} from './android';
+import {EditorForm} from './EditorForm';
+import {Icon} from './Icon';
+import {locale,t} from './i18n.ts';
+import {formatFlightDuration,type Drone} from './inventory-store';
+import {orderSimulatorSessions,saveSimulatorSession,selectJournalPeriod,type SimulatorSession} from './simulator-sessions.ts';
+import './simulator-journal.css';
+
+const defaultSimulator='Liftoff';
+const simulators=['Liftoff','VelociDrone','Uncrashed','TRYP FPV','DRL Simulator'] as const;
+type SimulatorChoice = typeof simulators[number] | 'other';
+type Period = '7' | '30' | 'all';
+type Draft = {id?:string; choice:SimulatorChoice; simulator:string; date:string; minutes:string; seconds:string; notes:string};
+
+function today() {
+  const now = new Date();
+  return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+function formatDay(day:string) {
+  return new Date(day+'T12:00:00').toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'});
+}
+function durationFields(seconds:number){
+  return {minutes:String(Math.floor(seconds/60)),seconds:String(seconds%60)};
+}
+function Gamepad(){
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 7h10c2.8 0 4 5.7 4 8.1 0 2.6-1.6 3.1-3.3 1.5L15 14H9l-2.7 2.6C4.5 18.2 3 17.7 3 15.1 3 12.7 4.2 7 7 7Z"/>
+    <path d="M7.5 9v4m-2-2h4m6.8-1h.1m1.7 2h.1"/>
+  </svg>;
+}
+
+type Props = {
+  active:boolean; blocked:boolean; sessions:SimulatorSession[]; drones:Drone[];
+  onChange:(sessions:SimulatorSession[])=>Promise<boolean>; onBack:()=>void; onOpenDrone:(id:string)=>void;
+};
+export function SimulatorJournal({active,blocked,sessions,drones,onChange,onBack,onOpenDrone}:Props){
+  const [tab,setTab]=useState<'real'|'simulator'>('real');
+  const [period,setPeriod]=useState<Period>('7');
+  const [draft,setDraft]=useState<Draft|null>(null);
+  const [baseline,setBaseline]=useState<Draft|null>(null);
+  const [message,setMessage]=useState('');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const ordered=orderSimulatorSessions(sessions);
+  const days=period==='all'?null:period==='7'?7:30;
+  const visibleSessions=selectJournalPeriod(ordered,today(),days);
+  const realFlights=selectJournalPeriod(drones.flatMap(drone=>drone.flights.map(flight=>({ ...flight, droneId:drone.id, droneName:drone.name }))),today(),days)
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+  const shown=tab==='simulator'?visibleSessions:realFlights;
+  const total=shown.reduce((sum,item)=>sum+item.durationSeconds,0);
+  const options=[...simulators.map(name=>({value:name,label:name})),{value:'other' as const,label:t('Інший симулятор')}];
+  const setField=<K extends keyof Draft>(key:K,value:Draft[K])=>setDraft(current=>current?{...current,[key]:value}:current);
+
+  function showForm(existing?:SimulatorSession){
+    const simulator=existing?.simulator??sessions.at(-1)?.simulator??defaultSimulator;
+    const choice:SimulatorChoice=simulators.find(item=>item===simulator)??'other';
+    const next = existing
+      ? {id:existing.id, choice, simulator,date:existing.date,...durationFields(existing.durationSeconds),notes:existing.notes}
+      : {choice,simulator,date:today(),minutes:'',seconds:'0',notes:''};
+    setDraft(next);setBaseline(next);setMessage('');setError('');
+  }
+  async function closeForm(){
+    if(busy)return false;
+    if(draft && JSON.stringify(draft)!==JSON.stringify(baseline) &&
+      !await confirmAction({title:t('Відхилити зміни?'),message:t('Скасувати незбережені зміни тренування?'),confirmLabel:t('Відхилити зміни'),destructive:true}))return false;
+    setDraft(null);setError('');return true;
+  }
+  useAndroidBackGuard(active&&Boolean(draft),()=>closeForm(),()=>closeForm());
+  function bump(by:number){
+    setDraft(current=>current?{...current,...durationFields(Math.min(86400,(Number(current.minutes)||0)*60+(Number(current.seconds)||0)+by*60))}:current);
+  }
+  function repeat(){
+    if(ordered[0])setDraft(current=>current?{...current,...durationFields(ordered[0].durationSeconds)}:current);
+  }
+  async function save(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!draft||busy||blocked)return;
+    setBusy(true);setError('');
+    try{
+      const min=Number(draft.minutes),sec=Number(draft.seconds);
+      if(!draft.minutes||!draft.seconds||!Number.isSafeInteger(min)||min<0||!Number.isSafeInteger(sec)||sec<0||sec>59)throw new Error(t('Вкажіть цілі хвилини та секунди від 0 до 59.'));
+      const next=saveSimulatorSession(sessions,{simulator:draft.simulator,date:draft.date,notes:draft.notes,durationSeconds:min*60+sec},draft.id);
+      if(!await onChange(next))throw new Error(t('Не вдалося зберегти тренування.'));
+      if(!selectJournalPeriod([{date:draft.date}],today(),days).length)setPeriod('all');
+      setDraft(null);setMessage(t('Тренування збережено.'));
+    }catch(e){setError(e instanceof Error?e.message:t('Не вдалося зберегти тренування.'));}
+    finally{setBusy(false);}
+  }
+  async function remove(){
+    if(!draft?.id||busy||blocked)return;
+    if(!await confirmAction({title:t('Видалити тренування'),message:t('Запис тренування буде видалено з журналу.'),confirmLabel:t('Видалити тренування'),destructive:true}))return;
+    setBusy(true);setError('');
+    try{
+      if(!await onChange(sessions.filter(session=>session.id!==draft.id)))throw new Error(t('Не вдалося видалити тренування.'));
+      setDraft(null);setMessage(t('Тренування видалено.'));
+    }catch(e){setError(e instanceof Error?e.message:t('Не вдалося видалити тренування.'));}
+    finally{setBusy(false);}
+  }
+
+  return <section className="workspace-page android-stage-page simulator-journal">
+    <header className="android-screen-heading">
+      <button type="button" className="android-icon-action" aria-label={t('Назад')} onClick={onBack}><Icon name="back"/></button>
+      <h1>{t('Льотний журнал')}</h1>
+    </header>
+    <nav className="android-drone-tabs" aria-label={t('Розділи льотного журналу')}>
+      <button type="button" aria-current={tab==='real'?'page':undefined} onClick={()=>{setTab('real');setMessage('');}}>{t('Реальні польоти')}</button>
+      <button type="button" aria-current={tab==='simulator'?'page':undefined} onClick={()=>{setTab('simulator');setMessage('');}}>{t('Симулятор')}</button>
+    </nav>
+    <div className="android-flight-summary">
+      <small>{t(tab==='simulator'?'Час у симуляторі':'Наліт')}</small>
+      <strong>{formatFlightDuration(total)}</strong>
+      <small>{t('Записи за період: {0}',[shown.length])}</small>
+    </div>
+    <div className="simulator-journal-period">
+      <h2>{t('Останні записи')}</h2>
+      <AndroidPreferencePicker<Period> title={t('Період')} value={period} onChange={setPeriod} choices={[{value:'7',label:t('7 днів')},{value:'30',label:t('30 днів')},{value:'all',label:t('Усі')}]}/>
+    </div>
+    {tab==='simulator'?<>
+      {visibleSessions.length>0?<ul className="android-row-group simulator-journal-rows">{visibleSessions.map(session=><li key={session.id}>
+        <button type="button" className="android-list-link" onClick={()=>showForm(session)}>
+          <span className="simulator-mark"><Gamepad/></span>
+          <span><strong>{session.simulator}</strong><small>{formatDay(session.date)}{session.notes?' · '+session.notes:''}</small></span>
+          <strong className="simulator-duration">{formatFlightDuration(session.durationSeconds)}</strong>
+        </button>
+      </li>)}</ul>:<p>{t(sessions.length?'За цей період записів немає.':'Тренування ще не записували.')}</p>}
+      {message&&<p className="save-message" role="status">{message}</p>}
+      <p className="caption">{t('Тренування не додаються до реального нальоту.')}</p>
+      <div className="android-screen-action"><button type="button" className="primary" disabled={blocked} onClick={()=>showForm()}><Icon name="plus"/>{t('Додати тренування')}</button></div>
+    </>:<>
+      {realFlights.length>0?<ul className="android-row-group simulator-journal-rows">{realFlights.map(flight=><li key={flight.droneId+':'+flight.id}>
+        <button type="button" className="android-list-link" onClick={()=>onOpenDrone(flight.droneId)}>
+          <span><strong>{flight.droneName}</strong><small>{formatDay(flight.date)}{flight.notes?' · '+flight.notes:''}</small></span>
+          <strong className="simulator-duration">{formatFlightDuration(flight.durationSeconds)}</strong>
+        </button>
+      </li>)}</ul>:<p>{t(drones.some(drone=>drone.flights.length)?'За цей період записів немає.':'Польотів ще немає')}</p>}
+      <p className="caption">{t('Відкрийте картку борта, щоб додати або змінити реальний політ.')}</p>
+    </>}
+    {draft&&<EditorForm onRequestClose={closeForm} onSubmit={save} className="full-screen-form android-stage-form simulator-editor" aria-label={t(draft.id?'Редагувати тренування':'Нове тренування')} aria-busy={busy}>
+      <h1>{t(draft.id?'Редагувати тренування':'Нове тренування')}</h1>
+      <p className="caption">{t('Виберіть симулятор і вкажіть тривалість заняття.')}</p>
+      {error&&<p className="warning" role="alert">{error}</p>}
+      <AndroidPreferencePicker<SimulatorChoice> title={t('Симулятор')} value={draft.choice} choices={options} disabled={busy||blocked} onChange={choice=>setDraft(current=>current?{...current,choice,simulator:choice==='other'?'':choice}:current)}/>
+      {draft.choice==='other'&&<label>{t('Назва симулятора')}<input value={draft.simulator} maxLength={80} required onChange={e=>setField('simulator',e.target.value)}/></label>}
+      <label>{t('Дата')}<input type="date" value={draft.date} required onChange={e=>setField('date',e.target.value)}/></label>
+      <div className="android-duration-fields">
+        <label>{t('Хвилини')}<input type="number" inputMode="numeric" min="0" max="1440" step="1" required value={draft.minutes} onChange={e=>setField('minutes',e.target.value)}/></label>
+        <label>{t('Секунди')}<input type="number" inputMode="numeric" min="0" max="59" step="1" required value={draft.seconds} onChange={e=>setField('seconds',e.target.value)}/></label>
+      </div>
+      <div className="actions">
+        <button type="button" onClick={()=>bump(5)}>{t('+{0} хв',[5])}</button>
+        <button type="button" onClick={()=>bump(10)}>{t('+{0} хв',[10])}</button>
+        {!draft.id&&ordered.length>0&&<button type="button" onClick={repeat}>{t('Як минулого разу')}</button>}
+      </div>
+      <label>{t('Примітка (необов’язково)')}<textarea rows={3} maxLength={8000} value={draft.notes} onChange={e=>setField('notes',e.target.value)}/></label>
+      {draft.id&&<button type="button" className="danger-action" disabled={busy||blocked} onClick={()=>void remove()}>{t('Видалити тренування')}</button>}
+      <div className="actions">
+        <button type="button" disabled={busy} onClick={()=>void closeForm()}>{t('Скасувати')}</button>
+        <button className="primary" type="submit" disabled={busy||blocked}>{t('Зберегти тренування')}</button>
+      </div>
+    </EditorForm>}
+  </section>;
+}

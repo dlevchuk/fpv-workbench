@@ -1,4 +1,6 @@
-import type {ReactNode} from 'react';
+import {useEffect,type ReactNode} from 'react';
+import {Achievements,AchievementsLink} from './AchievementCollection';
+import type {AchievementView} from './achievements';
 import {Updates} from './Updates';
 import {LanguageSelector} from './LanguageSelector';
 import {t} from './i18n.ts';
@@ -25,14 +27,27 @@ type Props = {
   droneOpen: boolean;
   notice: string;
   saving?: boolean;
+  achievementViews: AchievementView[];
+  achievementNotice?: number;
+  onDismissAchievementNotice?: () => void;
 };
 
-export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, droneOpen, notice, saving = false}: Props) {
+export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, droneOpen, notice, saving = false, achievementViews, achievementNotice, onDismissAchievementNotice}: Props) {
   const appearance = useAppearance();
+  useEffect(()=>{
+    if(!achievementNotice || !onDismissAchievementNotice)return;
+    const timer=window.setTimeout(onDismissAchievementNotice,10000);
+    return ()=>window.clearTimeout(timer);
+  },[achievementNotice,onDismissAchievementNotice]);
+  function showAchievements() {
+    onDismissAchievementNotice?.();
+    onNavigate('achievements');
+  }
   const drone = page === 'cabinet' || page === 'vault';
   const tools = page === 'tools' || page === 'weather' || page === 'calculators';
-  const showBack = page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
+  const showBack = page === 'achievements' || page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
   const title = page === 'settings' ? t('Налаштування')
+    : page === 'achievements' ? t('Відзнаки')
     : page === 'backups' ? t('Резервні копії')
     : page === 'updates' ? t('Оновлення')
     : page === 'about' ? t('Про застосунок')
@@ -40,7 +55,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
     {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
-    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'backups' || page === 'updates' || page === 'about'},
+    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
   ] as const;
 
   return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
@@ -69,6 +84,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
           {page === 'backups' && <section className="workspace-page settings-page" aria-label={t('Резервні копії')}>
             {backups}
           </section>}
+          {page === 'achievements' && <Achievements views={achievementViews}/>}
           {page === 'settings' && <section className="workspace-page native-settings">
             <section className="settings-group" aria-labelledby="settings-appearance">
               <h2 id="settings-appearance">{t('Вигляд')}</h2>
@@ -82,6 +98,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
                 {appearance.error && <p role="alert">{appearance.error}</p>}
               </div>
             </section>
+            <AchievementsLink views={achievementViews} onOpen={showAchievements}/>
             <section className="settings-group" aria-labelledby="settings-app">
               <h2 id="settings-app">{t('Дані й застосунок')}</h2>
               <div className="settings-card settings-nav">
@@ -101,6 +118,11 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
         <span>{item.label}</span>
       </button>)}
     </nav>
+    {Boolean(achievementNotice) && <aside className="achievement-notice">
+      <span role="status">{t(achievementNotice===1?'Нова відзнака':'Нові відзнаки')}</span>
+      <button type="button" disabled={saving} onClick={showAchievements}>{t('Переглянути відзнаки')}</button>
+      <button type="button" className="achievement-notice-dismiss" aria-label={t('Закрити')} onClick={onDismissAchievementNotice}>×</button>
+    </aside>}
     <AndroidDialogHost/>
   </div>;
 }

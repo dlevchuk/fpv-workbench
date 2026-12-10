@@ -17,12 +17,13 @@ type Props={
  demo?:boolean;
  blocked:boolean;
  onRestore:(data:CabinetData,restore?:boolean,extras?:RestoreExtras)=>Promise<boolean>;
+ onRecordAchievement?:(id:string)=>Promise<boolean>;
 };
 
-export function BackupPanel({data,demo=false,blocked,onRestore}:Props){
+export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchievement}:Props){
  const input=useRef<HTMLInputElement>(null);
  const busyLock=useRef(false);
- const [preview,setPreview]=useState<BackupPreview|null>(null);
+ const [preview,setPreview]=useState<(BackupPreview&{externalZip:boolean})|null>(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
@@ -47,13 +48,18 @@ export function BackupPanel({data,demo=false,blocked,onRestore}:Props){
   return run(async()=>{
    const bytes=await createBackup(data,demo);
    const name=`fpv-workbench-${demo?'demo-':''}${new Date().toISOString().slice(0,10)}.zip`;
-   if(await saveBinary(bytes,name,share))setMessage(t("ZIP-копію створено."));
+   if(await saveBinary(bytes,name,share)){
+    setMessage(t("ZIP-копію створено."));
+    if(!demo&&!share)await onRecordAchievement?.('backup-exported');
+   }
   },t("Помилка експорту."));
  }
 
- async function showPreview(next:BackupPreview){
+ async function showPreview(next:BackupPreview,pickedFile=false){
   await validateBackupPhotos(next);
-  setPreview(next);
+  const externalZip=pickedFile&&next.date!==null;
+  if(externalZip&&!demo&&!blocked)await onRecordAchievement?.('backup-verified');
+  setPreview({...next,externalZip});
  }
 
  function rollback(){
@@ -81,7 +87,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore}:Props){
    const bytes=await openBinary('archive');
    if(!bytes)return;
    setPreview(null);
-   await showPreview(parseBackup(bytes,true));
+   await showPreview(parseBackup(bytes,true),true);
   },t("Файл недоступний."));
  }
 
@@ -99,7 +105,9 @@ export function BackupPanel({data,demo=false,blocked,onRestore}:Props){
     const [expectedPlaces,expectedChannels]=demo?[null,null]:await Promise.all([documents.read(placesKey),documents.read(channelsKey)]);
     extras={places:chosen.places,channels:chosen.channels,expectedPlaces,expectedChannels};
    }
-   if(await restoreBackup(chosen,demo,next=>onRestore(next,true,extras))){
+   if(await restoreBackup(chosen,demo,next=>onRestore(chosen.externalZip&&!demo?{
+    ...next,profile:{...next.profile,achievementUnlocks:[...new Set([...(next.profile.achievementUnlocks??[]),'backup-verified','backup-restored'])]},
+   }:next,true,extras))){
     setPreview(null);
     setMessage(t("Кабінет відновлено."));
     if(!demo)window.location.reload();
@@ -148,7 +156,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore}:Props){
    if(file)void run(async()=>{
     setPreview(null);
     if(file.size>zipLimit)throw new Error(t("Копія перевищує 25 MiB."));
-    await showPreview(parseBackup(new Uint8Array(await file.arrayBuffer())));
+    await showPreview(parseBackup(new Uint8Array(await file.arrayBuffer())),true);
    },t("Помилка імпорту."));
   }}/>
   {error&&<p className="warning" role="alert">{error}</p>}

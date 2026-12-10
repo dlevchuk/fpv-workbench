@@ -3,9 +3,10 @@ import {t} from './i18n.ts';
 import {isAndroid,useAndroidBack,minimizeAndroid,requestLeave,dispatchAndroidBack} from './android';
 import {placesKey,channelsKey,type RestoreExtras} from './workspace-store';
 import {BackupPanel} from './BackupPanel';
+import {earnedAchievementIds,getAchievements,isAchievementId,mergeAchievementUnlocks} from './achievements';
 import {androidBackDestination} from './navigation';
 import {commitDocuments,documents,readDocument} from './storage';
-import React, { useEffect,useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback,useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workbench, type Page, type DemoStep } from './Workbench';
 import { Cabinet } from './Cabinet';
@@ -28,6 +29,8 @@ function App() {
   const [data, setData] = useState(emptyCabinet);
   const [ready,setReady]=useState(false);
   const [saving,setSaving]=useState(false);
+  const [achievementNotice,setAchievementNotice]=useState(0);
+  const dismissAchievementNotice=useCallback(()=>setAchievementNotice(0),[]);
   const savingLock=useRef(false);
   const [demo, setDemo] = useState(() => !isAndroid && new URLSearchParams(window.location.search).get('demo') === '1');
   const [demoData, setDemoData] = useState(createDemoCabinet);
@@ -61,6 +64,10 @@ function App() {
     try {
       if (blocked && !restore) throw new Error(t("Збереження заблоковане, щоб не перезаписати непрочитані дані. Скористайтеся відновленням резервної копії."));
       const expected = restore && blocked ? await documents.read(storageKey) : previousRaw.current;
+      const priorIds = new Set([...(data.profile.achievementUnlocks ?? []), ...earnedAchievementIds(data)]);
+      const unlocks = mergeAchievementUnlocks(next,[...priorIds]);
+      const gained = unlocks.filter(id=>isAchievementId(id)&&!priorIds.has(id)).length;
+      if(unlocks.length) next = {...next, profile:{...next.profile, achievementUnlocks:unlocks}};
       const raw = encodeCabinet(next);
       if(restore){
         const changes=[{key:storageKey,value:raw,expected}];
@@ -72,11 +79,17 @@ function App() {
       }else await documents.write(storageKey,raw,expected);
       previousRaw.current = raw;
       setData(next); setError(''); setBlocked(false);
+      if(isAndroid && gained) setAchievementNotice(gained);
       return true;
     } catch (e) {
       setError(e instanceof DOMException && e.name === 'QuotaExceededError' ? t("Сховище браузера переповнене. Дані не збережено; експортуйте кабінет для резервної копії.") : e instanceof Error ? e.message : t("Не вдалося зберегти дані."));
       return false;
     } finally {savingLock.current=false;setSaving(false);}
+  }
+  async function recordAchievement(id:string) {
+    if(demo||blocked||!isAchievementId(id))return false;
+    if((data.profile.achievementUnlocks??[]).includes(id))return true;
+    return commit({...data, profile:{...data.profile, achievementUnlocks:[...(data.profile.achievementUnlocks??[]), id]}});
   }
   function goBack() {
     const destination=androidBackDestination(page,selected);
@@ -117,7 +130,7 @@ function App() {
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
-  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit}/>} notice={demo ? demoError : error}
+  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
     cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}

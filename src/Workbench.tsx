@@ -5,6 +5,7 @@ import {useAppearance} from './useAppearance';
 import './web-graphite.css';
 import { isAndroid } from './android';
 import {AndroidWorkbench} from './AndroidWorkbench';
+import type {AchievementView} from './achievements';
 import type {Page} from './navigation';
 export type {Page} from './navigation';
 import { useState, type ReactNode } from 'react';
@@ -21,7 +22,7 @@ const modules: {id:Page; label:string; icon:IconName; description:string}[] = [
   {id:'calculators',label:t("Розподіл каналів"),icon:'radio',description:t("Відеоканали для групи пілотів із максимальною відстанню між частотами.")},
 ];
 const pages = [{id:'overview' as Page,label:'Welcome',file:'welcome.md',icon:'home' as IconName}, ...modules.map(m=>({...m,file:m.id==='cabinet'?t("Мої дрони"):m.id==='weather'?'weather.ts':m.id==='resources'?'resources.md':'channels.ts'}))];
-export function Workbench(props:Parameters<typeof WebWorkbench>[0] & {onBack:()=>void;droneOpen:boolean;backups:ReactNode}) {
+export function Workbench(props:Parameters<typeof WebWorkbench>[0] & {onBack:()=>void;droneOpen:boolean;backups:ReactNode;achievementViews:AchievementView[];achievementNotice?:number;onDismissAchievementNotice?:()=>void}) {
   return isAndroid?<AndroidWorkbench {...props}/>:<WebWorkbench {...props}/>;
 }
 function WebWorkbench({vault,cabinet,page,onNavigate,notice,demo,onToggleDemo,onResetDemo,demoStep,onDemoStep,saving=false}:{vault:ReactNode;cabinet:ReactNode;page:Page;onNavigate:(page:Page)=>void;notice:string;demo:boolean;onToggleDemo:()=>void;onResetDemo:()=>void;demoStep:DemoStep;onDemoStep:(step:DemoStep)=>void;saving?:boolean}) {

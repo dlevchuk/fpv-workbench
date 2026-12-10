@@ -1,5 +1,7 @@
 import {t} from './i18n.ts';
-export type DroneFlight = { id: string; date: string; durationSeconds: number; notes: string; createdAt: string };
+import {decodeSimulatorSessions, type SimulatorSession} from './simulator-sessions.ts';
+export type {SimulatorSession} from './simulator-sessions.ts';
+export type DroneFlight = { id: string; date: string; durationSeconds: number; notes: string; createdAt: string; reflection?: {wentWell:string; nextTime:string} };
 export type NoteCommit = { modifiedAt?: string | null; id: string; title: string; body: string; author: string; createdAt: string | null };
 export type Snapshot = { id: string; name: string; notes: string; cli: string; date: string; verified?: boolean };
 export const droneStatuses = {
@@ -15,7 +17,7 @@ export type Drone = {
   frameDiameterInches: number | null; motorKv: number | null;
   notes: string; noteCommits: NoteCommit[]; flights: DroneFlight[]; createdAt: string | null; updatedAt: string | null; snapshots: Snapshot[];
 };
-export type CabinetData = { version: 3; profile: { name: string }; drones: Drone[] };
+export type CabinetData = { version: 3; profile: { name: string; simulatorSessions?: SimulatorSession[]; achievementUnlocks?: string[] }; drones: Drone[] };
 export const storageKey = 'betaflight-vault:v1'; // Preserve existing browser data through the format migration.
 export const emptyCabinet = (): CabinetData => ({ version: 3, profile: { name: '' }, drones: [] });
 export function newDrone(): Drone {
@@ -100,6 +102,12 @@ function validateDrone(input: unknown, legacy: boolean, migrating: boolean): Dro
     notes: legacyNotes, noteCommits, flights, createdAt: legacy ? null : date(d.createdAt), updatedAt: legacy ? null : date(d.updatedAt), snapshots,
   };
 }
+function validateAchievementUnlocks(input: unknown): string[] {
+  if (!Array.isArray(input) || input.length > 64 || input.some(id => typeof id !== 'string' || id.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
+    throw new Error(t("Некоректний формат даних."));
+  }
+  return [...new Set(input)].sort();
+}
 /** Accept legacy drone arrays without changing CLI bytes, notes, IDs or historical dates. */
 export function decodeCabinet(raw: string, currentOnly = false): CabinetData {
   const input: unknown = JSON.parse(raw);
@@ -110,7 +118,11 @@ export function decodeCabinet(raw: string, currentOnly = false): CabinetData {
   const profile = object(container.profile);
   const drones = container.drones.map(d => validateDrone(d, legacy, legacy||container.version===2));
   uniqueIds(drones);
-  return { version: 3, profile: { name: text(profile.name, 120) }, drones };
+  return { version: 3, profile: {
+    name: text(profile.name, 120),
+    ...(!('simulatorSessions' in profile) ? {} : {simulatorSessions: decodeSimulatorSessions(profile.simulatorSessions)}),
+    ...(!('achievementUnlocks' in profile) ? {} : {achievementUnlocks: validateAchievementUnlocks(profile.achievementUnlocks)}),
+  }, drones };
 }
 export function encodeCabinet(data: CabinetData): string {
   const json = JSON.stringify(data, (_key, value) => {
@@ -144,15 +156,18 @@ export function appendDroneNote(drones: Drone[], droneId: string, input: {title:
   return drones.map(d => d.id === droneId ? { ...d, noteCommits: [...d.noteCommits, note], updatedAt: note.createdAt } : d);
 }
 
-function validateFlightInput(input: Record<string, unknown>): Pick<DroneFlight, 'date' | 'durationSeconds' | 'notes'> {
+function validateFlightInput(input: Record<string, unknown>): Pick<DroneFlight, 'date' | 'durationSeconds' | 'notes' | 'reflection'> {
   const day = text(input.date, 10, true);
   const parsed = new Date(`${day}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) throw new Error(t("Вкажіть коректну дату польоту."));
   const duration = input.durationSeconds;
   if (typeof duration !== 'number' || !Number.isInteger(duration) || duration < 1 || duration > 86400) throw new Error(t("Тривалість польоту: від 1 секунди до 24 годин."));
-  return { date: day, durationSeconds: duration, notes: text(input.notes, 8000) };
+  const value = input.reflection === undefined ? null : object(input.reflection);
+  const reflection = value ? {wentWell:text(value.wentWell,2000).trim(),nextTime:text(value.nextTime,2000).trim()} : null;
+  return { date: day, durationSeconds: duration, notes: text(input.notes, 8000),
+    ...(reflection && (reflection.wentWell || reflection.nextTime) ? {reflection} : {}) };
 }
-export function saveDroneFlight(drones: Drone[], droneId: string, input: Pick<DroneFlight, 'date' | 'durationSeconds' | 'notes'>, flightId?: string): Drone[] {
+export function saveDroneFlight(drones: Drone[], droneId: string, input: Pick<DroneFlight, 'date' | 'durationSeconds' | 'notes' | 'reflection'>, flightId?: string): Drone[] {
   const valid = validateFlightInput(input);
   const drone = drones.find(d => d.id === droneId);
   if (!drone) throw new Error(t("Дрон не знайдено."));

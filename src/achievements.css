@@ -1,0 +1,58 @@
+.graphite .achievements-link,
+.graphite .achievements-summary,
+.graphite .achievements-group li {
+ display:grid;
+ align-items:center;
+ min-width:0;
+ gap:.625rem;
+ padding:.625rem .75rem;
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:.875rem;
+}
+.graphite .achievements-link {
+ width:100%;
+ min-height:52px;
+ grid-template-columns:auto minmax(0,1fr) auto auto;
+ text-align:start;
+}
+.graphite .achievements-link :is(strong,.achievement-link-count) {overflow-wrap:anywhere}
+.graphite .achievement-link-count {color:var(--muted);font-size:.8125rem}
+.graphite .achievements-summary {grid-template-columns:auto minmax(0,1fr);min-height:64px}
+.graphite .achievement-glyph {
+ display:grid;place-items:center;
+ inline-size:2rem;block-size:2rem;border-radius:.55rem;
+ background:var(--canvas);color:var(--muted);
+}
+.graphite .achievement-glyph :is(.icon,.achievement-medal-svg) {inline-size:1.15rem;block-size:1.15rem}
+.graphite .achievement-glyph.medal {background:var(--warn-bg);color:var(--warn)}
+.graphite .achievement-unlocked .achievement-glyph {background:var(--positive-bg);color:var(--positive)}
+.graphite .achievements-collection {display:grid;gap:1rem;align-content:start}
+.graphite .achievement-filters {display:flex;gap:.375rem;flex-wrap:wrap}
+.graphite .achievement-filters button {padding:.375rem .625rem;min-height:44px;font-size:.8125rem}
+.graphite .achievement-filters button[aria-pressed=true] {background:var(--positive-bg);color:var(--positive);border-color:var(--positive)}
+.graphite .achievements-group h2 {font-size:1rem;margin:0 0 .5rem}
+.graphite .achievements-group ul {display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.graphite .achievements-group li {grid-template-columns:auto minmax(0,1fr) auto}
+.graphite .achievement-detail {display:grid;gap:.25rem;min-width:0;overflow-wrap:anywhere}
+.graphite .achievement-detail small {font-size:.8125rem}
+.graphite .achievement-state {color:var(--muted);font-size:.72rem;text-align:end}
+.graphite .achievement-unlocked .achievement-state {color:var(--positive)}
+.graphite .achievement-progress {display:block;inline-size:100%;block-size:.375rem;accent-color:var(--positive);margin-top:.375rem}
+@media (max-width:360px) {
+ .graphite .achievements-group li {grid-template-columns:auto minmax(0,1fr)}
+ .graphite .achievement-state {grid-column:2;text-align:start}
+}
+.graphite .achievement-notice {
+ position:fixed;
+ z-index:20;
+ inset-inline:max(.75rem,var(--safe-area-inset-left,0px)) max(.75rem,var(--safe-area-inset-right,0px));
+ bottom:calc(var(--safe-area-inset-bottom,0px) + 5.25rem);
+ display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+ gap:.25rem .5rem;padding:.5rem .625rem;
+ border:1px solid var(--border);border-radius:.75rem;
+ background:var(--positive-bg);color:var(--positive);
+ overflow-wrap:anywhere;
+}
+.graphite .achievement-notice button {background:transparent;color:inherit;border-color:transparent;padding-inline:.5rem}
+.graphite .achievement-notice-dismiss {min-inline-size:44px}

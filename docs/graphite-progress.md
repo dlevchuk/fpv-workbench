@@ -28,7 +28,7 @@ The redesign is being delivered in reviewable increments. The current increment 
 
 ## Completed product features
 
-- Offline preset catalog with ten hardware variants, manufacturer sources and verification date. Presets create independent editable drafts; no factory CLI or third-party photos are bundled. Quad is explicitly labeled as an illustration.
+- Offline preset catalog with ten hardware variants, manufacturer sources and verification date. Presets create independent editable drafts; no factory CLI or unlicensed third-party photos are bundled. Android users can add a personal photo to each exact preset revision. It is resized and stored on the device, and used as a starting photo for a new card unless the photo was manually changed or removed. Photos saved to drone cards are part of ZIP backups; personal catalog thumbnails are not. Manufacturer photo pages open only on request and may display several variants; Quad is the illustration fallback.
 - CLI import preview, immutable source/date, editable name/comment/verified metadata, responsive unified/side-by-side comparison, swap, search and change counts.
 - Flight journal grouped by day with all/7/30/custom list filters; independent 7/30 calendar-day chart including zero-flight days.
 - Interactive weather chart with a shared time axis and separate wind/cloud/rain scales, selectable layers, 6/12/24/48-hour windows, day/night shading and selected-hour details. AGL remains an estimate. Last successful forecast is cached locally; failed refresh preserves its original timestamp.
