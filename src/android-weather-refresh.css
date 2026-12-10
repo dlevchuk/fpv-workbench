@@ -101,3 +101,4 @@
 .aw-cloud-source form {display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .aw-cloud-source label {flex:1 1 12rem;min-width:0}
 .aw-cloud-source input {width:100%}
+.android-material .aw-cloud-source-actions {display:flex;flex-wrap:wrap;gap:.5rem}

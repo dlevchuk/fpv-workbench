@@ -10,10 +10,10 @@ import {Icon} from './Icon';
 import './android-weather-refresh.css';
 import {confirmAction,promptAction} from './AndroidDialogs';
 import {forecastUrl,parseForecast,weatherConcerns,type Forecast} from './weather';
-import {WeatherCloudSource} from './WeatherCloudSource';
+import {WeatherCloudSource,type AndroidWeatherSource} from './WeatherCloudSource';
 import {cloudDisplay,cloudLabel,type CloudForecast,type CloudDisplay} from './weather-cloud-source';
 
-export function FlightWeather({demo=false,active=true}:{demo?:boolean;active?:boolean}){
+export function FlightWeather({demo=false,active=true,retainForecast=false,androidSource}:{demo?:boolean;active?:boolean;retainForecast?:boolean;androidSource?:AndroidWeatherSource}){
   const [locationOpen,setLocationOpen]=useState(isAndroid),[cached,setCached]=useState(false);
   const [newPlaceOpen,setNewPlaceOpen]=useState(false);
   useAndroidBackFallback(isAndroid&&active,()=>{
@@ -27,11 +27,12 @@ export function FlightWeather({demo=false,active=true}:{demo?:boolean;active?:bo
     if(!isAndroid)return;
     if(!active){
       request.current++;searchRequest.current++;setBusy(false);setSearchBusy(false);
-      setLocationOpen(true);setNewPlaceOpen(false);setError('');return;
+      if(!retainForecast)setLocationOpen(true);
+      setNewPlaceOpen(false);setError('');return;
     }
     if(locationOpen)pickerTitle.current?.focus();
     else placeButton.current?.focus();
-  },[active,locationOpen,newPlaceOpen]);
+  },[active,locationOpen,newPlaceOpen,retainForecast]);
   const [offline,setOffline]=useState(()=>isAndroid&&!navigator.onLine);
   useEffect(()=>{
     if(!isAndroid)return;
@@ -129,8 +130,9 @@ export function FlightWeather({demo=false,active=true}:{demo?:boolean;active?:bo
       const lat=position.coords.latitude,lon=position.coords.longitude;setLatitude(String(lat));setLongitude(String(lon));await load(lat,lon,id);
     }catch(error){if(request.current!==id)return;setBusy(false);setError(error instanceof Error?error.message:t("Не вдалося визначити місце. Введіть координати вручну."));}
   }
+  useEffect(()=>{setExtra(undefined);},[androidSource?.key]);
   const supplement=extra&&extra.forForecast===forecast?extra.data:undefined;
-  const cloudSource=forecast&&location&&!demo?<WeatherCloudSource key={request.current} latitude={location.latitude} longitude={location.longitude} offline={offline} onForecast={data=>setExtra(data?{forForecast:forecast,data}:undefined)}/>:null;
+  const cloudSource=active&&forecast&&location&&!demo?<WeatherCloudSource android={androidSource} key={request.current} latitude={location.latitude} longitude={location.longitude} offline={offline} onForecast={data=>setExtra(data?{forForecast:forecast,data}:undefined)}/>:null;
   const hour=forecast?.hours[selected];
   const cloudAt=(h:Forecast['hours'][number])=>cloudDisplay(h,supplement?.get(h.time));
   const currentCloud:CloudDisplay=hour?cloudAt(hour):{kind:'unknown'};

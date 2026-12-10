@@ -178,3 +178,6 @@
 .android-material .settings-switch > input:checked + .settings-switch-track::before {background: var(--on-accent)}
 .android-material .settings-switch > input:focus-visible + .settings-switch-track {outline: 2px solid var(--accent); outline-offset: 3px}
 .android-material .settings-switch > input:disabled + .settings-switch-track {opacity: .55}
+
+.android-material .weather-source-card,.android-material .weather-key-form {display:grid;gap:.75rem}
+.android-material .weather-key-form input {width:100%}

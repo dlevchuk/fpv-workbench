@@ -1,4 +1,4 @@
-import {useEffect,type ReactNode} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {Achievements,AchievementsLink} from './AchievementCollection';
 import type {AchievementView} from './achievements';
 import {Updates} from './Updates';
@@ -10,6 +10,7 @@ import {Quad} from './Quad';
 import {useAppearance} from './useAppearance';
 import type {Theme} from './appearance';
 import {FlightWeather} from './FlightWeather';
+import {WeatherSourceSettings} from './WeatherSourceSettings';
 import {ChannelCalculator} from './ChannelCalculator';
 import './graphite.css';
 import './android-material.css';
@@ -37,6 +38,12 @@ type Props = {
 
 export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, notice, saving = false, registrySort, registrySortError, onRegistrySortChange, achievementViews, achievementNotice, onDismissAchievementNotice}: Props) {
   const appearance = useAppearance();
+  const [tomorrowKey,setTomorrowKey]=useState('');
+  const [sourcesFromForecast,setSourcesFromForecast]=useState(false);
+  function showWeatherSources(fromForecast:boolean){
+    setSourcesFromForecast(fromForecast);
+    onNavigate('weather-sources');
+  }
   useEffect(()=>{
     if(!achievementNotice || !onDismissAchievementNotice)return;
     const timer=window.setTimeout(onDismissAchievementNotice,10000);
@@ -48,17 +55,18 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   }
   const drone = page === 'cabinet' || page === 'vault';
   const tools = page === 'tools' || page === 'weather' || page === 'calculators';
-  const showBack = page === 'achievements' || page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators';
+  const showBack = page === 'weather-sources' || page === 'achievements' || page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators';
   const title = page === 'settings' ? t('Налаштування')
     : page === 'achievements' ? t('Відзнаки')
     : page === 'backups' ? t('Резервні копії')
     : page === 'updates' ? t('Оновлення')
     : page === 'about' ? t('Про застосунок')
+    : page === 'weather-sources' ? t('Джерела погоди')
     : page === 'tools' ? t('Інструменти') : '';
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
     {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
-    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
+    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'weather-sources' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
   ] as const;
 
   return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
@@ -74,7 +82,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
           {notice && <p className="warning storage-error" role="alert">{notice}</p>}
           <div hidden={page !== 'cabinet'}>{cabinet}</div>
           <div hidden={page !== 'vault'}>{vault}</div>
-          <div hidden={page !== 'weather'} className="workspace-page"><FlightWeather active={page==='weather'}/></div>
+          <div hidden={page !== 'weather'} className="workspace-page"><FlightWeather active={page==='weather'} retainForecast={page==='weather-sources'&&sourcesFromForecast} androidSource={{key:tomorrowKey,onSettings:()=>showWeatherSources(true)}}/></div>
           <div hidden={page !== 'calculators'} className="workspace-page"><ChannelCalculator active={page==='calculators'}/></div>
           {page === 'tools' && <section className="workspace-page">
             <div className="native-tool-list">
@@ -82,6 +90,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
               <button onClick={() => onNavigate('weather')}><Icon name="weather"/><strong>{t('Погода для польотів')}</strong><Icon name="chevron"/></button>
             </div>
           </section>}
+          {page === 'weather-sources' && <WeatherSourceSettings configured={Boolean(tomorrowKey)} onChange={setTomorrowKey} onReturn={sourcesFromForecast?()=>onNavigate('weather'):undefined}/>}
           {page === 'updates' && <Updates/>}
           {page === 'about' && <Updates about/>}
           {page === 'backups' && <section className="workspace-page settings-page" aria-label={t('Резервні копії')}>
@@ -116,6 +125,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
               <h2 id="settings-app">{t('Дані й застосунок')}</h2>
               <div className="settings-card settings-nav">
                 <button aria-labelledby="settings-backups-title" onClick={() => onNavigate('backups')}><Icon name="inventory"/><span><strong id="settings-backups-title">{t('Дані та резервні копії')}</strong><small>{t('Створення ZIP, відновлення')}</small></span><Icon name="chevron"/></button>
+                <button aria-labelledby="settings-weather-sources-title" onClick={() => showWeatherSources(false)}><Icon name="weather"/><span><strong id="settings-weather-sources-title">{t('Джерела погоди')}</strong><small>Open-Meteo · Tomorrow.io</small></span><Icon name="chevron"/></button>
                 <button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong><small>{t('Стабільний')}</small></span><Icon name="chevron"/></button>
                 <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong><small>Quadlog · {t("FPV журнал")}</small></span><Icon name="chevron"/></button>
               </div>

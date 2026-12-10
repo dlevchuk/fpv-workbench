@@ -2,10 +2,13 @@ import {useEffect,useRef,useState} from 'react';
 import {t} from './i18n';
 import {parseTomorrowCloudForecast,tomorrowForecastUrl,type CloudForecast} from './weather-cloud-source';
 
-export function WeatherCloudSource({latitude,longitude,offline,onForecast}:{
- latitude:number;longitude:number;offline:boolean;onForecast:(result:CloudForecast|undefined)=>void;
+export type AndroidWeatherSource={key:string;onSettings:()=>void};
+
+export function WeatherCloudSource({latitude,longitude,offline,onForecast,android}:{
+ latitude:number;longitude:number;offline:boolean;onForecast:(result:CloudForecast|undefined)=>void;android?:AndroidWeatherSource;
 }){
- const [key,setKey]=useState('');
+ const [webKey,setWebKey]=useState('');
+ const key=android?.key??webKey;
  const [state,setState]=useState<'idle'|'loading'|'ready'|'failed'|'credentials'|'limit'|'missing'>('idle');
  const request=useRef<AbortController|null>(null);
  useEffect(()=>()=>request.current?.abort(),[]);
@@ -27,18 +30,29 @@ export function WeatherCloudSource({latitude,longitude,offline,onForecast}:{
   }catch{setState('failed');}
   finally{window.clearTimeout(timeout);request.current=null;}
  }
- return <details className="weather-method aw-cloud-source">
-  <summary>{t('Друге джерело · Tomorrow.io')}</summary>
-  <p>{t('Використайте власний API-ключ. Натискання кнопки передасть координати цього місця Tomorrow.io. Ключ не зберігається.')}</p>
-  <form onSubmit={event=>{event.preventDefault();void load();}}>
-   <label>{t('API-ключ Tomorrow.io')}<input type="password" autoComplete="off" spellCheck={false} maxLength={256} value={key} onChange={event=>setKey(event.target.value)}/></label>
-   <button disabled={offline||!key.trim()||state==='loading'} type="submit">{t('Завантажити прогноз основи хмар')}</button>
-  </form>
-  {state!=='idle'&&<p role="status">{t({
+ const status=state!=='idle'&&<p role="status">{t({
    loading:'Отримуємо дані…',ready:'Дані Tomorrow.io додано до прогнозу.',
    failed:'Tomorrow.io недоступний. Прогноз Open-Meteo залишився.',
    credentials:'Tomorrow.io не прийняв API-ключ.',limit:'Досягнуто ліміт запитів Tomorrow.io.',
    missing:'Немає погодинних даних Tomorrow.io.',
-  }[state])}</p>}
+  }[state])}</p>;
+ if(android)return <section className="weather-method aw-cloud-source" aria-label={t('Друге джерело · Tomorrow.io')}>
+  <strong>{t('Друге джерело · Tomorrow.io')}</strong>
+  <p>{t(key?'Ключ задано на цей сеанс.':'Ключ не задано.')}</p>
+  <p>{t('Запит надішле координати цього місця Tomorrow.io.')}</p>
+  <div className="aw-cloud-source-actions">
+   <button type="button" disabled={offline||!key||state==='loading'} onClick={()=>void load()}>{t('Завантажити прогноз основи хмар')}</button>
+   <button type="button" onClick={android.onSettings}>{t('Джерела погоди')}</button>
+  </div>
+  {status}
+ </section>;
+ return <details className="weather-method aw-cloud-source">
+  <summary>{t('Друге джерело · Tomorrow.io')}</summary>
+  <p>{t('Використайте власний API-ключ. Натискання кнопки передасть координати цього місця Tomorrow.io. Ключ не зберігається.')}</p>
+  <form onSubmit={event=>{event.preventDefault();void load();}}>
+   <label>{t('API-ключ Tomorrow.io')}<input type="password" autoComplete="off" spellCheck={false} maxLength={256} value={webKey} onChange={event=>setWebKey(event.target.value)}/></label>
+   <button disabled={offline||!key.trim()||state==='loading'} type="submit">{t('Завантажити прогноз основи хмар')}</button>
+  </form>
+  {status}
  </details>;
 }
