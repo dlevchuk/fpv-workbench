@@ -1,21 +1,28 @@
 import type {Page} from '@playwright/test';
-export type NativeState={listeners:Record<string,()=>void>;minimized:number;storageWrites:number;failWrite:boolean;exports:{text:string;base64?:string;name:string;mime:string;mode:string}[];files:Record<string,string>;cancelFile:boolean;locationAllowed:boolean;locationRequests:number;positions:number;systemBars:string[]};
+export type NativeState={listeners:Record<string,()=>void>;shortcutListeners:Record<string,(event:{url:string})=>void>;minimized:number;storageWrites:number;failWrite:boolean;exports:{text:string;base64?:string;name:string;mime:string;mode:string}[];files:Record<string,string>;cancelFile:boolean;locationAllowed:boolean;locationRequests:number;positions:number;systemBars:string[]};
 export type NativeWindow=Window&{androidBridge:object;nativeState:NativeState;Capacitor:object};
-export async function installNativeBridge(page:Page){
- await page.addInitScript(()=>{
+export async function installNativeBridge(page:Page,launchUrl?:string,retainedColdEvent=false){
+ await page.addInitScript(({launchUrl,retainedColdEvent})=>{
   const win=window as NativeWindow;
-  win.androidBridge={};win.nativeState={listeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0,systemBars:[]};
+  win.androidBridge={};win.nativeState={listeners:{},shortcutListeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0,systemBars:[]};
   let id=0;
   const promise=(name:string)=>({name,rtype:'promise'});
   win.Capacitor={
-   PluginHeaders:[{name:'SystemBars',methods:[promise('setStyle')]},{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp'),promise('getInfo')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write'),promise('commit'),promise('reset')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share'),promise('putPhoto'),promise('readPhoto'),promise('removePhoto')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
-   nativeCallback:(_plugin:string,method:string,_options:unknown,callback:()=>void)=>{if(method!=='addListener')throw new Error('Unexpected callback');const key=String(++id);win.nativeState.listeners[key]=callback;return key;},
+   PluginHeaders:[{name:'SystemBars',methods:[promise('setStyle')]},{name:'App',methods:[{name:'addListener',rtype:'callback'},promise('removeListener'),promise('minimizeApp'),promise('getInfo'),promise('getLaunchUrl')]},{name:'WorkbenchStorage',methods:[promise('read'),promise('write'),promise('commit'),promise('reset')]},{name:'WorkbenchFiles',methods:[promise('open'),promise('save'),promise('share'),promise('putPhoto'),promise('readPhoto'),promise('removePhoto')]},{name:'Geolocation',methods:[promise('requestPermissions'),promise('getCurrentPosition')]}],
+   nativeCallback:(_plugin:string,method:string,options:{eventName:string},callback:(event?:{url:string})=>void)=>{if(method!=='addListener')throw new Error('Unexpected callback');const key=String(++id);if(options.eventName==='appUrlOpen'){
+     win.nativeState.shortcutListeners[key]=callback;
+     if(retainedColdEvent&&launchUrl&&!sessionStorage.getItem('mock-retained-launch-delivered')){
+      sessionStorage.setItem('mock-retained-launch-delivered','true');
+      queueMicrotask(()=>callback({url:launchUrl}));
+     }
+    }else win.nativeState.listeners[key]=callback;return key;},
    nativePromise:async(plugin:string,method:string,options:Record<string,unknown>)=>{
     const state=win.nativeState;
     if(plugin==='SystemBars'){state.systemBars.push(options.style as string);return;}
     if(plugin==='App'){
      if(method==='getInfo')return {version:'0.4.0',build:'4'};
-     if(method==='removeListener')delete state.listeners[options.callbackId as string];
+     if(method==='getLaunchUrl')return launchUrl?{url:launchUrl}:undefined;
+     if(method==='removeListener'){delete state.listeners[options.callbackId as string];delete state.shortcutListeners[options.callbackId as string];}
      else if(method==='minimizeApp')state.minimized++;
      else throw new Error('Unexpected App call');return;
     }
@@ -45,5 +52,5 @@ export async function installNativeBridge(page:Page){
     throw new Error('Unexpected native call: '+plugin+'.'+method);
    },
   };
- });
+ },{launchUrl,retainedColdEvent});
 }

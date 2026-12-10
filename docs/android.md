@@ -101,6 +101,10 @@ cd android
 
 See [Achievements and simulator](achievements-and-simulator.md) for the local Android collection, manual simulator journal, and preset photos.
 
+## Launcher shortcuts and board history
+
+See [Android shortcuts and board history](android-shortcuts-and-history.md) for launcher navigation and the local activity history in a drone card.
+
 ## Inventory v3 and ZIP
 
 The Graphite inventory update introduces schema v3, persistent private photos, Ukrainian/English/system language selection, full-screen editors and ZIP backup/restore. Web documents use IndexedDB transactions; Android remains SQLite. Migration keeps an exact internal rollback copy before replacing the original document. See [cabinet v3](cabinet-v3.md) for limits, compatibility and recovery behavior. Full CI now tests upgrade from the published v0.3.0 APK, pinned by SHA-256.

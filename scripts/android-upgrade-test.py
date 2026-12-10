@@ -50,14 +50,33 @@ def main():
         adb('shell', '-T', 'run-as', PACKAGE, 'dd', 'of=databases/fpv-workbench.db', input=db.read_bytes())
         # Restart the clean-installed app with a valid current-schema document.
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
-        for attempt in range(30):
-            adb('shell', 'uiautomator', 'dump', '/sdcard/upgrade-window.xml')
-            ui = adb('exec-out', 'cat', '/sdcard/upgrade-window.xml').decode()
-            if 'Дрони' in ui or 'Drones' in ui:
-                break
-            time.sleep(1)
-        else:
-            raise AssertionError('Clean-installed app did not display its inventory.')
+        def wait_for_screen(*labels):
+            path = '/sdcard/upgrade-window.xml'
+            deadline = time.monotonic() + 45
+            last_error = None
+            while time.monotonic() < deadline:
+                try:
+                    adb('shell', 'rm', '-f', path, timeout=6)
+                    adb('shell', 'uiautomator', 'dump', path, timeout=12, stderr=subprocess.DEVNULL)
+                    ui = adb('exec-out', 'cat', path, timeout=6).decode()
+                    if any(label in ui for label in labels):
+                        return
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                    # UIAutomator can exit while the cold-start window is still changing.
+                    last_error = error
+                time.sleep(1)
+            raise AssertionError('Expected Android screen did not open: ' + '/'.join(labels)) from last_error
+
+        wait_for_screen('Дрони', 'Drones')
+        adb('shell', 'am', 'force-stop', PACKAGE)
+        shortcut_base = PACKAGE + '://shortcut/'
+        # Explicit intents match those supplied by the launcher and widget.
+        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
+            '-d', shortcut_base + 'record-simulator', '-n', PACKAGE + '/.MainActivity')
+        wait_for_screen('Нове тренування', 'New training session')
+        adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
+            '-d', shortcut_base + 'last-drone', '-n', PACKAGE + '/.MainActivity')
+        wait_for_screen('Дрони', 'Drones')
         adb('shell', 'am', 'force-stop', PACKAGE)
         db.write_bytes(adb('exec-out', 'run-as', PACKAGE, 'cat', 'databases/fpv-workbench.db'))
         with sqlite3.connect(db) as connection:
@@ -65,7 +84,7 @@ def main():
         assert actual[KEY] == raw, 'Startup changed the current-schema document.'
         assert actual[PLACES] == places
 
-    print('PASS: clean signed APK opens inventory and preserves current-schema documents on restart.')
+    print('PASS: clean signed APK routes native shortcuts on cold and warm launches and preserves current-schema documents.')
 
 
 if __name__ == '__main__':

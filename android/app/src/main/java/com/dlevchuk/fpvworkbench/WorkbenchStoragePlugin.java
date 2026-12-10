@@ -10,10 +10,11 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "WorkbenchStorage")
 public class WorkbenchStoragePlugin extends Plugin {
     private WorkbenchDatabase database;
-    @Override public void load() { database = new WorkbenchDatabase(getContext(), "fpv-workbench.db"); }
+    @Override public void load() { database = new WorkbenchDatabase(getContext(), WorkbenchDatabase.NAME); }
     @PluginMethod public void reset(PluginCall call){
         if(!"ВИДАЛИТИ".equals(call.getString("confirmation"))){call.reject("Confirmation required","INVALID_INPUT");return;}
         getBridge().execute(()->{try{database.reset();
+            WorkbenchWidget.reset(getContext());
             deleteOwned(new java.io.File(getContext().getFilesDir(),"photos"));
             deleteOwned(new java.io.File(getContext().getCacheDir(),"exports"));
             deleteOwned(new java.io.File(getContext().getCacheDir(),"pending-exports"));call.resolve();
@@ -31,12 +32,14 @@ public class WorkbenchStoragePlugin extends Plugin {
         if (!call.getData().has("expected")) { call.reject("Missing expected value", "INVALID_INPUT"); return; }
         try {
             database.write(call.getString("key"), call.getString("value"), call.getString("expected"));
+            if (WorkbenchDatabase.CABINET.equals(call.getString("key"))) WorkbenchWidget.refresh(getContext());
             call.resolve();
         } catch (WorkbenchDatabase.Conflict error) { call.reject("Дані змінилися. Відкрийте застосунок повторно перед збереженням.", "CONFLICT"); }
         catch (Exception error) { call.reject("Не вдалося зберегти SQLite. Попередні дані залишилися без змін. " + error.getMessage(), "STORAGE_WRITE", error); }
     }
     @PluginMethod public void commit(PluginCall call) {
-        getBridge().execute(()->{try{database.commit(call.getArray("changes"),Boolean.TRUE.equals(call.getBoolean("backup")));call.resolve();}
+        getBridge().execute(()->{try{database.commit(call.getArray("changes"),Boolean.TRUE.equals(call.getBoolean("backup")));
+            WorkbenchWidget.refresh(getContext()); call.resolve();}
         catch(WorkbenchDatabase.Conflict error){call.reject("Дані змінилися.","CONFLICT");}
         catch(Exception error){call.reject("Відновлення не виконано. Попередні дані збережено.","STORAGE_WRITE",error);}});
     }

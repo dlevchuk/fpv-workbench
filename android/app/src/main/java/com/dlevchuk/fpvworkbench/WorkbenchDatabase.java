@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 final class WorkbenchDatabase extends SQLiteOpenHelper {
+    static final String NAME = "fpv-workbench.db";
     static final String CABINET = "betaflight-vault:v1";
     static final String PLACES = "fpv-weather-places:v1";
     static final int MAX_BYTES = 10 * 1024 * 1024;
