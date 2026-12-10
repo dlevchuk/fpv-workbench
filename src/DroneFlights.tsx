@@ -1,3 +1,4 @@
+import {CompactNoteField} from './CompactNoteField';
 import {confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale,currentLanguage} from './i18n.ts';
@@ -130,11 +131,11 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
       </div>
       {!editing&&ordered.length>0&&<button type="button" className="android-text-action" onClick={repeat}>{t('Як минулого разу')}</button>}
       <label>{t('Дата')}<input type="date" required value={day} onChange={event=>setDay(event.target.value)}/></label>
-      <label>{t('Примітка (необов’язково)')}<textarea rows={3} maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
+      <CompactNoteField label={t('Примітка (необов’язково)')} maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/>
       <button type="button" className="android-text-action" aria-expanded={reflectionOpen} onClick={()=>setReflectionOpen(!reflectionOpen)}>{currentLanguage==='en'?'Flight reflection (optional)':'Підсумок польоту (необов’язково)'}</button>
       {reflectionOpen&&<>
-        <label>{currentLanguage==='en'?'What went well':'Що вийшло'}<textarea rows={2} maxLength={2000} value={wentWell} onChange={e=>setWentWell(e.target.value)}/></label>
-        <label>{currentLanguage==='en'?'What to try next time':'Що спробувати наступного разу'}<textarea rows={2} maxLength={2000} value={nextTime} onChange={e=>setNextTime(e.target.value)}/></label>
+        <CompactNoteField label={currentLanguage==='en'?'What went well':'Що вийшло'} maxLength={2000} value={wentWell} onChange={e=>setWentWell(e.target.value)}/>
+        <CompactNoteField label={currentLanguage==='en'?'What to try next time':'Що спробувати наступного разу'} maxLength={2000} value={nextTime} onChange={e=>setNextTime(e.target.value)}/>
       </>}
       {original&&<button className="danger-action" type="button" onClick={()=>void remove(original)}>{t('Видалити політ')}</button>}
       <div className="actions"><button className="primary" type="submit">{t('Зберегти')}</button><button type="button" onClick={close}>{t('Скасувати')}</button></div>

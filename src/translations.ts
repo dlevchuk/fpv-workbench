@@ -3,6 +3,8 @@ import {weatherRefreshEnglish} from './weather-refresh-translations.ts';
 import {achievementEnglish} from './achievement-translations.ts';
 
 export const english:Record<string,string>={
+ 'Розгорнути':'Expand',
+ 'Згорнути':'Collapse',
 "Зчитати через USB":"Read over USB",
 "Зчитати":"Read",
 "Зчитую конфігурацію…":"Reading configuration\u2026",

@@ -1,0 +1,9 @@
+.compact-note-field { min-width:0; }
+.compact-note-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; column-gap:8px; }
+.compact-note-heading label { margin:0; }
+.android-material .compact-note-heading button,.fpv-app-dialog .compact-note-heading button {
+ min-height:44px; padding:4px 6px; border-color:transparent; background:transparent; color:inherit;
+}
+.android-material .compact-note-field textarea,.fpv-app-dialog .compact-note-field textarea {
+ min-height:44px; margin-top:0; resize:none;
+}

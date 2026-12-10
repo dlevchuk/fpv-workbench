@@ -1,3 +1,4 @@
+import {CompactNoteField} from './CompactNoteField';
 import {confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale} from './i18n.ts';
@@ -57,7 +58,7 @@ export function DroneNotes({drone,drones,owner,onChange,active=true}:Props){
    <small>{drone.name}</small>
    {error&&<p role="alert" className="warning">{error}</p>}
    <label>{t('Заголовок')}<input required maxLength={120} value={title} onChange={event=>setTitle(event.target.value)}/></label>
-   <label>{t('Текст (необов’язково)')}<textarea rows={8} maxLength={8000} value={body} onChange={event=>setBody(event.target.value)}/></label>
+   <CompactNoteField label={t('Текст (необов’язково)')} maxLength={8000} value={body} onChange={event=>setBody(event.target.value)}/>
    <div className="actions"><button className="primary" type="submit">{t('Зберегти')}</button><button type="button" onClick={close}>{t('Скасувати')}</button></div>
   </EditorForm>}
  </section>;

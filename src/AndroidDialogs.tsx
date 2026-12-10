@@ -1,3 +1,4 @@
+import {CompactNoteField} from './CompactNoteField';
 import {useLayoutEffect,useRef,useState,type FormEvent,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
 import {isAndroid,androidBackEvent} from './android';
@@ -95,9 +96,9 @@ export function AndroidDialogHost(){
   <form onSubmit={submit}>
    <h2 id="fpv-dialog-title">{options.title}</h2>
    {options.message&&options.message!==options.title&&<p id="fpv-dialog-message">{options.message}</p>}
-   {prompt&&<label>{options.inputLabel??options.title}{options.multiline
-    ? <textarea value={value} autoComplete="off" maxLength={options.maxLength} onChange={event=>setValue(event.target.value)}/>
-    : <input type="text" value={value} autoComplete="off" maxLength={options.maxLength} onChange={event=>setValue(event.target.value)}/>}</label>}
+   {prompt&&(options.multiline
+    ? <CompactNoteField label={options.inputLabel??options.title} value={value} autoComplete="off" maxLength={options.maxLength} onChange={event=>setValue(event.target.value)}/>
+    : <label>{options.inputLabel??options.title}<input type="text" value={value} autoComplete="off" maxLength={options.maxLength} onChange={event=>setValue(event.target.value)}/></label>)}
    {choice&&<div className="fpv-dialog-choices" role="group" aria-labelledby="fpv-dialog-title">
     {choice.choices.map(item=><button key={item.value} type="button" aria-pressed={item.value===choice.currentValue} onClick={()=>finish(item.value)}>
      <span>{item.label}</span>{item.value===choice.currentValue&&<span aria-hidden="true">✓</span>}
