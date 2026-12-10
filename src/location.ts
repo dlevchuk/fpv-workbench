@@ -1,17 +1,17 @@
 import {t} from './i18n.ts';
 import {Geolocation} from '@capacitor/geolocation';
-import {isAndroid} from './android';
+import {isMobile} from './android';
 
 export async function currentPosition(){
-  if(isAndroid){
+  if(isMobile){
     try{
       const permission=await Geolocation.requestPermissions({permissions:['coarseLocation']});
-      if(permission.coarseLocation!=='granted'&&permission.location!=='granted')throw new Error(t("Доступ до геопозиції не надано. Дозвольте його в налаштуваннях Android або введіть координати вручну."));
+      if(permission.coarseLocation!=='granted'&&permission.location!=='granted')throw new Error(t("Доступ до геопозиції не надано. Дозвольте його в налаштуваннях пристрою або введіть координати вручну."));
       return await Geolocation.getCurrentPosition({enableHighAccuracy:false,timeout:10000,maximumAge:300000});
     }catch(error){
       const code=(error as {code?:string})?.code;
       if(code==='OS-PLUG-GLOC-0003')throw new Error(t("Доступ до геопозиції не надано. Введіть координати вручну."));
-      if(code==='OS-PLUG-GLOC-0007'||code==='OS-PLUG-GLOC-0009')throw new Error(t("Увімкніть визначення місця в налаштуваннях Android або введіть координати вручну."));
+      if(code==='OS-PLUG-GLOC-0007'||code==='OS-PLUG-GLOC-0009')throw new Error(t("Увімкніть визначення місця в налаштуваннях пристрою або введіть координати вручну."));
       throw error;
     }
   }

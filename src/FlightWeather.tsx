@@ -2,7 +2,7 @@ import {t,locale} from './i18n.ts';
 import {documents,readDocument} from './storage';
 import {currentPosition} from './location';
 import {WeatherChart} from './WeatherChart';
-import {isAndroid,useAndroidBackFallback} from './android';
+import {isIOS,isMobile,useAndroidBackFallback} from './android';
 import {useEffect,useRef,useState} from 'react';
 import {WindChart} from './WindChart';
 import {decodePlaces,geocodingUrl,parseLocations,placesKey,type WeatherPlace} from './weather-locations';
@@ -14,9 +14,9 @@ import {WeatherCloudSource,type AndroidWeatherSource} from './WeatherCloudSource
 import {cloudDisplay,cloudLabel,type CloudForecast,type CloudDisplay} from './weather-cloud-source';
 
 export function FlightWeather({demo=false,active=true,retainForecast=false,androidSource}:{demo?:boolean;active?:boolean;retainForecast?:boolean;androidSource?:AndroidWeatherSource}){
-  const [locationOpen,setLocationOpen]=useState(isAndroid),[cached,setCached]=useState(false);
+  const [locationOpen,setLocationOpen]=useState(isMobile),[cached,setCached]=useState(false);
   const [newPlaceOpen,setNewPlaceOpen]=useState(false);
-  useAndroidBackFallback(isAndroid&&active,()=>{
+  useAndroidBackFallback(isMobile&&active,()=>{
     if(!locationOpen){request.current++;setBusy(false);setLocationOpen(true);setNewPlaceOpen(false);setError('');return true;}
     if(!newPlaceOpen)return false;
     request.current++;searchRequest.current++;setBusy(false);setSearchBusy(false);
@@ -24,7 +24,7 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
   });
   const placeButton=useRef<HTMLButtonElement>(null),pickerTitle=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{
-    if(!isAndroid)return;
+    if(!isMobile)return;
     if(!active){
       request.current++;searchRequest.current++;setBusy(false);setSearchBusy(false);
       if(!retainForecast)setLocationOpen(true);
@@ -33,9 +33,9 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
     if(locationOpen)pickerTitle.current?.focus();
     else placeButton.current?.focus();
   },[active,locationOpen,newPlaceOpen,retainForecast]);
-  const [offline,setOffline]=useState(()=>isAndroid&&!navigator.onLine);
+  const [offline,setOffline]=useState(()=>isMobile&&!navigator.onLine);
   useEffect(()=>{
-    if(!isAndroid)return;
+    if(!isMobile)return;
     const update=()=>setOffline(!navigator.onLine);
     window.addEventListener('online',update);window.addEventListener('offline',update);
     return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
@@ -69,11 +69,11 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
   }
   async function savePlace(){
     if(!location)return;
-    const name=(isAndroid?await promptAction({title:t('Зберегти місце'),message:t('Назва місця польотів'),inputLabel:t('Назва місця польотів'),initialValue:location.name}):prompt(t("Назва місця польотів"),location.name))?.trim();if(!name)return;
+    const name=(isMobile?await promptAction({title:t('Зберегти місце'),message:t('Назва місця польотів'),inputLabel:t('Назва місця польотів'),initialValue:location.name}):prompt(t("Назва місця польотів"),location.name))?.trim();if(!name)return;
     if(name.length>120){setPlacesError(t("Назва місця: до 120 символів."));return;}
     const existing=savedPlaces.find(p=>p.latitude===location.latitude&&p.longitude===location.longitude);
     const place={...location,id:existing?.id??crypto.randomUUID(),name};
-    if(await changePlaces(existing?savedPlaces.map(p=>p.id===existing.id?place:p):[...savedPlaces,place]))setPlaceMessage(t("Місце збережено")+(demo?t(" у демо до перезавантаження."):isAndroid?t(" на цьому пристрої."):t(" у цьому браузері.")));
+    if(await changePlaces(existing?savedPlaces.map(p=>p.id===existing.id?place:p):[...savedPlaces,place]))setPlaceMessage(t("Місце збережено")+(demo?t(" у демо до перезавантаження."):isMobile?t(" на цьому пристрої."):t(" у цьому браузері.")));
   }
   async function searchPlaces(){
     if(offline)return;
@@ -119,12 +119,12 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
       const raw=await response.json();const result=parseForecast(raw);if(request.current!==id)return;
       setForecast(result);setSelected(0);setUpdated(new Date());setCached(false);setLocationOpen(false);setNewPlaceOpen(false);const title=name??lat.toFixed(4)+'°, '+lon.toFixed(4)+'°';setPlace(title);const current={id:'current',name:title,latitude:lat,longitude:lon};setLocation(current);
       if(!demo)try{localStorage.setItem('fpv-weather-cache:v1',JSON.stringify({version:1,date:Date.now(),location:current,raw}));}catch{setError(t('Не вдалося зберегти прогноз для офлайн-перегляду.'));}
-    }catch(e){if(request.current===id){if(isAndroid&&forecast)setCached(true);setError(e instanceof Error&&e.name==='TimeoutError'?t("Час очікування минув. Повторіть запит."):e instanceof Error?e.message:t("Не вдалося отримати прогноз."));}}
+    }catch(e){if(request.current===id){if(isMobile&&forecast)setCached(true);setError(e instanceof Error&&e.name==='TimeoutError'?t("Час очікування минув. Повторіть запит."):e instanceof Error?e.message:t("Не вдалося отримати прогноз."));}}
     finally{if(request.current===id)setBusy(false);}
   }
   async function locate(){
     if(offline)return;
-    const id=++request.current;setError('');if(!isAndroid)setForecast(null);setBusy(true);
+    const id=++request.current;setError('');if(!isMobile)setForecast(null);setBusy(true);
     try{
       const position=await currentPosition();if(request.current!==id)return;
       const lat=position.coords.latitude,lon=position.coords.longitude;setLatitude(String(lat));setLongitude(String(lon));await load(lat,lon,id);
@@ -144,20 +144,20 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
   const freshness=updated&&new Intl.DateTimeFormat(locale,{timeZone:forecast?.timezone,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(updated);
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{
-    if(!isAndroid||!active||!updated)return;
+    if(!isMobile||!active||!updated)return;
     setNow(Date.now());
     const timer=window.setInterval(()=>setNow(Date.now()),60000);
     return ()=>window.clearInterval(timer);
   },[active,updated]);
   const ageInMinutes=updated?Math.max(0,Math.floor((now-updated.getTime())/60000)):null;
   const age=ageInMinutes===null?'':ageInMinutes>=1440?t('{0} д тому',[Math.floor(ageInMinutes/1440)]):ageInMinutes>=60?t('{0} год тому',[Math.floor(ageInMinutes/60)]):ageInMinutes>0?t('{0} хв тому',[ageInMinutes]):t('щойно');
-  const placeFields=<section className="weather-location"><button disabled={busy||offline} onClick={locate}><Icon name="location"/>{busy?t("Отримуємо дані…"):t("Визначити моє місце")}</button><p>{isAndroid?t("Android попросить дозвіл на приблизне місце лише за цією кнопкою."):t("Браузер попросить дозвіл, якщо його ще не надано.")} {isAndroid?t("Останній прогноз і його координати зберігаються на цьому пристрої. Координати потрібні Open-Meteo для запиту прогнозу."):t("Координати передаються Open-Meteo лише для прогнозу та зберігаються на пристрої лише після дії «Зберегти місце».")}</p>
+  const placeFields=<section className="weather-location"><button disabled={busy||offline} onClick={locate}><Icon name="location"/>{busy?t("Отримуємо дані…"):t("Визначити моє місце")}</button><p>{isMobile&&!isIOS?t("Android попросить дозвіл на приблизне місце лише за цією кнопкою."):isIOS?t("Дозвіл на геопозицію запитується лише після натискання цієї кнопки."):t("Браузер попросить дозвіл, якщо його ще не надано.")} {isMobile?t("Останній прогноз і його координати зберігаються на цьому пристрої. Координати потрібні Open-Meteo для запиту прогнозу."):t("Координати передаються Open-Meteo лише для прогнозу та зберігаються на пристрої лише після дії «Зберегти місце».")}</p>
     <form className="weather-search" onSubmit={e=>{e.preventDefault();void searchPlaces();}}><label>{t("Населений пункт")}<input type="search" required minLength={2} maxLength={120} placeholder={t("Київ, Львів, Berlin…")} value={query} onChange={e=>{setQuery(e.target.value);searchRequest.current++;setSearchBusy(false);setResults([]);setSearchError('');}}/></label><button disabled={searchBusy||offline} type="submit">{searchBusy?t("Шукаємо…"):t("Знайти місце")}</button></form>
     {searchError&&<p role="status">{searchError}</p>}{results.length>0&&<ul className="weather-place-results" aria-label={t("Результати пошуку місць")}>{results.map(p=><li key={p.id}><button disabled={busy||(offline&&!matchesCurrent(p))} onClick={()=>choosePlace(p)}>{p.name}<small>{p.latitude.toFixed(4)}°, {p.longitude.toFixed(4)}°</small></button></li>)}</ul>}
-    <form className={isAndroid?'aw-coordinates':undefined} onSubmit={e=>{e.preventDefault();if(offline)return;const id=++request.current;setError('');if(!isAndroid)setForecast(null);setBusy(true);void load(latitude.trim()?Number(latitude):NaN,longitude.trim()?Number(longitude):NaN,id);}}><label>{t("Широта")}<input type="number" step="any" min="-90" max="90" required placeholder="50.4501" value={latitude} onChange={e=>setLatitude(e.target.value)}/></label><label>{t("Довгота")}<input type="number" step="any" min="-180" max="180" required placeholder="30.5234" value={longitude} onChange={e=>setLongitude(e.target.value)}/></label><button disabled={busy||offline} type="submit">{t("Показати прогноз")}</button></form></section>;
-  const savedPlaceFields=<section className="saved-weather-places"><div className="heading"><h2>{t("Місця польотів")}</h2>{!isAndroid&&forecast&&<button disabled={!placesReady||placesSaving||placesBlocked} onClick={()=>void savePlace()}>{t("Зберегти місце")}</button>}</div><p className="caption">{demo?t("Демо-місця зберігаються лише до перезавантаження."):isAndroid?t("До 50 місць у SQLite на пристрої. Відкриття місця завантажує свіжий прогноз."):t("До 50 місць у цьому браузері. Відкриття місця завантажує свіжий прогноз.")}</p>{!savedPlaces.length&&<p className="caption">{t("Збережіть місце після отримання прогнозу.")}</p>}
-    {savedPlaces.length>0&&<ul className="weather-place-results" aria-label={t("Збережені місця")}>{savedPlaces.map(p=><li key={p.id}><button disabled={busy||(offline&&!matchesCurrent(p))} onClick={()=>choosePlace(p)}>{p.name}<small>{p.latitude.toFixed(4)}°, {p.longitude.toFixed(4)}°</small></button><button disabled={placesSaving||!placesReady||placesBlocked} aria-label={t('Перейменувати місце {0}',[p.name])} onClick={async()=>{const name=(isAndroid?await promptAction({title:t('Перейменувати місце {0}',[p.name]),message:t('Назва місця польотів'),inputLabel:t('Назва місця польотів'),initialValue:p.name}):prompt(t('Назва місця польотів'),p.name))?.trim();if(name&&name.length<=120)void changePlaces(savedPlaces.map(item=>item.id===p.id?{...item,name}:item));}}><Icon name="edit"/></button><button aria-label={t("Видалити місце {0}",[p.name])} disabled={!placesReady||placesSaving} onClick={async()=>{const message=t("Видалити місце «{0}»?",[p.name]);if(isAndroid?await confirmAction({title:message,message:'',destructive:true}):confirm(message))void changePlaces(savedPlaces.filter(item=>item.id!==p.id));}}><Icon name="trash"/></button></li>)}</ul>}{placesError&&<p className="warning" role="alert">{placesError}</p>}{!isAndroid&&placeMessage&&<p role="status">{placeMessage}</p>}</section>;
-  if(isAndroid)return <section className="flight-weather aw-screen">
+    <form className={isMobile?'aw-coordinates':undefined} onSubmit={e=>{e.preventDefault();if(offline)return;const id=++request.current;setError('');if(!isMobile)setForecast(null);setBusy(true);void load(latitude.trim()?Number(latitude):NaN,longitude.trim()?Number(longitude):NaN,id);}}><label>{t("Широта")}<input type="number" step="any" min="-90" max="90" required placeholder="50.4501" value={latitude} onChange={e=>setLatitude(e.target.value)}/></label><label>{t("Довгота")}<input type="number" step="any" min="-180" max="180" required placeholder="30.5234" value={longitude} onChange={e=>setLongitude(e.target.value)}/></label><button disabled={busy||offline} type="submit">{t("Показати прогноз")}</button></form></section>;
+  const savedPlaceFields=<section className="saved-weather-places"><div className="heading"><h2>{t("Місця польотів")}</h2>{!isMobile&&forecast&&<button disabled={!placesReady||placesSaving||placesBlocked} onClick={()=>void savePlace()}>{t("Зберегти місце")}</button>}</div><p className="caption">{demo?t("Демо-місця зберігаються лише до перезавантаження."):isMobile?t("До 50 місць у SQLite на пристрої. Відкриття місця завантажує свіжий прогноз."):t("До 50 місць у цьому браузері. Відкриття місця завантажує свіжий прогноз.")}</p>{!savedPlaces.length&&<p className="caption">{t("Збережіть місце після отримання прогнозу.")}</p>}
+    {savedPlaces.length>0&&<ul className="weather-place-results" aria-label={t("Збережені місця")}>{savedPlaces.map(p=><li key={p.id}><button disabled={busy||(offline&&!matchesCurrent(p))} onClick={()=>choosePlace(p)}>{p.name}<small>{p.latitude.toFixed(4)}°, {p.longitude.toFixed(4)}°</small></button><button disabled={placesSaving||!placesReady||placesBlocked} aria-label={t('Перейменувати місце {0}',[p.name])} onClick={async()=>{const name=(isMobile?await promptAction({title:t('Перейменувати місце {0}',[p.name]),message:t('Назва місця польотів'),inputLabel:t('Назва місця польотів'),initialValue:p.name}):prompt(t('Назва місця польотів'),p.name))?.trim();if(name&&name.length<=120)void changePlaces(savedPlaces.map(item=>item.id===p.id?{...item,name}:item));}}><Icon name="edit"/></button><button aria-label={t("Видалити місце {0}",[p.name])} disabled={!placesReady||placesSaving} onClick={async()=>{const message=t("Видалити місце «{0}»?",[p.name]);if(isMobile?await confirmAction({title:message,message:'',destructive:true}):confirm(message))void changePlaces(savedPlaces.filter(item=>item.id!==p.id));}}><Icon name="trash"/></button></li>)}</ul>}{placesError&&<p className="warning" role="alert">{placesError}</p>}{!isMobile&&placeMessage&&<p role="status">{placeMessage}</p>}</section>;
+  if(isMobile)return <section className="flight-weather aw-screen">
    {!locationOpen&&<div className="aw-main">
     <h1>{t('Погода для польотів')}</h1>
     <header className="aw-place" aria-busy={busy}>
@@ -190,7 +190,7 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
     {placeFields}{savedPlaceFields}
     {error&&<p className="warning" role="alert">{error}</p>}
     {!forecast&&!busy&&!error&&<div className="weather-empty"><Icon name="weather"/><h2>{t("Оберіть місце польотів")}</h2><p>{t("Дозвольте геолокацію або вкажіть координати. Автоматичних запитів до місця немає.")}</p></div>}
-    {!isAndroid&&forecast&&hour&&<><div className="weather-meta"><strong>{place}</strong><span>{forecast.timezone} {t("· оновлено")} {updated?.toLocaleTimeString(locale)}</span></div>
+    {!isMobile&&forecast&&hour&&<><div className="weather-meta"><strong>{place}</strong><span>{forecast.timezone} {t("· оновлено")} {updated?.toLocaleTimeString(locale)}</span></div>
     <label className="weather-hour">{t("Година прогнозу")}<select value={selected} onChange={e=>setSelected(Number(e.target.value))}>{forecast.hours.map((h,i)=><option key={h.time} value={i}>{time(h.time)}</option>)}</select></label>
     <div className="weather-assessment"><strong>{concerns.length?t("Фактори, що потребують уваги"):t("Порогові попередження відсутні")}</strong><p>{concerns.length?concerns.join(' · '):t("За вибраними показниками. Це не гарантія придатності до польоту.")}</p></div>
     <WindChart hours={forecast.hours} selected={selected} timezone={forecast.timezone} onSelect={setSelected}/>

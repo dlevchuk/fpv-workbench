@@ -2,7 +2,7 @@ import {CompactNoteField} from './CompactNoteField';
 import {confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale,currentLanguage} from './i18n.ts';
-import {isAndroid,useAndroidBackGuard} from './android';
+import {isMobile,useAndroidBackGuard} from './android';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
 import { buildFlightTimeline, flightPeriodStats } from './insights';
@@ -77,15 +77,15 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   const fromDay=period==='custom'?from:daysBefore(today(),Number(period==='all'?1:period)-1);
   const toDay=period==='custom'?to:today();
   const visible=period==='all'?ordered:ordered.filter(flight=>flight.date>=fromDay&&flight.date<=toDay);
-  const points=isAndroid&&!compact?buildFlightTimeline(visible,Infinity).points:[];
+  const points=isMobile&&!compact?buildFlightTimeline(visible,Infinity).points:[];
   const flightsByDay=new Map<string,DroneFlight[]>();
-  if(isAndroid&&!compact)for(const flight of visible){
+  if(isMobile&&!compact)for(const flight of visible){
     const group=flightsByDay.get(flight.date);
     if(group)group.push(flight);
     else flightsByDay.set(flight.date,[flight]);
   }
   const repeat=()=>{setMinutes(String(Math.floor(ordered[0].durationSeconds/60)));setSeconds(String(ordered[0].durationSeconds%60));};
-  if(isAndroid)return <section className="android-flights">
+  if(isMobile)return <section className="android-flights">
     {!compact&&<>
       <header className="android-screen-heading">
         <div><h1>{t('Польоти')}</h1><small>{drone.name}</small></div>

@@ -575,3 +575,11 @@
 .android-material .native-settings > .native-tool-list + .native-tool-list {
  margin-top: 8px;
 }
+
+/* iOS paints behind the system bars; only the content and tab hit targets are inset. */
+.native-ios.android-material { padding-bottom: 0; }
+.native-ios.android-material .android-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.native-ios.android-material .editor-content { overflow-x: hidden; }

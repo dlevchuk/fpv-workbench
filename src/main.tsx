@@ -1,6 +1,6 @@
 import {clearDemoPhotos} from './files';
 import {t} from './i18n.ts';
-import {isAndroid,useAndroidBack,minimizeAndroid,requestLeave,dispatchAndroidBack} from './android';
+import {isAndroid,isMobile,useAndroidBack,minimizeAndroid,requestLeave,dispatchAndroidBack} from './android';
 import {placesKey,channelsKey,type RestoreExtras} from './workspace-store';
 import {BackupPanel} from './BackupPanel';
 import {earnedAchievementIds,getAchievements,isAchievementId,mergeAchievementUnlocks} from './achievements';
@@ -31,7 +31,7 @@ async function readInitial() {
 function App() {
   const [data, setData] = useState(emptyCabinet);
   const [registrySort,setRegistrySort]=useState<RegistrySort>(()=>{
-    try{return isAndroid?parseRegistrySort(localStorage.getItem(registrySortKey)):'recent';}catch{return 'recent';}
+    try{return isMobile?parseRegistrySort(localStorage.getItem(registrySortKey)):'recent';}catch{return 'recent';}
   });
   const [registrySortError,setRegistrySortError]=useState('');
   function changeRegistrySort(next:RegistrySort){
@@ -43,7 +43,7 @@ function App() {
   const [achievementNotice,setAchievementNotice]=useState(0);
   const dismissAchievementNotice=useCallback(()=>setAchievementNotice(0),[]);
   const savingLock=useRef(false);
-  const [demo, setDemo] = useState(() => !isAndroid && new URLSearchParams(window.location.search).get('demo') === '1');
+  const [demo, setDemo] = useState(() => !isMobile && new URLSearchParams(window.location.search).get('demo') === '1');
   const [demoData, setDemoData] = useState(createDemoCabinet);
   const [demoError, setDemoError] = useState('');
   const [demoRevision, setDemoRevision] = useState(0);
@@ -92,7 +92,7 @@ function App() {
       }else await documents.write(storageKey,raw,expected);
       previousRaw.current = raw;
       setData(next); setError(''); setBlocked(false);
-      if(isAndroid && gained) setAchievementNotice(gained);
+      if(isMobile && gained) setAchievementNotice(gained);
       return true;
     } catch (e) {
       setError(e instanceof DOMException && e.name === 'QuotaExceededError' ? t("Сховище браузера переповнене. Дані не збережено; експортуйте кабінет для резервної копії.") : e instanceof Error ? e.message : t("Не вдалося зберегти дані."));
@@ -131,9 +131,9 @@ function App() {
   },[selected]);
   useLayoutEffect(()=>{document.querySelectorAll<HTMLElement>('.editor-content').forEach(el=>{el.scrollTop=0;el.scrollLeft=0;});window.scrollTo(0,0);},[page,selected,cabinetTab,demoAction,demo,ready]);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
-  async function navigate(next: Page) { if(savingLock.current||!(await requestLeave())||savingLock.current)return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isAndroid){setInitialShortcut(undefined);setCabinetHome(home=>home+1);}} setPage(next); }
+  async function navigate(next: Page) { if(savingLock.current||!(await requestLeave())||savingLock.current)return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isMobile){setInitialShortcut(undefined);setCabinetHome(home=>home+1);}} setPage(next); }
   function openConfigs(id:string,snapshotId='',create=false) {
-    if(isAndroid)setVaultEntry(entry=>({create,revision:entry.revision+1}));
+    if(isMobile)setVaultEntry(entry=>({create,revision:entry.revision+1}));
     setSelected(id);setSnapshot(snapshotId);setPage('vault');
   }
   function showDemoStep(step:DemoStep) {
@@ -144,7 +144,7 @@ function App() {
     setSnapshot(step==='compare'?drone.snapshots[drone.snapshots.length-1].id:'');setPage(step==='compare'?'vault':'cabinet');
   }
   async function changeDemo() {
-    if(isAndroid||!(await requestLeave()))return;
+    if(isMobile||!(await requestLeave()))return;
     clearDemoPhotos();
     const next = !demo;
     const url = new URL(window.location.href);
@@ -158,11 +158,11 @@ function App() {
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
-  return <Workbench registrySort={registrySort} registrySortError={registrySortError} onRegistrySortChange={changeRegistrySort} saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
+  return <Workbench registrySort={registrySort} registrySortError={registrySortError} onRegistrySortChange={changeRegistrySort} saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isMobile?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
-    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} registrySort={registrySort} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onBack={pressBack} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
+    cabinet={<Cabinet key={`${isMobile?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} registrySort={registrySort} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onBack={pressBack} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
-    vault={<ConfigVault key={`${selected}-${demoAction}-${vaultEntry.revision}`} startCreating={isAndroid&&vaultEntry.create} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
+    vault={<ConfigVault key={`${selected}-${demoAction}-${vaultEntry.revision}`} startCreating={isMobile&&vaultEntry.create} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}
       onOpenCabinet={async id => {if(!(await requestLeave()))return;setSelected(id);setCabinetTab('inventory');setPage('cabinet');}}/>}/>
 

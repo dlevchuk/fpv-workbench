@@ -154,3 +154,10 @@
 .android-material .android-channel-track > .is-fixed {
   background: var(--accent);
 }
+
+/* WKWebView must size the stepper from its buttons, not their flex basis. */
+.native-ios.android-material .android-channel-planner { inline-size: min(100%, 48rem); min-inline-size: 0; }
+.native-ios.android-material .android-channel-count { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.native-ios.android-material .android-channel-count > span { overflow-wrap: anywhere; }
+.native-ios.android-material .android-channel-count > div { display: grid; grid-template-columns: 44px auto 44px; justify-items: center; }
+.native-ios.android-material .android-channel-count button { inline-size: 44px; }

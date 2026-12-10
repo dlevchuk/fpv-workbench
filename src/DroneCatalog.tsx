@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {droneCatalog,type DronePreset} from './drone-catalog';
 import {currentLanguage,t,locale} from './i18n';
 import {Icon} from './Icon';
-import {useAndroidBackFallback} from './android';
+import {isIOS,useAndroidBackFallback} from './android';
 import {Quad} from './Quad';
 import {openBinary,fromBase64} from './files';
 import {prepareBundledIllustration,preparePhoto} from './photos';
@@ -29,6 +29,7 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
  const [photos,setPhotos]=useState(()=>Object.fromEntries(droneCatalog.map(preset=>[preset.id,presetPhotoUrl(localStorage,preset.id)])));
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const picking=useRef(false);
+ const iosPhotoInput=useRef<HTMLInputElement>(null), iosPhotoPreset=useRef<DronePreset|null>(null);
  function back(){if(picking.current)return true;if(model){setModel('');setError('');}else onBack();return true;}
  async function choose(preset:DronePreset){
   if(picking.current)return;
@@ -44,15 +45,17 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
   finally{picking.current=false;setBusy(false);}
   onChoose(preset,bytes);
  }
- async function editPhoto(preset:DronePreset,remove=false){
+ async function editPhoto(preset:DronePreset,remove=false,file?:File){
   if(picking.current)return;
+  if(isIOS&&!remove&&!file){iosPhotoPreset.current=preset;iosPhotoInput.current?.click();return;}
   picking.current=true;setBusy(true);setError('');
   try{
    if(remove){
     if(!await confirmAction({title:t('Прибрати фото'),message:labels.remove,confirmLabel:t('Прибрати фото'),destructive:true}))return;
     removePresetPhoto(localStorage,preset.id);
    }else{
-    const bytes=await openBinary('photo');if(!bytes)return;
+    if(file&&file.size>2*1024*1024)throw new Error(t('Фото перевищує 2 MiB.'));
+    const bytes=file?new Uint8Array(await file.arrayBuffer()):await openBinary('photo');if(!bytes)return;
     savePresetPhoto(localStorage,preset.id,await preparePhoto(bytes,384));
    }
    setPhotos(previous=>({...previous,[preset.id]:presetPhotoUrl(localStorage,preset.id)}));
@@ -72,6 +75,7 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
  const filtered=model?droneCatalog.filter(preset=>preset.model===model):models.filter(name=>
   (name+' BETAFPV').toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale)));
  return <section className="workspace-page android-stage-page">
+  {isIOS&&<input ref={iosPhotoInput} hidden type="file" accept="image/jpeg,image/png" aria-label={labels.add} onChange={e=>{const file=e.currentTarget.files?.[0],preset=iosPhotoPreset.current;e.currentTarget.value='';iosPhotoPreset.current=null;if(file&&preset)void editPhoto(preset,false,file);}}/>}
   <header className="android-screen-heading">
    <button className="android-icon-action" aria-label={t('Назад')} onClick={back}><Icon name="back"/></button>
    <h1>{model||t('Каталог')}</h1>

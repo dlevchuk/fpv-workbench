@@ -3,6 +3,8 @@ import {Capacitor} from '@capacitor/core';
 import {App} from '@capacitor/app';
 
 export const isAndroid=Capacitor.getPlatform()==='android';
+export const isIOS=Capacitor.getPlatform()==='ios';
+export const isMobile=isAndroid||isIOS;
 export const androidBackEvent='fpv:android-back';
 const backFallbackEvent='fpv:android-back-fallback';
 
@@ -57,4 +59,4 @@ export function useAndroidBackFallback(active:boolean,handle:()=>boolean){
   return()=>window.removeEventListener(backFallbackEvent,back);
  },[active,handle]);
 }
-export function minimizeAndroid(){void App.minimizeApp().catch(error=>console.error('Android minimize:',error));}
+export function minimizeAndroid(){if(!isAndroid)return;void App.minimizeApp().catch(error=>console.error('Android minimize:',error));}
