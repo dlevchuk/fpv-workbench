@@ -16,6 +16,8 @@
   margin-block-start: 12px;
 }
 
+.android-material .simulator-prior-time-caption { margin: 0; padding: 10px 12px 0; }
+
 .android-material .simulator-journal-period {
   display: flex;
   align-items: center;

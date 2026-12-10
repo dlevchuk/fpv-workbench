@@ -10,7 +10,7 @@ const encode=(value:string)=>new TextEncoder().encode(value);
 
 test('legacy profiles stay unchanged; prior time, sessions and unlocks survive ZIP parsing',async()=>{
   const old=emptyCabinet();
-  const current={...old,profile:{...old.profile,simulatorSessions:saveSimulatorSession([],example),priorSimulatorSeconds:45000,achievementUnlocks:['sim-first','sim-first']}};
+  const current={...old,profile:{...old.profile,simulatorSessions:saveSimulatorSession([],example),priorSimulatorSeconds:45000,priorSimulatorTimes:[{simulator:"Liftoff",durationSeconds:3600}],achievementUnlocks:['sim-first','sim-first']}};
   assert.deepEqual(decodeCabinet(encodeCabinet(old),true),old);
   assert.deepEqual(decodeCabinet(encodeCabinet(current),true).profile.achievementUnlocks,['sim-first']);
   const zip=writeZip({
@@ -22,6 +22,7 @@ test('legacy profiles stay unchanged; prior time, sessions and unlocks survive Z
   assert.deepEqual(restored.data.profile.simulatorSessions,current.profile.simulatorSessions);
   assert.deepEqual(restored.data.profile.achievementUnlocks,['sim-first']);
   assert.equal(restored.data.profile.priorSimulatorSeconds,45000);
+  assert.deepEqual(restored.data.profile.priorSimulatorTimes,current.profile.priorSimulatorTimes);
 });
 
 test('session editing keeps IDs and does not mutate the prior journal or real flights',()=>{
@@ -61,4 +62,18 @@ test('prior simulator time is optional and rejects corrupted values without crea
   assert.equal(withPrior.profile.simulatorSessions,undefined);
   assert.equal(withPrior.profile.achievementUnlocks,undefined);
   assert.equal(withPrior.drones.length,0);
+});
+
+test('named prior time validates duration and prevents duplicate simulator totals',()=>{
+  const old=emptyCabinet();
+  const input={...old,profile:{name:'',priorSimulatorTimes:[{simulator:' Liftoff ',durationSeconds:45000}]}};
+  const normalized=decodeCabinet(encodeCabinet(input)).profile;
+  assert.deepEqual(normalized.priorSimulatorTimes,[{simulator:'Liftoff',durationSeconds:45000}]);
+  assert.equal(normalized.priorSimulatorSeconds,undefined);
+  assert.equal(normalized.simulatorSessions,undefined);
+  assert.equal(normalized.achievementUnlocks,undefined);
+  for(const invalid of [null,{},[null],[{simulator:'',durationSeconds:60}],[{simulator:'Liftoff',durationSeconds:61}],
+     [{simulator:'Liftoff',durationSeconds:60},{simulator:' liftOFF ',durationSeconds:60}]]){
+    assert.throws(()=>decodeCabinet(JSON.stringify({...old,profile:{name:'',priorSimulatorTimes:invalid}})));
+  }
 });

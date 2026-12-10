@@ -1,6 +1,6 @@
 import type {CaptureKind} from './config-capture.ts';
 import {t} from './i18n.ts';
-import {decodePriorSimulatorSeconds, decodeSimulatorSessions, type SimulatorSession} from './simulator-sessions.ts';
+import {decodePriorSimulatorSeconds, decodePriorSimulatorTimes, decodeSimulatorSessions, type PriorSimulatorTime, type SimulatorSession} from './simulator-sessions.ts';
 export type {SimulatorSession} from './simulator-sessions.ts';
 export type DroneFlight = { id: string; date: string; durationSeconds: number; notes: string; createdAt: string; reflection?: {wentWell:string; nextTime:string} };
 export type NoteCommit = { modifiedAt?: string | null; id: string; title: string; body: string; author: string; createdAt: string | null };
@@ -19,7 +19,7 @@ export type Drone = {
   frameDiameterInches: number | null; motorKv: number | null;
   notes: string; noteCommits: NoteCommit[]; flights: DroneFlight[]; statusChanges?: DroneStatusChange[]; createdAt: string | null; updatedAt: string | null; snapshots: Snapshot[];
 };
-export type CabinetData = { version: 3; profile: { name: string; simulatorSessions?: SimulatorSession[]; priorSimulatorSeconds?: number; achievementUnlocks?: string[] }; drones: Drone[] };
+export type CabinetData = { version: 3; profile: { name: string; simulatorSessions?: SimulatorSession[]; priorSimulatorSeconds?: number; priorSimulatorTimes?: PriorSimulatorTime[]; achievementUnlocks?: string[] }; drones: Drone[] };
 export const storageKey = 'betaflight-vault:v1'; // Preserve existing browser data through the format migration.
 export const emptyCabinet = (): CabinetData => ({ version: 3, profile: { name: '' }, drones: [] });
 export function newDrone(): Drone {
@@ -137,6 +137,7 @@ export function decodeCabinet(raw: string, currentOnly = false): CabinetData {
     name: text(profile.name, 120),
     ...(!('simulatorSessions' in profile) ? {} : {simulatorSessions: decodeSimulatorSessions(profile.simulatorSessions)}),
     ...(!('priorSimulatorSeconds' in profile) ? {} : {priorSimulatorSeconds: decodePriorSimulatorSeconds(profile.priorSimulatorSeconds)}),
+    ...(!('priorSimulatorTimes' in profile) ? {} : {priorSimulatorTimes: decodePriorSimulatorTimes(profile.priorSimulatorTimes)}),
     ...(!('achievementUnlocks' in profile) ? {} : {achievementUnlocks: validateAchievementUnlocks(profile.achievementUnlocks)}),
   }, drones };
 }
