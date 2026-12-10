@@ -230,9 +230,9 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
  }
  const recovery=<>{blocked&&<button onClick={async()=>{try{await saveText(await readUnvalidated(storageKey)??'','unreadable-cabinet.json');}catch{setError(t("Немає доступу до локального сховища."));}}}>{t("Завантажити непрочитані дані")}</button>}</>;
  if(isAndroid){
-  if(journalOpen&&!drone)return <SimulatorJournal active={active} blocked={blocked} initialCreate={startSimulatorDraft} sessions={data.profile.simulatorSessions??[]} priorSeconds={data.profile.priorSimulatorSeconds} drones={data.drones}
+  if(journalOpen&&!drone)return <SimulatorJournal active={active} blocked={blocked} initialCreate={startSimulatorDraft} sessions={data.profile.simulatorSessions??[]} legacyPriorSeconds={data.profile.priorSimulatorSeconds} priorTimes={data.profile.priorSimulatorTimes??[]} drones={data.drones}
    onChange={simulatorSessions=>onSave({...data,profile:{...data.profile,simulatorSessions}})}
-   onPriorChange={priorSimulatorSeconds=>onSave({...data,profile:{...data.profile,priorSimulatorSeconds}})} onBack={closeJournal} onOpenDrone={id=>{closeJournal();onSelect(id);}}/>;
+   onPriorChange={(priorSimulatorTimes,priorSimulatorSeconds)=>onSave({...data,profile:{...data.profile,priorSimulatorTimes,priorSimulatorSeconds}})} onBack={closeJournal} onOpenDrone={id=>{closeJournal();onSelect(id);}}/>;
   const quick=data.drones.find(item=>item.id===quickDrone);
   const stats=(item:Drone)=>formatFlightDuration(flightStats(item.flights).totalSeconds);
   const statusText=(item:Drone)=>item.status==='ready'?t('Готовий'):droneStatuses[item.status];
