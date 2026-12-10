@@ -66,8 +66,8 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
     : page === 'tools' ? t('Інструменти') : '';
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
-    {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
-    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'weather-sources' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
+    {id: 'tools', label: t('Інструменти'), icon: 'fpvTools', active: tools},
+    {id: 'settings', label: t('Налаштування'), icon: 'fpvSettings', active: page === 'settings' || page === 'weather-sources' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
   ] as const;
 
   return <div className={'ide-app native-android graphite android-material'+(isIOS?' native-ios':'')} aria-busy={saving}>

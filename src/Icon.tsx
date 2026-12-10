@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'more' | 'back' | 'tools' | 'drone' | 'explorer' | 'home' | 'inventory' | 'archive' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location' | 'book' | 'external' | 'settings';
+export type IconName = 'search' | 'more' | 'back' | 'tools' | 'drone' | 'explorer' | 'home' | 'inventory' | 'archive' | 'terminal' | 'radio' | 'chevron' | 'folder' | 'folderOpen' | 'file' | 'branch' | 'user' | 'plus' | 'download' | 'upload' | 'edit' | 'trash' | 'note' | 'clock' | 'flask' | 'weather' | 'location' | 'book' | 'external' | 'settings' | 'fpvTools' | 'fpvSettings';
 const shapes: Record<IconName, ReactNode> = {
   search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,
   more: <><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></>,
   back: <path d="M20 12H4m7-7-7 7 7 7"/>,
   tools: <path d="M21 6a6 6 0 0 1-8 7l-7 7a2 2 0 1 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4Z"/>,
   settings: <><path d="m9 3-1 3-3 1-2 3 2 2-1 3 2 3 3-1 3 2 3-2 3 1 2-3-1-3 2-2-2-3-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></>,
+  fpvTools: <g data-fpv-icon="propeller-wrench"><path d="M16 6a5 5 0 0 1-6 5.8l-4.8 5a1.8 1.8 0 0 1-2.6-2.5l5-4.9A5 5 0 0 1 13.4 3l-2.8 2.8 2.6 2.6L16 6Z"/><path d="M17.6 16c-2.2-2.8-1.3-5.3.1-4.8 1 .3 1.3 2.2.8 4.1m.7 1.6c3.5-.3 4.5 2.2 3 2.9-1 .5-2.5-.4-3.6-1.9m-1.5.4c-1.5 3.2-4.2 3-4.3 1.5 0-1.1 1.6-2.3 3.6-2.5"/><circle cx="18" cy="17" r="1.25"/></g>,
+  fpvSettings: <g data-fpv-icon="flight-controller"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 2v2m8-2v2M8 20v2m8-2v2M2 8h2m-2 8h2M20 8h2m-2 8h2M8 9.5h2m3 0h3M8 14.5h4m3 0h1"/><circle cx="11.5" cy="9.5" r="1.4"/><circle cx="13.5" cy="14.5" r="1.4"/></g>,
   book: <><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></>,
   external: <><path d="M14 3h7v7m0-7L10 14M10 3H4v17h17v-6"/></>,
   weather: <><path d="M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0 0 10Z"/><path d="M5 3V1m-4 4h2m1-3 2 2"/></>,

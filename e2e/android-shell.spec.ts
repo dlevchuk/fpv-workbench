@@ -34,6 +34,8 @@ test('Android touch navigation and Back follow the screen hierarchy',async({page
 
 test('Android Back protects an unsaved drone card and consumes cancellation',async({page})=>{
   await page.goto('/');
+ await expect(page.getByRole('navigation',{name:'Навігація Android',exact:true}).getByRole('button',{name:'Інструменти',exact:true}).locator('[data-fpv-icon="propeller-wrench"]')).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Навігація Android',exact:true}).getByRole('button',{name:'Налаштування',exact:true}).locator('[data-fpv-icon="flight-controller"]')).toBeVisible();
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
   await page.getByLabel('Назва дрона',{exact:true}).fill('Unsaved drone');

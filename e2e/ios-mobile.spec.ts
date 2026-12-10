@@ -5,6 +5,8 @@ test('iOS gets the mobile workspace, local records and no Android updater',async
   Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}});
  });
  await page.goto('/');
+ await expect(page.getByRole('navigation',{name:'Навігація',exact:true}).getByRole('button',{name:'Інструменти',exact:true}).locator('[data-fpv-icon="propeller-wrench"]')).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Навігація',exact:true}).getByRole('button',{name:'Налаштування',exact:true}).locator('[data-fpv-icon="flight-controller"]')).toBeVisible();
  const nav=page.getByRole('navigation',{name:'Навігація',exact:true});
  await expect(nav).toBeVisible();
  await expect(page.getByRole('button',{name:'Демо',exact:true})).toHaveCount(0);
