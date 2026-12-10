@@ -16,6 +16,7 @@ import './android-material.css';
 import './android-settings.css';
 import {AndroidDialogHost} from './AndroidDialogs';
 import {AndroidPreferencePicker} from './AndroidPreferencePicker';
+import {registrySortOptions,type RegistrySort} from './registry-sort';
 
 type Props = {
   vault: ReactNode;
@@ -26,12 +27,15 @@ type Props = {
   onBack: () => void;
   notice: string;
   saving?: boolean;
+  registrySort: RegistrySort;
+  registrySortError: string;
+  onRegistrySortChange: (sort: RegistrySort) => void;
   achievementViews: AchievementView[];
   achievementNotice?: number;
   onDismissAchievementNotice?: () => void;
 };
 
-export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, notice, saving = false, achievementViews, achievementNotice, onDismissAchievementNotice}: Props) {
+export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, notice, saving = false, registrySort, registrySortError, onRegistrySortChange, achievementViews, achievementNotice, onDismissAchievementNotice}: Props) {
   const appearance = useAppearance();
   useEffect(()=>{
     if(!achievementNotice || !onDismissAchievementNotice)return;
@@ -95,6 +99,16 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
                 </div>
                 <div className="android-preference"><LanguageSelector androidPicker/></div>
                 {appearance.error && <p role="alert">{appearance.error}</p>}
+              </div>
+            </section>
+            <section className="settings-group" aria-labelledby="settings-registry">
+              <h2 id="settings-registry">{t('Список дронів')}</h2>
+              <div className="settings-card">
+                <div className="android-preference">
+                  <AndroidPreferencePicker<RegistrySort> title={t('Сортування за замовчуванням')} value={registrySort}
+                    onChange={onRegistrySortChange} choices={(Object.keys(registrySortOptions) as RegistrySort[]).map(value=>({value,label:t(registrySortOptions[value])}))}/>
+                </div>
+                {registrySortError&&<p role="alert">{registrySortError}</p>}
               </div>
             </section>
             <AchievementsLink views={achievementViews} onOpen={showAchievements}/>

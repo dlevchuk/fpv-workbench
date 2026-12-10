@@ -702,6 +702,8 @@ export const english:Record<string,string>={
  "Скинути демо": "Reset demo",
  "Скинути пошук": "Reset search",
  "Сортування": "Sort by",
+ "Сортування за замовчуванням": "Default sort order",
+ "Не вдалося зберегти сортування.": "Could not save the sort order.",
  "Старий JSON · без місць і параметрів каналів": "Legacy JSON · no places or channel settings",
  "Стартова точка документації: необхідні кроки та навігація налаштуванням системи.": "Documentation starting point: essential steps and setup navigation.",
  "Статус": "Status",
