@@ -22,7 +22,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/geolocation": "^8.2.6",
+    "@capacitor/geolocation": "^9.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
