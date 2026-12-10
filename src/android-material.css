@@ -629,3 +629,15 @@
 /* Keep the iOS html canvas in sync with the native window and the workspace. */
 :root[data-native-canvas=dark], :root[data-native-canvas=dark] body { background: #181b28; }
 :root[data-native-canvas=light], :root[data-native-canvas=light] body { background: #f8f7ff; }
+
+/* Swift reports edge-pan progress. Keep the floating tabs fixed during Back. */
+@media (prefers-reduced-motion: no-preference) {
+  .native-ios.android-material > :is(.ide-layout, .ide-titlebar) {
+    translate: var(--ios-back-shift, none);
+    transition: translate 170ms ease-out;
+  }
+  :root[data-ios-back-tracking=true] .native-ios.android-material > :is(.ide-layout, .ide-titlebar) {
+    transition: none;
+    box-shadow: -12px 0 22px #0002;
+  }
+}

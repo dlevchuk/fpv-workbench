@@ -13,6 +13,8 @@ import UIKit
 import UniformTypeIdentifiers
 
 final class QuadlogBridgeViewController: CAPBridgeViewController {
+    private enum BackPhase: String { case tracking, cancelled, finished }
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         QuadlogCanvas.apply(
@@ -21,6 +23,32 @@ final class QuadlogBridgeViewController: CAPBridgeViewController {
         )
         bridge?.registerPluginInstance(WorkbenchAppearance())
         bridge?.registerPluginInstance(WorkbenchZip())
+        let back = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleBackSwipe(_:)))
+        back.edges = .left
+        view.addGestureRecognizer(back)
+    }
+
+    @objc private func handleBackSwipe(_ pan: UIScreenEdgePanGestureRecognizer) {
+        let width = max(view.bounds.width, 1)
+        let translation = pan.translation(in: view)
+        let fraction = Double(min(max(translation.x / width, 0), 1))
+        let phase: BackPhase
+        switch pan.state {
+        case .began, .changed:
+            phase = .tracking
+        case .ended:
+            let velocity = pan.velocity(in: view)
+            let horizontal = translation.x > abs(translation.y)
+            let enoughDistance = fraction >= 0.32
+            let fast = translation.x >= 30 && velocity.x >= 480 && velocity.x > abs(velocity.y)
+            phase = horizontal && (enoughDistance || fast) ? .finished : .cancelled
+        case .cancelled, .failed:
+            phase = .cancelled
+        default:
+            return
+        }
+        let js = "window.dispatchEvent(new CustomEvent('fpv:ios-edge-back', {detail:{phase:'\(phase.rawValue)',progress:\(fraction)}}))"
+        webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 }
 

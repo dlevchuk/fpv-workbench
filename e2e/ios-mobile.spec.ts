@@ -64,34 +64,33 @@ test('iOS floating navigation and controls respect landscape safe areas',async({
  expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(20);
 });
 
-test('iOS Back swipe starts at the left edge and protects unsaved entries',async({page})=>{
+test('iOS Back follows the edge gesture, cancels, and protects unsaved entries',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}}));
  await page.goto('/');
  const nav=page.getByRole('navigation',{name:'Навігація',exact:true});
  await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
- async function swipe(x:number,y:number,dx:number,dy:number){
-  await page.evaluate(({x,y,dx,dy})=>{
-   const t=(type:string,prop:string,clientX:number,clientY:number)=>{
-    const event=new Event(type,{bubbles:true});
-    Object.defineProperty(event,prop,{value:[{identifier:1,clientX,clientY}]});
-    document.dispatchEvent(event);
-   };
-   t('touchstart','touches',x,y);
-   t('touchend','changedTouches',x+dx,y+dy);
-  },{x,y,dx,dy});
+ async function edge(phase:string,progress=0){
+  await page.evaluate(({phase,progress})=>window.dispatchEvent(new CustomEvent('fpv:ios-edge-back',{detail:{phase,progress}})),{phase,progress});
  }
+ const root=page.locator('html');
  const settings=page.getByRole('heading',{name:'Налаштування',exact:true});
- await swipe(80,200,100,0);
+ await edge('finished',0.5);
  await expect(settings).toBeVisible();
- await swipe(12,200,85,60);
+ await edge('tracking',0.25);
+ await expect(root).toHaveAttribute('data-ios-back-tracking','true');
+ await expect.poll(()=>root.evaluate(el=>el.style.getPropertyValue('--ios-back-shift'))).toBe('25%');
+ await edge('cancelled');
+ await expect(root).not.toHaveAttribute('data-ios-back-tracking','true');
  await expect(settings).toBeVisible();
- await swipe(12,200,85,0);
+ await edge('tracking',0.45);
+ await edge('finished',0.45);
  await expect(page.getByRole('heading',{name:'Дрони',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
  await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
  const name=page.getByLabel('Назва дрона',{exact:true});
  await name.fill('Unsaved iOS fixture');
- await swipe(12,200,85,0);
+ await edge('tracking',0.45);
+ await edge('finished',0.45);
  const dialog=page.getByRole('dialog',{name:'Картку не збережено'});
  await expect(dialog).toBeVisible();
  await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();

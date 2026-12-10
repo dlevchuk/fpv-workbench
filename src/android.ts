@@ -17,36 +17,30 @@ export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
   const latest=useRef({onBack,canHandle});latest.current={onBack,canHandle};
   useEffect(()=>{
     if(isIOS){
-      // This shell handles Back in React, so WKWebView has no page history to swipe.
-      let start:{id:number;x:number;y:number}|undefined;
-      function begin(event:TouchEvent){
-        const touch=event.touches[0];
-        start=event.touches.length===1&&touch&&touch.clientX<=24&&
-          !(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable], [role=slider]'))
-          ?{id:touch.identifier,x:touch.clientX,y:touch.clientY}:undefined;
+      // UIKit recognizes the physical gesture; React still owns Back and draft guards.
+      const root=document.documentElement;
+      let tracking=false;
+      function reset(){
+        tracking=false;
+        delete root.dataset.iosBackTracking;
+        root.style.removeProperty('--ios-back-shift');
       }
-      function move(event:TouchEvent){
-        const touch=event.touches[0];
-        if(start&&(event.touches.length!==1||!touch||Math.abs(touch.clientY-start.y)>35))start=undefined;
+      function onEdge(event:Event){
+        const {phase,progress}=(event as CustomEvent<{phase?:string;progress?:number}>).detail??{};
+        if(phase==='tracking'){
+          if(!latest.current.canHandle()||!Number.isFinite(progress))return;
+          tracking=true;
+          root.dataset.iosBackTracking='true';
+          root.style.setProperty('--ios-back-shift', `${Math.max(0,Math.min(progress!,0.9))*100}%`);
+          return;
+        }
+        if(phase!=='cancelled'&&phase!=='finished')return;
+        const wasTracking=tracking;
+        reset();
+        if(wasTracking&&phase==='finished'&&latest.current.canHandle())dispatchAndroidBack(latest.current.onBack);
       }
-      function end(event:TouchEvent){
-        const initial=start;start=undefined;
-        const touch=event.changedTouches[0];
-        if(!initial||!touch||touch.identifier!==initial.id||!latest.current.canHandle())return;
-        const dx=touch.clientX-initial.x,dy=Math.abs(touch.clientY-initial.y);
-        if(dx>=65&&dy<=35&&dx>2*dy)dispatchAndroidBack(latest.current.onBack);
-      }
-      function cancel(){start=undefined;}
-      document.addEventListener('touchstart',begin,{passive:true});
-      document.addEventListener('touchmove',move,{passive:true});
-      document.addEventListener('touchend',end,{passive:true});
-      document.addEventListener('touchcancel',cancel,{passive:true});
-      return ()=>{
-        document.removeEventListener('touchstart',begin);
-        document.removeEventListener('touchmove',move);
-        document.removeEventListener('touchend',end);
-        document.removeEventListener('touchcancel',cancel);
-      };
+      window.addEventListener('fpv:ios-edge-back',onEdge);
+      return ()=>{window.removeEventListener('fpv:ios-edge-back',onEdge);reset();};
     }
     if(!isAndroid)return;
     const listener=App.addListener('backButton',()=>{
