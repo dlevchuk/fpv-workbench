@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
-    "@capacitor/app": "^8.1.2",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/geolocation": "^8.2.6",
     "react": "^19.0.0",
