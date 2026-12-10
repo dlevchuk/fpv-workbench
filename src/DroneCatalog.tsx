@@ -9,9 +9,11 @@ import {preparePhoto} from './photos';
 import {manufacturerGallery,presetPhotoUrl,removePresetPhoto,savePresetPhoto} from './preset-photos';
 import {confirmAction} from './AndroidDialogs';
 import './preset-photos.css';
-import air65FreestyleArt from './preset-art/air65-freestyle-anime.png';
+import air65Art from './preset-art/air65-anime.webp?no-inline';
+import air75Art from './preset-art/air75-anime.webp?no-inline';
+import meteor75Art from './preset-art/meteor75-anime.webp?no-inline';
 
-const presetArt=(id:string)=>id==='air65-freestyle'?air65FreestyleArt:undefined;
+const artByModel:Readonly<Partial<Record<string,string>>>={Air65:air65Art,Air75:air75Art,Meteor75:meteor75Art};
 const labels=currentLanguage==='en'?{
  gallery:'Manufacturer photos',add:'Add my photo',mine:'My preset photo',art:'Preset illustration',
  local:'Preset photos stay on this device. A photo copied to a drone card is included in its ZIP backup.',
@@ -30,7 +32,7 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
  function back(){if(picking.current)return true;if(model){setModel('');setError('');}else onBack();return true;}
  async function choose(preset:DronePreset){
   if(picking.current)return;
-  const photo=photos[preset.id],art=presetArt(preset.id);
+  const photo=photos[preset.id],art=artByModel[preset.model];
   if(photo){onChoose(preset,fromBase64(photo.slice('data:image/jpeg;base64,'.length)));return;}
   if(!art){onChoose(preset);return;}
   picking.current=true;setBusy(true);
@@ -78,7 +80,7 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
   <div className="android-row-group preset-photo-list">
    {filtered.map(item=>{
     if(typeof item!=='string'){
-     const ownPhoto=photos[item.id],photo=ownPhoto??presetArt(item.id);
+     const ownPhoto=photos[item.id],photo=ownPhoto??artByModel[item.model];
      return <div className="preset-variant" key={item.id}>
       <button type="button" className="android-list-link" disabled={busy} onClick={()=>void choose(item)}>
        {photo?<img className="preset-thumbnail" src={photo} alt=""/>:<Quad/>}
@@ -88,7 +90,7 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
      </div>;
     }
     const variants=droneCatalog.filter(preset=>preset.model===item);
-    const photo=variants.map(preset=>photos[preset.id]).find(Boolean)??variants.map(preset=>presetArt(preset.id)).find(Boolean);
+    const photo=variants.map(preset=>photos[preset.id]).find(Boolean)??artByModel[item];
     const only=variants.length===1?variants[0]:undefined;
     return <div className="preset-model-row" key={item}>
      <button type="button" className="android-list-link" disabled={busy} onClick={()=>{if(only)void choose(only);else{setModel(item);setError('');}}}>
