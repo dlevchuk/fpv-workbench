@@ -113,3 +113,16 @@ test('iOS settings put the selection below a long label and align trailing contr
  expect(Math.abs(arrow!.x-aboutArrow!.x)).toBeLessThanOrEqual(1);
  expect(await page.getByRole('main').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('iOS paints the root canvas in the same color as the selected theme',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}}));
+ await page.goto('/');
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(24, 27, 40)');
+ await page.getByRole('button',{name:'Налаштування',exact:true}).click();
+ await page.getByRole('button',{name:'Тема',exact:true}).click();
+ await page.getByRole('button',{name:'Світла',exact:true}).click();
+ await expect(page.locator('html')).toHaveCSS('background-color','rgb(248, 247, 255)');
+ await expect(page.locator('body')).toHaveCSS('background-color','rgb(248, 247, 255)');
+ await page.reload();
+ await expect(page.locator('html')).toHaveAttribute('data-native-canvas','light');
+});

@@ -15,7 +15,56 @@ import UniformTypeIdentifiers
 final class QuadlogBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        QuadlogCanvas.apply(
+            light: UserDefaults.standard.bool(forKey: QuadlogCanvas.lightKey),
+            to: self
+        )
+        bridge?.registerPluginInstance(WorkbenchAppearance())
         bridge?.registerPluginInstance(WorkbenchZip())
+    }
+}
+
+enum QuadlogCanvas {
+    static let lightKey = "QuadlogIOSCanvasLight"
+
+    static func color(light: Bool) -> UIColor {
+        light
+            ? UIColor(red: 248 / 255.0, green: 247 / 255.0, blue: 1, alpha: 1)
+            : UIColor(red: 24 / 255.0, green: 27 / 255.0, blue: 40 / 255.0, alpha: 1)
+    }
+
+    static func apply(light: Bool, to controller: CAPBridgeViewController) {
+        let color = color(light: light)
+        controller.view.backgroundColor = color
+        controller.webView?.backgroundColor = color
+        controller.webView?.underPageBackgroundColor = color
+        controller.webView?.scrollView.backgroundColor = color
+    }
+}
+
+@objc(WorkbenchAppearance)
+final class WorkbenchAppearance: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "WorkbenchAppearance"
+    let jsName = "WorkbenchAppearance"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setTheme", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func setTheme(_ call: CAPPluginCall) {
+        guard let name = call.getString("theme"), name == "light" || name == "dark" else {
+            call.reject("Unsupported appearance")
+            return
+        }
+        DispatchQueue.main.async {
+            guard let controller = self.bridge?.viewController as? CAPBridgeViewController else {
+                call.reject("View unavailable")
+                return
+            }
+            let light = name == "light"
+            UserDefaults.standard.set(light, forKey: QuadlogCanvas.lightKey)
+            QuadlogCanvas.apply(light: light, to: controller)
+            call.resolve()
+        }
     }
 }
 

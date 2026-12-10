@@ -5,11 +5,13 @@ import AppIntents
 @main
 struct CapacitorApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @AppStorage(QuadlogCanvas.lightKey) private var lightCanvas = false
 
     var body: some Scene {
         WindowGroup {
             CapacitorView()
                 .ignoresSafeArea(.container)
+                .background(Color(uiColor: QuadlogCanvas.color(light: lightCanvas)).ignoresSafeArea())
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }

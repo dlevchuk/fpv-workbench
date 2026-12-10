@@ -625,3 +625,7 @@
 }
 
 .native-ios.android-material .editor-content { overflow-x: hidden; }
+
+/* Keep the iOS html canvas in sync with the native window and the workspace. */
+:root[data-native-canvas=dark], :root[data-native-canvas=dark] body { background: #181b28; }
+:root[data-native-canvas=light], :root[data-native-canvas=light] body { background: #f8f7ff; }
