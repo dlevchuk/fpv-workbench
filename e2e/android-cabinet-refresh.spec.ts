@@ -40,6 +40,74 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await expect(page.getByRole('button',{name:'Додати політ для Test quad',exact:true})).toBeEnabled();
 });
 
+test('Android registry controls stay aligned and sorting opens an in-app dialog',async({page},testInfo)=>{
+ await installNativeBridge(page);
+ await page.setViewportSize({width:393,height:800});
+ await page.goto('/');
+ const status=page.getByRole('group',{name:'Фільтр за статусом'});
+ const buttons=status.getByRole('button');
+ const search=page.getByRole('searchbox',{name:'Пошук у реєстрі'});
+ const more=page.getByRole('button',{name:'Додаткові дії',exact:true});
+ await expect(buttons).toHaveCount(3);
+ const geometry=()=>buttons.evaluateAll(elements=>elements.map(el=>{
+  const rect=el.getBoundingClientRect();
+  const range=document.createRange(); range.selectNodeContents(el);
+  return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
+   textFits:[...range.getClientRects()].every(box=>box.left>=rect.left-1&&box.right<=rect.right+1)};
+ }));
+ const searchBox=(await search.boundingBox())!;
+ const row=await geometry();
+ for(const box of row){
+  expect(box.y).toBeCloseTo(row[0].y,0);
+  expect(box.width).toBeCloseTo(row[0].width,0);
+  expect(box.height).toBeCloseTo(row[0].height,0);
+  expect(box.height).toBeGreaterThanOrEqual(48);
+  expect(box.textFits).toBe(true);
+ }
+ expect(row[0].x).toBeCloseTo(searchBox.x,0);
+ expect(row[2].x+row[2].width).toBeCloseTo(searchBox.x+searchBox.width,0);
+ await more.click();
+ const sort=page.getByRole('button',{name:'Сортування',exact:true});
+ const archive=page.getByRole('button',{name:'Архів',exact:true});
+ await expect(sort).toHaveAccessibleDescription('Нещодавно використані');
+ await expect(archive).toBeVisible();
+ const sortBox=(await sort.boundingBox())!;
+ const archiveBox=(await archive.boundingBox())!;
+ expect(sortBox.x).toBeCloseTo(archiveBox.x,0);
+ expect(sortBox.width).toBeCloseTo(archiveBox.width,0);
+ expect(sortBox.height).toBeCloseTo(archiveBox.height,0);
+ expect(sortBox.y-row[0].y-row[0].height).toBeGreaterThanOrEqual(8);
+ const shot=testInfo.outputPath('android-registry-controls.png');
+ await page.screenshot({path:shot});
+ await testInfo.attach('Android registry controls',{path:shot,contentType:'image/png'});
+ await sort.click();
+ const dialog=page.getByRole('dialog',{name:'Сортування',exact:true});
+ await dialog.getByRole('button',{name:'Назва',exact:true}).click();
+ await expect(dialog).toBeHidden();
+ await expect(sort).toBeFocused();
+ await expect(sort).toHaveAccessibleDescription('Назва');
+ await sort.click();
+ await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(sort).toHaveAccessibleDescription('Назва');
+ await archive.click();
+ await expect(page.getByRole('heading',{name:'Архів',exact:true})).toBeVisible();
+ await expect(status).toBeHidden();
+ await page.getByRole('button',{name:'Назад',exact:true}).click();
+
+ await page.setViewportSize({width:320,height:800});
+ await page.evaluate(()=>document.documentElement.style.fontSize='200%');
+ await expect(buttons).toHaveCount(3);
+ const stacked=await geometry();
+ for(const [i,box] of stacked.entries()){
+  expect(box.x).toBeCloseTo(stacked[0].x,0);
+  expect(box.width).toBeCloseTo(stacked[0].width,0);
+  expect(box.height).toBeGreaterThanOrEqual(48);
+  expect(box.textFits).toBe(true);
+  if(i)expect(box.y).toBeGreaterThan(stacked[i-1].y+stacked[i-1].height);
+ }
+ await expect(buttons.last()).toBeVisible();
+});
+
 test('preset changes preserve hand edits and a saved draft can be resumed after reload',async({page})=>{
  await installNativeBridge(page);
  await page.goto('/');

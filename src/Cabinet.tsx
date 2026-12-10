@@ -306,11 +306,11 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
     {!archive&&<div className="android-drone-status-filters" role="group" aria-label={t('Фільтр за статусом')}>
      {([['all','Усі статуси'],['ready','Готові'],['maintenance','На обслуговуванні']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={status===id} onClick={()=>setStatus(id)}>{t(label)}</button>)}
     </div>}
+    {menuOpen&&<div className="surface android-registry-menu">
+     <AndroidPreferencePicker title={t('Сортування')} value={sort} choices={sortOptions.map(([value,label])=>({value,label}))} onChange={setSort}/>
+     <button type="button" onClick={()=>changeArchive(!archive)}><strong>{archive?t('Активні дрони'):t('Архів')}</strong><Icon name="chevron"/></button>
+    </div>}
    </div>
-   {menuOpen&&<div className="surface android-filter-fields">
-    <label>{t('Сортування')}<select value={sort} onChange={event=>setSort(event.target.value)}>{sortOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-    <button type="button" onClick={()=>changeArchive(!archive)}>{archive?t('Активні дрони'):t('Архів')}</button>
-   </div>}
    {alerts}
    {!archive&&savedDraft&&!data.drones.some(drone=>drone.id===savedDraft.drone.id)&&<div className="android-drone-card-actions">
     <button type="button" disabled={blocked} onClick={()=>resumeDraft(savedDraft)}>{t('Продовжити чернетку')}</button>
