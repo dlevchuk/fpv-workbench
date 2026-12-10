@@ -3,6 +3,15 @@ import {t} from './i18n.ts';
 export type SimulatorSession = {id: string; simulator: string; date: string; durationSeconds: number; notes: string};
 export type SimulatorSessionInput = Omit<SimulatorSession, 'id'>;
 
+export const maxPriorSimulatorHours=9999;
+
+export function decodePriorSimulatorSeconds(input:unknown):number {
+  if(typeof input!=='number'||!Number.isSafeInteger(input)||input<60||input%60!==0||input>(maxPriorSimulatorHours*60+59)*60){
+    throw new Error(t('Вкажіть минулий наліт у годинах і хвилинах.'));
+  }
+  return input;
+}
+
 export function validateSimulatorSession(input: unknown): SimulatorSessionInput {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error(t('Некоректний запис симулятора.'));
   const {simulator, date, durationSeconds, notes} = input as Record<string, unknown>;
