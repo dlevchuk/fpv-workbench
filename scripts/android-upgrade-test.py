@@ -51,13 +51,21 @@ def main():
         # Restart the clean-installed app with a valid current-schema document.
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
         def wait_for_screen(*labels):
-            for _ in range(20):
-                adb('shell', 'uiautomator', 'dump', '/sdcard/upgrade-window.xml')
-                ui = adb('exec-out', 'cat', '/sdcard/upgrade-window.xml').decode()
-                if any(label in ui for label in labels):
-                    return
+            path = '/sdcard/upgrade-window.xml'
+            deadline = time.monotonic() + 45
+            last_error = None
+            while time.monotonic() < deadline:
+                try:
+                    adb('shell', 'rm', '-f', path, timeout=6)
+                    adb('shell', 'uiautomator', 'dump', path, timeout=12, stderr=subprocess.DEVNULL)
+                    ui = adb('exec-out', 'cat', path, timeout=6).decode()
+                    if any(label in ui for label in labels):
+                        return
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                    # UIAutomator can exit while the cold-start window is still changing.
+                    last_error = error
                 time.sleep(1)
-            raise AssertionError('Expected Android screen did not open: ' + '/'.join(labels))
+            raise AssertionError('Expected Android screen did not open: ' + '/'.join(labels)) from last_error
 
         wait_for_screen('Дрони', 'Drones')
         adb('shell', 'am', 'force-stop', PACKAGE)
