@@ -5,7 +5,7 @@ import {Icon} from './Icon';
 import {useAndroidBackFallback} from './android';
 import {Quad} from './Quad';
 import {openBinary,fromBase64} from './files';
-import {preparePhoto} from './photos';
+import {prepareBundledIllustration,preparePhoto} from './photos';
 import {manufacturerGallery,presetPhotoUrl,removePresetPhoto,savePresetPhoto} from './preset-photos';
 import {confirmAction} from './AndroidDialogs';
 import './preset-photos.css';
@@ -39,7 +39,7 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
   let bytes:Uint8Array|undefined;
   try{
    const response=await fetch(art);
-   if(response.ok)bytes=await preparePhoto(new Uint8Array(await response.arrayBuffer()),384);
+   if(response.ok)bytes=await prepareBundledIllustration(await response.arrayBuffer());
   }catch{/* A missing bundled illustration must not block choosing the preset. */}
   finally{picking.current=false;setBusy(false);}
   onChoose(preset,bytes);
