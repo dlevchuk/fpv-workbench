@@ -97,6 +97,10 @@ cd android
 
 Ручний запуск і щотижнева перевірка створюють лише підписаний CI-артефакт без публікації. Ручні теги `v*` залишаються підтриманими та мають точно відповідати версії npm і Android. APK релізу береться з того самого успішного запуску, без повторного складання. `contents: write` має тільки job публікації. Нових токенів або секретів не потрібно; використовується стандартний `GITHUB_TOKEN` і наявний preview-підпис. Release залишається prerelease, поки застосунок є Android preview.
 
+## Achievements and simulator
+
+See [Achievements and simulator](achievements-and-simulator.md) for the local Android collection, manual simulator journal, and preset photos.
+
 ## Inventory v3 and ZIP
 
 The Graphite inventory update introduces schema v3, persistent private photos, Ukrainian/English/system language selection, full-screen editors and ZIP backup/restore. Web documents use IndexedDB transactions; Android remains SQLite. Migration keeps an exact internal rollback copy before replacing the original document. See [cabinet v3](cabinet-v3.md) for limits, compatibility and recovery behavior. Full CI now tests upgrade from the published v0.3.0 APK, pinned by SHA-256.

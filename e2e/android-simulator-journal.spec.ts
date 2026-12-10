@@ -1,0 +1,36 @@
+import {expect,test} from '@playwright/test';
+import {installNativeBridge} from './native-bridge';
+
+test('Android simulator journal works without a drone and is separate from real time',async({page})=>{
+ await installNativeBridge(page);
+ await page.setViewportSize({width:360,height:640});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Льотний журнал',exact:true}).click();
+ const real=page.getByRole('button',{name:'Реальні польоти',exact:true});
+ await expect(real).toHaveAttribute('aria-current','page');
+ await expect(page.getByText('Польотів ще немає',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Симулятор',exact:true}).click();
+ await page.getByRole('button',{name:'Додати тренування',exact:true}).click();
+ const create=page.getByRole('form',{name:'Нове тренування'});
+ await expect(create.getByRole('button',{name:'Симулятор',exact:true})).toHaveAccessibleDescription('Liftoff');
+ await create.getByRole('button',{name:'+5 хв',exact:true}).click();
+ await create.getByLabel('Примітка (необов’язково)',{exact:true}).fill('Fixture note');
+ await create.getByRole('button',{name:'Зберегти тренування',exact:true}).click();
+ await expect(page.getByText('Тренування збережено.',{exact:true})).toBeVisible();
+ await real.click();
+ await expect(page.getByText('Польотів ще немає',{exact:true})).toBeVisible();
+ await page.reload();
+ await page.getByRole('button',{name:'Льотний журнал',exact:true}).click();
+ await page.getByRole('button',{name:'Симулятор',exact:true}).click();
+ await page.getByRole('button',{name:/Liftoff.*Fixture note/}).click();
+ const edit=page.getByRole('form',{name:'Редагувати тренування'});
+ await expect(edit.getByLabel('Хвилини',{exact:true})).toHaveValue('5');
+ await edit.getByRole('button',{name:'Симулятор',exact:true}).click();
+ await page.getByRole('dialog',{name:'Симулятор',exact:true}).getByRole('button',{name:'Інший симулятор',exact:true}).click();
+ await edit.getByLabel('Назва симулятора',{exact:true}).fill('Custom sim');
+ await edit.getByRole('button',{name:'Зберегти тренування',exact:true}).click();
+ await page.getByRole('button',{name:/Custom sim.*Fixture note/}).click();
+ await edit.getByRole('button',{name:'Видалити тренування',exact:true}).click();
+ await page.getByRole('dialog',{name:'Видалити тренування',exact:true}).getByRole('button',{name:'Видалити тренування',exact:true}).click();
+ await expect(page.getByText('Тренування ще не записували.',{exact:true})).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import {confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
-import {t,locale} from './i18n.ts';
+import {t,locale,currentLanguage} from './i18n.ts';
 import {isAndroid,useAndroidBackGuard} from './android';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
@@ -27,6 +27,8 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   const [minutes, setMinutes] = useState('');
   const [seconds, setSeconds] = useState('0');
   const [notes, setNotes] = useState('');
+  const [wentWell,setWentWell]=useState(''), [nextTime,setNextTime]=useState('');
+  const [reflectionOpen,setReflectionOpen]=useState(false);
   const [error, setError] = useState(''), [message, setMessage] = useState('');
   const [period,setPeriod]=useState('all');
   const [from,setFrom]=useState(()=>daysBefore(today(),6));
@@ -34,7 +36,8 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   const [periodOpen,setPeriodOpen]=useState(false);
   const original=drone.flights.find(flight=>flight.id===editing);
   const changed=day!==(original?.date??today())||minutes!==(original?String(Math.floor(original.durationSeconds/60)):'')||
-    seconds!==(original?String(original.durationSeconds%60):'0')||notes!==(original?.notes??'');
+    seconds!==(original?String(original.durationSeconds%60):'0')||notes!==(original?.notes??'')
+    ||wentWell!==(original?.reflection?.wentWell??'')||nextTime!==(original?.reflection?.nextTime??'');
   async function close(){
     if(changed&&!await confirmAction({title:t("Відхилити зміни?"),message:t("Скасувати незбережені зміни польоту?"),confirmLabel:t("Відхилити зміни"),destructive:true}))return false;
     setOpen(false);setError('');onClose?.();return true;
@@ -50,6 +53,8 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
     setEditing(flight?.id); setDay(flight?.date ?? today());
     setMinutes(flight ? String(Math.floor(flight.durationSeconds / 60)) : '');
     setSeconds(flight ? String(flight.durationSeconds % 60) : '0'); setNotes(flight?.notes ?? '');
+    setWentWell(flight?.reflection?.wentWell??'');setNextTime(flight?.reflection?.nextTime??'');
+    setReflectionOpen(Boolean(flight?.reflection));
     setError(''); setMessage(''); setOpen(true);
   }
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -57,7 +62,7 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
     try {
       const m = Number(minutes), s = Number(seconds);
       if (!minutes || !seconds || !Number.isInteger(m) || m < 0 || !Number.isInteger(s) || s < 0 || s > 59) throw new Error(t("Вкажіть цілі хвилини та секунди від 0 до 59."));
-      if (await onChange(saveDroneFlight(drones, drone.id, { date: day, durationSeconds: m * 60 + s, notes }, editing))) {
+      if (await onChange(saveDroneFlight(drones, drone.id, { date: day, durationSeconds: m * 60 + s, notes, reflection:{wentWell,nextTime} }, editing))) {
         setOpen(false); onClose?.(true); setMessage(editing ? t("Політ оновлено. Наліт перераховано.") : t("Політ додано. Наліт оновлено."));
       }else setError(t('Не вдалося зберегти політ.'));
     } catch (e) { setError(e instanceof Error ? e.message : t("Не вдалося зберегти політ.")); }
@@ -126,6 +131,11 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
       {!editing&&ordered.length>0&&<button type="button" className="android-text-action" onClick={repeat}>{t('Як минулого разу')}</button>}
       <label>{t('Дата')}<input type="date" required value={day} onChange={event=>setDay(event.target.value)}/></label>
       <label>{t('Примітка (необов’язково)')}<textarea rows={3} maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
+      <button type="button" className="android-text-action" aria-expanded={reflectionOpen} onClick={()=>setReflectionOpen(!reflectionOpen)}>{currentLanguage==='en'?'Flight reflection (optional)':'Підсумок польоту (необов’язково)'}</button>
+      {reflectionOpen&&<>
+        <label>{currentLanguage==='en'?'What went well':'Що вийшло'}<textarea rows={2} maxLength={2000} value={wentWell} onChange={e=>setWentWell(e.target.value)}/></label>
+        <label>{currentLanguage==='en'?'What to try next time':'Що спробувати наступного разу'}<textarea rows={2} maxLength={2000} value={nextTime} onChange={e=>setNextTime(e.target.value)}/></label>
+      </>}
       {original&&<button className="danger-action" type="button" onClick={()=>void remove(original)}>{t('Видалити політ')}</button>}
       <div className="actions"><button className="primary" type="submit">{t('Зберегти')}</button><button type="button" onClick={close}>{t('Скасувати')}</button></div>
     </EditorForm>}

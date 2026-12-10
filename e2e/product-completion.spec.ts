@@ -33,7 +33,7 @@ test('Android backups preview before restore and reset requires exact confirmati
  await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
  await page.getByRole('button',{name:'Дані та резервні копії',exact:true}).click();
  await page.getByRole('button',{name:'Створити ZIP-копію',exact:true}).click();
- await expect(page.getByRole('status')).toContainText('ZIP-копію створено.');
+ await expect(page.getByRole('status').filter({hasText:'ZIP-копію створено.'})).toBeVisible();
  await page.evaluate(()=>{
   const state=(window as NativeWindow).nativeState;
   state.files.archive=state.exports.at(-1)?.base64??'';
@@ -41,6 +41,8 @@ test('Android backups preview before restore and reset requires exact confirmati
  await page.getByRole('button',{name:'Відновити з файлу',exact:true}).click();
  const preview=page.getByRole('region',{name:'Перегляд резервної копії'});
  await expect(preview).toBeVisible();
+ const afterValidation=await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites);
+ expect(afterValidation).toBe(2); // ZIP export and successful validation each persist their own badge.
  await preview.getByRole('button',{name:'Підтвердити відновлення',exact:true}).click();
  const dialog=page.getByRole('dialog');
  await expect(dialog).toBeVisible();
@@ -63,7 +65,7 @@ test('Android backups preview before restore and reset requires exact confirmati
  await expect(reset).toBeEnabled();
  await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
  await expect(dialog).toBeHidden();
- expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(0);
+ expect(await page.evaluate(()=>(window as NativeWindow).nativeState.storageWrites)).toBe(afterValidation);
  expect(await page.evaluate(key=>localStorage.getItem(key),draftKey)).toBe('draft fixture');
  await page.getByRole('button',{name:'Скинути дані',exact:true}).click();
  await dialog.getByRole('button',{name:'Підтвердити',exact:true}).click();

@@ -49,3 +49,14 @@ test('metadata drafts and note updates preserve the latest flight journal and sn
  drones=updateDroneDetails(drones,{...draft,vtx:'New VTX'});
  assert.deepEqual(drones[0].flights,flights);assert.deepEqual(drones[0].snapshots,snapshots);assert.equal(drones[0].noteCommits.length,1);
 });
+
+test('optional flight reflection survives a cabinet round trip without affecting totals',()=>{
+ const reflection={wentWell:'  Smooth recreational session  ',nextTime:'  Try a different course  '};
+ const drones=saveDroneFlight(fleet(),'a',{...entry,reflection});
+ const data={...emptyCabinet(),drones};
+ const restored=decodeCabinet(encodeCabinet(data),true).drones[0].flights[0];
+ assert.deepEqual(restored.reflection,{wentWell:'Smooth recreational session',nextTime:'Try a different course'});
+ assert.equal(flightStats([restored]).totalSeconds,entry.durationSeconds);
+ assert.equal(saveDroneFlight(fleet(),'a',entry)[0].flights[0].reflection,undefined);
+ assert.throws(()=>saveDroneFlight(fleet(),'a',{...entry,reflection:{wentWell:'x'.repeat(2001),nextTime:''}}));
+});

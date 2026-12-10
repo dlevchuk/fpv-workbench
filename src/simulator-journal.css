@@ -1,0 +1,45 @@
+.android-material .simulator-journal-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px 8px;
+}
+
+.android-material .simulator-journal-period h2 { margin: 0; }
+.android-material .simulator-journal-period .android-preference-picker { width: auto; }
+.android-material .simulator-journal-rows { list-style: none; padding: 0; margin: 0; }
+.android-material .simulator-journal-rows .android-list-link { display: flex; align-items: center; }
+.android-material .simulator-journal-rows .android-list-link span:not(.simulator-mark) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.android-material .simulator-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.android-material .simulator-duration { margin-inline-start: auto; min-inline-size: max-content; }
+.android-material .simulator-editor > .android-preference-picker { width: 100%; }
+
+.android-material button.simulator-journal-entry {
+  margin-block: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.android-material .simulator-journal-rows .android-list-link > .simulator-mark { flex: 0 0 36px; }
+.android-material .simulator-journal-rows .android-list-link > .simulator-duration {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 38%;
+  text-align: end;
+}

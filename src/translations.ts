@@ -1,7 +1,11 @@
+import {simulatorEnglish} from './simulator-translations.ts';
 import {weatherRefreshEnglish} from './weather-refresh-translations.ts';
+import {achievementEnglish} from './achievement-translations.ts';
 
 export const english:Record<string,string>={
 ...weatherRefreshEnglish,
+...achievementEnglish,
+...simulatorEnglish,
 "Створити дрон":"Create drone",
 "Розділи картки":"Drone sections",
 "Комплектацію не вказано":"No hardware details",

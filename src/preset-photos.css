@@ -1,0 +1,6 @@
+.android-material .preset-photo-list :is(.preset-thumbnail,.quad-logo){width:48px;height:48px;flex:0 0 48px;border-radius:12px}
+.android-material .preset-photo-list .preset-thumbnail{object-fit:cover}
+.android-material .preset-variant-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 12px 9px}
+.android-material .preset-variant-actions :is(a,button){display:inline-flex;align-items:center;gap:5px;padding:5px 7px;min-height:40px;font-size:.8125rem;overflow-wrap:anywhere}
+.android-material .preset-variant-actions .icon{width:14px;height:14px;margin:0}
+.android-material .preset-photo-hint{font-size:.875rem;color:var(--muted)}
