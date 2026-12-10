@@ -13,6 +13,12 @@ test('full baseline is per drone, never inferred from a diff or a later export',
  assert.equal(fullBaseline([first],'2025-12-31T00:00:00Z'),undefined);
  assert.equal(captureKind({date:first.date,cli:'set craft_name = Test\n# dump all'}),undefined);
 });
+test('a leading CLI preamble may identify an import, but an unlabeled or conflicting one stays unknown',()=>{
+ assert.equal(captureKind({...first,cli:'\uFEFF# version\r\n# Betaflight / TEST (TEST) 4.5.0\r\n\r\n'+first.cli}),'dump');
+ assert.equal(captureKind({...diff,cli:'# CLI dump transcript\n'+diff.cli}),'diff');
+ assert.equal(captureKind({...first,cli:'# version\nset craft_name = Unknown\nsave\n'}),undefined);
+ assert.equal(captureKind({...first,cli:'# dump all\n# diff all\nset craft_name = Conflict'}),undefined);
+});
 test('absence in diff is not removal',()=>{
  const rows=captureComparison(first,diff).changes;
  assert.equal(rows.length,1);

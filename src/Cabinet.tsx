@@ -252,10 +252,10 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
      <div><h1>{drone.name}</h1><small>{drone.model||t('Власна збірка')}</small></div>
      <button type="button" className="android-icon-action" aria-label={t('Додаткові дії')} aria-expanded={menuOpen} onClick={()=>setMenuOpen(!menuOpen)}><Icon name="more"/></button>
     </header>
-    {menuOpen&&<div className="actions android-row-actions">
-     <button type="button" disabled={blocked} onClick={()=>{setMenuOpen(false);startDroneDraft({...drone});}}>{t('Редагувати картку')}</button>
-     <button type="button" disabled={blocked} onClick={()=>{setMenuOpen(false);void changeStatus(drone);}}>{drone.status==='archived'?t('Відновити з архіву'):t('Додати в архів')}</button>
-     <button type="button" disabled={blocked} className="danger-action" onClick={()=>{setMenuOpen(false);void remove(drone);}}>{t('Видалити дрон')}</button>
+    {menuOpen&&<div className="surface android-menu-panel" role="group" aria-label={t('Додаткові дії')}>
+     <button type="button" disabled={blocked} onClick={()=>{setMenuOpen(false);startDroneDraft({...drone});}}><span>{t('Редагувати картку')}</span><Icon name="edit"/></button>
+     <button type="button" disabled={blocked} onClick={()=>{setMenuOpen(false);void changeStatus(drone);}}><span>{drone.status==='archived'?t('Відновити з архіву'):t('Додати в архів')}</span><Icon name="inventory"/></button>
+     <button type="button" disabled={blocked} className="danger-action" onClick={()=>{setMenuOpen(false);void remove(drone);}}><span>{t('Видалити дрон')}</span><Icon name="trash"/></button>
     </div>}
     <div className="android-drone-card-actions">
      <button type="button" className="primary" disabled={blocked||Boolean(quickDrone)} onClick={()=>{setMessage('');setQuickDrone(drone.id);}}>{t('Записати політ')}</button>
@@ -307,7 +307,7 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
     {!archive&&<div className="android-drone-status-filters" role="group" aria-label={t('Фільтр за статусом')}>
      {([['all','Усі статуси'],['ready','Готові'],['maintenance','На обслуговуванні']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={status===id} onClick={()=>setStatus(id)}>{t(label)}</button>)}
     </div>}
-    {menuOpen&&<div className="surface android-registry-menu">
+    {menuOpen&&<div className="surface android-menu-panel">
      <AndroidPreferencePicker title={t('Сортування')} value={sort} choices={sortOptions.map(([value,label])=>({value,label}))} onChange={setSort}/>
      <button type="button" onClick={()=>changeArchive(!archive)}><strong>{archive?t('Активні дрони'):t('Архів')}</strong><Icon name="chevron"/></button>
     </div>}
