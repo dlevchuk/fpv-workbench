@@ -14,7 +14,10 @@ import {parseCli} from './cli';
 import {DroneNotes} from './DroneNotes';
 import {SnapshotSummary} from './SnapshotSummary';
 import {DroneFlights} from './DroneFlights';
+import {BoardHistory} from './BoardHistory';
+import {setDroneStatus} from './inventory-store';
 import {SimulatorJournal} from './SimulatorJournal';
+import type {AndroidShortcut} from './shortcut-links';
 import {Icon} from './Icon';
 import {DronePhoto} from './DronePhoto';
 import {Quad} from './Quad';
@@ -24,12 +27,15 @@ import {preparePhoto} from './photos';
 import './android-cabinet-refresh.css';
 import {confirmAction,promptAction} from './AndroidDialogs';
 const displayDate=(date:string|null)=>date?new Date(date).toLocaleString(locale):t("Не вказано");
-type Props={active?:boolean;initialTab?:'inventory'|'configs';data:CabinetData;selectedId:string;blocked:boolean;demo?:boolean;onSelect:(id:string)=>void;onSave:(data:CabinetData,restore?:boolean,extras?:RestoreExtras)=>Promise<boolean>;onDronesChange:(drones:Drone[])=>Promise<boolean>;onOpenConfigs:(id:string,snapshotId?:string,create?:boolean)=>void};
-export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,onOpenConfigs,demo=false,active=true,initialTab='inventory'}:Props){
+type Props={active?:boolean;initialTab?:'inventory'|'configs';initialShortcut?:AndroidShortcut;data:CabinetData;selectedId:string;blocked:boolean;demo?:boolean;onSelect:(id:string)=>void;onSave:(data:CabinetData,restore?:boolean,extras?:RestoreExtras)=>Promise<boolean>;onDronesChange:(drones:Drone[])=>Promise<boolean>;onOpenConfigs:(id:string,snapshotId?:string,create?:boolean)=>void};
+export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,onOpenConfigs,demo=false,active=true,initialTab='inventory',initialShortcut}:Props){
  const [draft,setDraft]=useState<Drone|null>(null),[query,setQuery]=useState(''),[status,setStatus]=useState('all'),[archive,setArchive]=useState(false),[sort,setSort]=useState('recent');
- const [tab,setTab]=useState<'inventory'|'configs'|'notes'|'flights'|'specs'>(initialTab),[quickDrone,setQuickDrone]=useState(''),[ownerName,setOwnerName]=useState(data.profile.name),[profileOpen,setProfileOpen]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[photoBusy,setPhotoBusy]=useState(false);
+ const [tab,setTab]=useState<'inventory'|'configs'|'notes'|'flights'|'specs'|'history'>(initialTab),[quickDrone,setQuickDrone]=useState(()=>{const available=data.drones.filter(d=>d.status!=='archived');return initialShortcut==='record-flight'&&!blocked&&available.length===1?available[0].id:'';}),[ownerName,setOwnerName]=useState(data.profile.name),[profileOpen,setProfileOpen]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[photoBusy,setPhotoBusy]=useState(false);
  const [menuOpen,setMenuOpen]=useState(false);
- const [journalOpen,setJournalOpen]=useState(false);
+ const [journalOpen,setJournalOpen]=useState(initialShortcut==='record-simulator');
+ const [startSimulatorDraft,setStartSimulatorDraft]=useState(initialShortcut==='record-simulator');
+ const [chooseFlightDrone,setChooseFlightDrone]=useState(initialShortcut==='record-flight'&&!blocked&&data.drones.filter(d=>d.status!=='archived').length!==1);
+ function closeJournal(){setJournalOpen(false);setStartSimulatorDraft(false);}
  function changeArchive(next:boolean){
   setArchive(next);setStatus('all');setQuery('');setMenuOpen(false);
  }
@@ -37,7 +43,8 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
  function changeTab(next:typeof tab){setMenuOpen(false);setMessage('');setTab(next);}
  useAndroidBackFallback(isAndroid&&active,()=>{
   if(catalog)return false;
-  if(journalOpen){setJournalOpen(false);return true;}
+  if(journalOpen){closeJournal();return true;}
+  if(chooseFlightDrone){setChooseFlightDrone(false);return true;}
   if(menuOpen){setMenuOpen(false);return true;}
   if(tab!=='inventory'){changeTab('inventory');return true;}
   if(archive&&!selectedId){changeArchive(false);return true;}
@@ -150,7 +157,7 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
    if(bytes){const prepared=await preparePhoto(bytes);photoTouched.current=true;setPendingPhoto(prepared);}
   },t("Фото недоступне."));
  }
- async function changeStatus(d:Drone){if(await onDronesChange(data.drones.map(item=>item.id===d.id?{...item,status:d.status==='archived'?'maintenance' as const:'archived' as const,updatedAt:new Date().toISOString()}:item)))setMessage(d.status==='archived'?t("Дрон відновлено з архіву."):t("Дрон додано в архів."));}
+ async function changeStatus(d:Drone){if(await onDronesChange(data.drones.map(item=>item.id===d.id?setDroneStatus(item,d.status==='archived'?'maintenance':'archived'):item)))setMessage(d.status==='archived'?t("Дрон відновлено з архіву."):t("Дрон додано в архів."));}
  async function remove(drone:Drone){
   if(await promptAction({title:t("Видалити дрон"),message:t("Щоб назавжди видалити дрон разом з усією історією, введіть його назву: {0}",[drone.name]),expectedValue:drone.name,inputLabel:t("Назва дрона"),confirmLabel:t("Видалити дрон"),destructive:true})!==drone.name)return;
   const remaining=data.drones.filter(item=>item.id!==drone.id);
@@ -222,8 +229,8 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
  }
  const recovery=<>{blocked&&<button onClick={async()=>{try{await saveText(await readUnvalidated(storageKey)??'','unreadable-cabinet.json');}catch{setError(t("Немає доступу до локального сховища."));}}}>{t("Завантажити непрочитані дані")}</button>}</>;
  if(isAndroid){
-  if(journalOpen&&!drone)return <SimulatorJournal active={active} blocked={blocked} sessions={data.profile.simulatorSessions??[]} drones={data.drones}
-   onChange={simulatorSessions=>onSave({...data,profile:{...data.profile,simulatorSessions}})} onBack={()=>setJournalOpen(false)} onOpenDrone={id=>{setJournalOpen(false);onSelect(id);}}/>;
+  if(journalOpen&&!drone)return <SimulatorJournal active={active} blocked={blocked} initialCreate={startSimulatorDraft} sessions={data.profile.simulatorSessions??[]} drones={data.drones}
+   onChange={simulatorSessions=>onSave({...data,profile:{...data.profile,simulatorSessions}})} onBack={closeJournal} onOpenDrone={id=>{closeJournal();onSelect(id);}}/>;
   const quick=data.drones.find(item=>item.id===quickDrone);
   const stats=(item:Drone)=>formatFlightDuration(flightStats(item.flights).totalSeconds);
   const statusText=(item:Drone)=>item.status==='ready'?t('Готовий'):droneStatuses[item.status];
@@ -236,7 +243,7 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
     [t('KV моторів'),drone.motorKv],[t('Серійний номер'),drone.serial],
    ] as [string,string|number|null][]).filter(([,value])=>value!==''&&value!==null);
    const tabs=([
-    ['inventory', t('Огляд')], ['configs', t('Конфігурації')], ['notes', t('Примітки')], ['flights', t('Польоти')],
+    ['inventory', t('Огляд')], ['configs', t('Конфігурації')], ['notes', t('Примітки')], ['flights', t('Польоти')], ['history', t('Історія')],
    ] as const);
    return <div className="workspace-page android-stage-page android-drone-detail">
     <header className="android-screen-heading android-drone-heading">
@@ -270,10 +277,18 @@ export function Cabinet({data,selectedId,blocked,onSelect,onSave,onDronesChange,
     {tab==='configs'&&configs}
     {tab==='notes'&&<DroneNotes active={active} drone={drone} drones={data.drones} owner={data.profile.name} onChange={onDronesChange}/>}
     {tab==='flights'&&<DroneFlights active={active} drone={drone} drones={data.drones} onChange={onDronesChange}/>}
+    {tab==='history'&&<BoardHistory key={drone.id} drone={drone}/>}
     {quickEditor}
    </div>;
   }
   const sortOptions=[['recent',t('Нещодавно використані')],['name',t('Назва')],['flight',t('Наліт')],['added',t('Дата додавання')]];
+  if(chooseFlightDrone&&!drone)return <section className="workspace-page android-stage-page">
+   <header className="android-screen-heading">
+    <button type="button" className="android-icon-action" aria-label={t('Назад')} onClick={()=>setChooseFlightDrone(false)}><Icon name="back"/></button>
+    <h1>{t('Записати політ')}</h1>
+   </header>
+   {activeDrones.length>0?<><p>{t('Оберіть борт для запису.')}</p><div className="android-row-group">{activeDrones.map(item=><button type="button" key={item.id} className="android-list-link" onClick={()=>{setChooseFlightDrone(false);setQuickDrone(item.id);}}><span><strong>{item.name}</strong><small>{item.model}</small></span><Icon name="chevron"/></button>)}</div></>:<div className="android-empty"><p>{t('Спочатку додайте активний дрон.')}</p><button type="button" onClick={()=>{setChooseFlightDrone(false);newDraft();}}>{t('Додати дрон')}</button></div>}
+  </section>;
   const allSelected=(archive?data.drones.filter(item=>item.status==='archived'):activeDrones).length;
   const activeTime=activeDrones.reduce((sum,item)=>sum+flightStats(item.flights).totalSeconds,0);
   const countFormat=new Intl.PluralRules(locale).select(activeDrones.length);

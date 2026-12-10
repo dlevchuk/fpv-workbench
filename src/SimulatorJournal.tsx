@@ -33,14 +33,18 @@ function Gamepad(){
 }
 
 type Props = {
-  active:boolean; blocked:boolean; sessions:SimulatorSession[]; drones:Drone[];
+  active:boolean; blocked:boolean; initialCreate?:boolean; sessions:SimulatorSession[]; drones:Drone[];
   onChange:(sessions:SimulatorSession[])=>Promise<boolean>; onBack:()=>void; onOpenDrone:(id:string)=>void;
 };
-export function SimulatorJournal({active,blocked,sessions,drones,onChange,onBack,onOpenDrone}:Props){
-  const [tab,setTab]=useState<'real'|'simulator'>('real');
+function newDraft(sessions:SimulatorSession[]):Draft{
+  const simulator=sessions.at(-1)?.simulator??defaultSimulator;
+  return {choice:simulators.find(item=>item===simulator)??'other',simulator,date:today(),minutes:'',seconds:'0',notes:''};
+}
+export function SimulatorJournal({active,blocked,initialCreate=false,sessions,drones,onChange,onBack,onOpenDrone}:Props){
+  const [tab,setTab]=useState<'real'|'simulator'>(initialCreate?'simulator':'real');
   const [period,setPeriod]=useState<Period>('7');
-  const [draft,setDraft]=useState<Draft|null>(null);
-  const [baseline,setBaseline]=useState<Draft|null>(null);
+  const [draft,setDraft]=useState<Draft|null>(()=>initialCreate&&!blocked?newDraft(sessions):null);
+  const [baseline,setBaseline]=useState<Draft|null>(draft);
   const [message,setMessage]=useState('');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
@@ -55,11 +59,9 @@ export function SimulatorJournal({active,blocked,sessions,drones,onChange,onBack
   const setField=<K extends keyof Draft>(key:K,value:Draft[K])=>setDraft(current=>current?{...current,[key]:value}:current);
 
   function showForm(existing?:SimulatorSession){
-    const simulator=existing?.simulator??sessions.at(-1)?.simulator??defaultSimulator;
-    const choice:SimulatorChoice=simulators.find(item=>item===simulator)??'other';
-    const next = existing
-      ? {id:existing.id, choice, simulator,date:existing.date,...durationFields(existing.durationSeconds),notes:existing.notes}
-      : {choice,simulator,date:today(),minutes:'',seconds:'0',notes:''};
+    const next:Draft = existing
+      ? {id:existing.id,choice:simulators.find(item=>item===existing.simulator)??'other',simulator:existing.simulator,date:existing.date,...durationFields(existing.durationSeconds),notes:existing.notes}
+      : newDraft(sessions);
     setDraft(next);setBaseline(next);setMessage('');setError('');
   }
   async function closeForm(){

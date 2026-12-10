@@ -1,4 +1,6 @@
 export const simulatorEnglish: Record<string, string> = {
+ 'Оберіть борт для запису.':'Choose a drone for this entry.',
+ 'Спочатку додайте активний дрон.':'Add an active drone first.',
   'Льотний журнал': 'Flight journal',
   'Розділи льотного журналу': 'Flight journal sections',
   'Реальні польоти': 'Real flights',

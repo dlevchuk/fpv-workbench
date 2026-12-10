@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="record-flight"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_record_flight"
+        android:shortcutShortLabel="@string/shortcut_record_flight">
+        <intent android:action="android.intent.action.VIEW"
+            android:data="com.dlevchuk.fpvworkbench://shortcut/record-flight"
+            android:targetClass="com.dlevchuk.fpvworkbench.MainActivity"
+            android:targetPackage="com.dlevchuk.fpvworkbench" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="record-simulator"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_record_simulator"
+        android:shortcutShortLabel="@string/shortcut_record_simulator">
+        <intent android:action="android.intent.action.VIEW"
+            android:data="com.dlevchuk.fpvworkbench://shortcut/record-simulator"
+            android:targetClass="com.dlevchuk.fpvworkbench.MainActivity"
+            android:targetPackage="com.dlevchuk.fpvworkbench" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="last-drone"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_last_drone"
+        android:shortcutShortLabel="@string/shortcut_last_drone">
+        <intent android:action="android.intent.action.VIEW"
+            android:data="com.dlevchuk.fpvworkbench://shortcut/last-drone"
+            android:targetClass="com.dlevchuk.fpvworkbench.MainActivity"
+            android:targetPackage="com.dlevchuk.fpvworkbench" />
+    </shortcut>
+</shortcuts>

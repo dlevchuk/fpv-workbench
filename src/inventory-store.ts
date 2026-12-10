@@ -8,6 +8,7 @@ export const droneStatuses = {
   ready: t("Готовий до польоту"), maintenance: t("На обслуговуванні"), archived: t("В архіві"),
 };
 export type DroneStatus = keyof typeof droneStatuses;
+export type DroneStatusChange = {id:string; from:DroneStatus; to:DroneStatus; createdAt:string};
 export const componentFields = {
   fc: 'Flight controller', receiver: t("Приймач"), vtx: t("Модель VTX"), camera: t("Камера"),
 } as const;
@@ -15,7 +16,7 @@ export type Drone = {
   id: string; name: string; model: string; photo: {id:string;mime:string}|null; lastOpenedAt: string|null; inventoryId: string; serial: string; status: DroneStatus;
   frame: string; fc: string; esc: string; motors: string; receiver: string; vtx: string; camera: string; battery: string;
   frameDiameterInches: number | null; motorKv: number | null;
-  notes: string; noteCommits: NoteCommit[]; flights: DroneFlight[]; createdAt: string | null; updatedAt: string | null; snapshots: Snapshot[];
+  notes: string; noteCommits: NoteCommit[]; flights: DroneFlight[]; statusChanges?: DroneStatusChange[]; createdAt: string | null; updatedAt: string | null; snapshots: Snapshot[];
 };
 export type CabinetData = { version: 3; profile: { name: string; simulatorSessions?: SimulatorSession[]; achievementUnlocks?: string[] }; drones: Drone[] };
 export const storageKey = 'betaflight-vault:v1'; // Preserve existing browser data through the format migration.
@@ -46,6 +47,17 @@ function date(value: unknown): string | null {
 }
 function uniqueIds(items: { id: string }[]) {
   if (new Set(items.map(item => item.id)).size !== items.length) throw new Error(t("Повторюються ідентифікатори записів."));
+}
+function validateStatusChanges(input:unknown):DroneStatusChange[]{
+  if(!Array.isArray(input))throw new Error(t("Некоректний формат даних."));
+  const changes=input.map(record=>{
+    const item=object(record),createdAt=date(item.createdAt);
+    const from=text(item.from,20,true),to=text(item.to,20,true);
+    if(!createdAt||from===to||!Object.hasOwn(droneStatuses,from)||!Object.hasOwn(droneStatuses,to))throw new Error(t("Некоректний формат даних."));
+    return {id:text(item.id,200,true),from:from as DroneStatus,to:to as DroneStatus,createdAt};
+  });
+  uniqueIds(changes);
+  return changes;
 }
 function validateDrone(input: unknown, legacy: boolean, migrating: boolean): Drone {
   const d = object(input);
@@ -99,7 +111,7 @@ function validateDrone(input: unknown, legacy: boolean, migrating: boolean): Dro
     frame: text(d.frame, 120), fc: text(d.fc, 120),
     ...Object.fromEntries(['esc', 'motors', 'receiver', 'vtx', 'camera', 'battery'].map(field => [field, ['esc','motors','battery'].includes(field) ? '' : legacy ? '' : text(d[field], 120)])) as Pick<Drone, 'esc' | 'motors' | 'receiver' | 'vtx' | 'camera' | 'battery'>,
     frameDiameterInches: null, motorKv: positiveNumber(d.motorKv, true),
-    notes: legacyNotes, noteCommits, flights, createdAt: legacy ? null : date(d.createdAt), updatedAt: legacy ? null : date(d.updatedAt), snapshots,
+    notes: legacyNotes, noteCommits, flights, ...(!migrating&&d.statusChanges!==undefined?{statusChanges:validateStatusChanges(d.statusChanges)}:{}), createdAt: legacy ? null : date(d.createdAt), updatedAt: legacy ? null : date(d.updatedAt), snapshots,
   };
 }
 function validateAchievementUnlocks(input: unknown): string[] {
@@ -139,12 +151,21 @@ export function saveCabinet(storage: Pick<Storage, 'getItem' | 'setItem'>, data:
 }
 
 /** Metadata edits must not replace snapshots added while the editor was open. */
+/** Keep status history append-only; opening or resaving a card does not create a transition. */
+export function setDroneStatus(drone:Drone,status:DroneStatus,createdAt=new Date().toISOString()):Drone{
+  if(drone.status===status)return drone;
+  const change={id:crypto.randomUUID(),from:drone.status,to:status,createdAt};
+  return {...drone,status,statusChanges:[...(drone.statusChanges??[]),change],updatedAt:createdAt};
+}
+
 export function updateDroneDetails(drones: Drone[], draft: Drone): Drone[] {
   const name = draft.name.trim(), inventoryId = '';
   if (!name || name.length > 120) throw new Error(t("Назва дрона: від 1 до 120 символів."));
   const current = drones.find(d => d.id === draft.id);
-  const updated = { ...draft, name, inventoryId, snapshots: current ? current.snapshots : [], notes: current ? current.notes : '', noteCommits: current ? current.noteCommits : [], flights: current ? current.flights : [], lastOpenedAt:current?.lastOpenedAt??null, createdAt: current ? current.createdAt : draft.createdAt, updatedAt: new Date().toISOString() };
-  return current ? drones.map(d => d.id === updated.id ? updated : d) : [...drones, updated];
+  const updated = { ...draft, ...(current?.statusChanges===undefined?{}:{statusChanges:current.statusChanges}), name, inventoryId, snapshots: current ? current.snapshots : [], notes: current ? current.notes : '', noteCommits: current ? current.noteCommits : [], flights: current ? current.flights : [], lastOpenedAt:current?.lastOpenedAt??null, createdAt: current ? current.createdAt : draft.createdAt, updatedAt: new Date().toISOString() };
+  if(!current)return [...drones,updated];
+  const saved=setDroneStatus({...updated,status:current.status},draft.status,updated.updatedAt);
+  return drones.map(d=>d.id===updated.id?saved:d);
 }
 
 /** Append to the latest drone state; existing history and configurations are never rewritten. */

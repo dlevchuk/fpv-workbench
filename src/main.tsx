@@ -5,6 +5,8 @@ import {placesKey,channelsKey,type RestoreExtras} from './workspace-store';
 import {BackupPanel} from './BackupPanel';
 import {earnedAchievementIds,getAchievements,isAchievementId,mergeAchievementUnlocks} from './achievements';
 import {androidBackDestination} from './navigation';
+import {useAndroidShortcuts} from './android-shortcuts';
+import {lastOpenedActiveDrone,type AndroidShortcut} from './shortcut-links';
 import {commitDocuments,documents,readDocument} from './storage';
 import React, { useCallback,useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -43,6 +45,8 @@ function App() {
   const [snapshot, setSnapshot] = useState('');
   const [vaultEntry,setVaultEntry]=useState({create:false,revision:0});
   const [cabinetHome,setCabinetHome]=useState(0);
+  const [initialShortcut,setInitialShortcut]=useState<AndroidShortcut>();
+  const openedByShortcut=useRef<string|undefined>(undefined);
   const [cabinetTab,setCabinetTab]=useState<'inventory'|'configs'>('inventory');
   const [demoAction,setDemoAction]=useState(0);
   const [demoStep,setDemoStep]=useState<DemoStep>('drone');
@@ -97,13 +101,28 @@ function App() {
     else minimizeAndroid();
   }
   useAndroidBack(goBack,()=>!savingLock.current);
+  useAndroidShortcuts(ready,action=>{void openShortcut(action);});
+  async function openShortcut(action:AndroidShortcut) {
+    if(savingLock.current||!(await requestLeave())||savingLock.current)return;
+    const target=action==='last-drone'?lastOpenedActiveDrone(data.drones)?.id:undefined;
+    openedByShortcut.current=target;
+    setInitialShortcut(action);
+    setSelected(target??'');
+    setCabinetTab('inventory');setCabinetHome(home=>home+1);setPage('cabinet');
+  }
   function pressBack() {
     if(!savingLock.current)dispatchAndroidBack(goBack);
   }
-  useEffect(()=>{if(!selected||demo||!ready||blocked)return;const current=data.drones.find(d=>d.id===selected);if(current)void commit({...data,drones:data.drones.map(d=>d.id===selected?{...d,lastOpenedAt:new Date().toISOString()}:d)});},[selected]);
+  useEffect(()=>{
+    const isShortcutVisit=Boolean(selected)&&openedByShortcut.current===selected;
+    openedByShortcut.current=undefined;
+    if(!selected||demo||!ready||blocked||isShortcutVisit)return;
+    const current=data.drones.find(d=>d.id===selected);
+    if(current)void commit({...data,drones:data.drones.map(d=>d.id===selected?{...d,lastOpenedAt:new Date().toISOString()}:d)});
+  },[selected]);
   useLayoutEffect(()=>{document.querySelectorAll<HTMLElement>('.editor-content').forEach(el=>{el.scrollTop=0;el.scrollLeft=0;});window.scrollTo(0,0);},[page,selected,cabinetTab,demoAction,demo,ready]);
   function updateDrones(drones: Drone[]) { return commit({ ...activeData, drones }); }
-  async function navigate(next: Page) { if(savingLock.current||!(await requestLeave())||savingLock.current)return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isAndroid)setCabinetHome(home=>home+1);} setPage(next); }
+  async function navigate(next: Page) { if(savingLock.current||!(await requestLeave())||savingLock.current)return; if (next === 'cabinet') {setSelected('');setCabinetTab('inventory');if(isAndroid){setInitialShortcut(undefined);setCabinetHome(home=>home+1);}} setPage(next); }
   function openConfigs(id:string,snapshotId='',create=false) {
     if(isAndroid)setVaultEntry(entry=>({create,revision:entry.revision+1}));
     setSelected(id);setSnapshot(snapshotId);setPage('vault');
@@ -132,7 +151,7 @@ function App() {
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
   return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
-    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} selectedId={selected} onSelect={id=>{setSelected(id);setCabinetTab('inventory');}} demo={demo}
+    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
     vault={<ConfigVault key={`${selected}-${demoAction}-${vaultEntry.revision}`} startCreating={isAndroid&&vaultEntry.create} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}

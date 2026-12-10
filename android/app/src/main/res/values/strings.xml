@@ -4,4 +4,7 @@
     <string name="title_activity_main">FPV Workbench</string>
     <string name="package_name">com.dlevchuk.fpvworkbench</string>
     <string name="custom_url_scheme">com.dlevchuk.fpvworkbench</string>
+    <string name="shortcut_record_flight">Log a flight</string>
+    <string name="shortcut_record_simulator">Log simulator time</string>
+    <string name="shortcut_last_drone">Last opened drone</string>
 </resources>
