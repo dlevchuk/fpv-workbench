@@ -3,6 +3,24 @@ import {weatherRefreshEnglish} from './weather-refresh-translations.ts';
 import {achievementEnglish} from './achievement-translations.ts';
 
 export const english:Record<string,string>={
+"Зчитати через USB":"Read over USB",
+"Зчитати":"Read",
+"Зчитую конфігурацію…":"Reading configuration\u2026",
+"Повний дамп":"Full dump",
+"Повний дамп уже в історії":"Full dump already in history",
+"Повного дампа ще немає":"No full dump yet",
+"Наступне зчитування: тільки diff all":"Next capture: diff all only",
+"Наступне зчитування: повний дамп":"Next capture: full dump",
+"Зніміть пропелери. Контролер може перезапуститися після зчитування; налаштування не зміняться.":"Remove the propellers. The controller may restart after reading; settings are not changed.",
+"Повний дамп уже є. Зчитайте diff all.":"A full dump already exists. Read diff all instead.",
+"Показано лише параметри, присутні в diff all.":"Only parameters present in diff all are shown.",
+"Переглянути оригінал CLI":"View original CLI",
+"Некоректний тип знімка.":"Invalid snapshot type.",
+"Немає дозволу Android на доступ до USB.":"Android USB permission was not granted.",
+"Підключіть один сумісний контролер кабелем передачі даних.":"Connect one compatible controller with a USB data cable.",
+"Зчитування вже триває.":"A USB capture is already running.",
+"Не вдалося отримати повний результат. Перевірте кабель і підключення.":"Could not read a complete configuration. Check the cable and connection.",
+
 ...weatherRefreshEnglish,
 ...achievementEnglish,
 ...simulatorEnglish,
