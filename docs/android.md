@@ -114,3 +114,9 @@ See [Android shortcuts and board history](android-shortcuts-and-history.md) for 
 ## Inventory v3 and ZIP
 
 The Graphite inventory update introduces schema v3, persistent private photos, Ukrainian/English/system language selection, full-screen editors and ZIP backup/restore. Web documents use IndexedDB transactions; Android remains SQLite. Migration keeps an exact internal rollback copy before replacing the original document. See [cabinet v3](cabinet-v3.md) for limits, compatibility and recovery behavior. Full CI now tests upgrade from the published v0.3.0 APK, pinned by SHA-256.
+
+### Основа хмар
+
+На графіку хмар суцільна лінія — погодинний прогноз основи від Tomorrow.io (метри над землею), пунктир — приблизний рівень конденсації LCL з температури й точки роси Open-Meteo. Для ясного неба та туману немає умовної висоти; для туману показуємо видимість, якщо вона відома. Значення LCL не є виміряною нижньою межею або авіаційною стелею.
+
+Друге джерело необов’язкове: у відкритому прогнозі розгорніть «Друге джерело · Tomorrow.io», введіть власний API-ключ і натисніть «Завантажити прогноз основи хмар». Лише ця дія передає вибрані координати Tomorrow.io. Ключ і відповідь не записуються в бекап або офлайн-кеш; основний прогноз працює й без ключа. Дані двох джерел зіставляються за погодинним часом UTC.
