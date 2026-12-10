@@ -228,6 +228,6 @@ jobs:
           gh release create "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --prerelease --title "FPV Workbench $VERSION · Android preview" \
+            --prerelease --title "Quadlog $VERSION · Android preview" \
             --notes-file "docs/releases/v$VERSION.md" \
             "release/fpv-workbench-$VERSION-android.apk" release/SHA256SUMS

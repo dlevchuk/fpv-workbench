@@ -28,7 +28,7 @@ export function Updates({about=false}:{about?:boolean}){
  }
  const version=info?[info.version,info.build&&`(${info.build})`].filter(Boolean).join(' '):'—';
  if(about)return <section className="workspace-page settings-page" aria-label={t('Про застосунок')}>
-  <div className="settings-card settings-inset settings-about"><Quad/><div><strong>FPV Workbench</strong><p className="settings-caption">{version}</p></div></div>
+  <div className="settings-card settings-inset settings-about"><Quad/><div><strong>Quadlog</strong><p className="settings-caption">{t("FPV журнал")}</p><p className="settings-caption">{version}</p></div></div>
   {error&&<p role="alert">{error}</p>}
   <a className="settings-link" href="https://github.com/dlevchuk/fpv-workbench" target="_blank" rel="noreferrer"><Icon name="external"/>{t('Репозиторій GitHub')}</a>
  </section>;
@@ -38,7 +38,7 @@ export function Updates({about=false}:{about?:boolean}){
  return <section className="workspace-page settings-page" aria-label={t('Оновлення')}>
   <section className="settings-group" aria-labelledby="update-version">
    <h2 id="update-version">{t('Встановлена версія')}</h2>
-   <div className="settings-card settings-inset settings-about"><Quad/><div><strong>FPV Workbench</strong><p className="settings-caption">{version}</p></div></div>
+   <div className="settings-card settings-inset settings-about"><Quad/><div><strong>Quadlog</strong><p className="settings-caption">{version}</p></div></div>
   </section>
   <section className="settings-group" aria-labelledby="update-check">
    <h2 id="update-check">{t('Перевірка')}</h2>

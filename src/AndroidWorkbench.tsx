@@ -62,7 +62,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
       {showBack
         ? <button type="button" className="android-back" aria-label={t('Назад')} disabled={saving} onClick={onBack}><Icon name="back"/></button>
         : <Quad/>}
-      {title ? <h1>{title}</h1> : !showBack && <strong>FPV Workbench</strong>}
+      {title ? <h1>{title}</h1> : !showBack && <strong>Quadlog</strong>}
     </header>}
     <div className="ide-layout">
       <div className="editor-area">
@@ -103,7 +103,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
               <div className="settings-card settings-nav">
                 <button aria-labelledby="settings-backups-title" onClick={() => onNavigate('backups')}><Icon name="inventory"/><span><strong id="settings-backups-title">{t('Дані та резервні копії')}</strong><small>{t('Створення ZIP, відновлення')}</small></span><Icon name="chevron"/></button>
                 <button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong><small>{t('Стабільний')}</small></span><Icon name="chevron"/></button>
-                <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong><small>FPV Workbench</small></span><Icon name="chevron"/></button>
+                <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong><small>Quadlog · {t("FPV журнал")}</small></span><Icon name="chevron"/></button>
               </div>
             </section>
             <p className="settings-caption">{t('Дані зберігаються на цьому пристрої.')}</p>

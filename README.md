@@ -1,4 +1,6 @@
-# FPV Workbench
+# Quadlog
+
+**FPV журнал**
 
 A local workspace for FPV drone inventory, configuration history, notes and analog video channel allocation.
 
@@ -9,6 +11,8 @@ A local workspace for FPV drone inventory, configuration history, notes and anal
 [**Download the signed Android APK**](https://github.com/dlevchuk/fpv-workbench/releases)
 
 Open a release and download `fpv-workbench-<version>-android.apk` under **Assets**. `SHA256SUMS` provides its checksum. Android 8.0+; preview builds use a stable test signature and contain no demo mode. The repository is public; APK downloads do not require signing in. New versions merged into `main` are automatically verified, signed and published with checksums by GitHub Actions.
+
+The existing repository, APK filenames, Android application ID, and local storage identifiers are unchanged for links and in-place updates. Older release titles are historical.
 
 ## Start
 

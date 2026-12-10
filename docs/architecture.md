@@ -1,4 +1,4 @@
-# FPV Workbench — Betaflight Config Vault module
+# Quadlog — Betaflight Config Vault module
 
 The React app now implements a local personal inventory, Config Vault and channel allocator. This document describes the planned D1/API backend; OAuth and Worker handlers remain unimplemented. See README for the shipped browser-local behavior.
 
