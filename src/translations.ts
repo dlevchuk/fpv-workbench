@@ -74,6 +74,7 @@ export const english:Record<string,string>={
 "Створення ZIP, відновлення":"Export a ZIP or restore a backup",
 "Дані зберігаються на цьому пристрої.":"Data is stored on this device.",
 "Збережіть копію або відновіть дані з файлу.":"Save a backup or restore data from a file.",
+"Через системне меню":"Via the system share menu",
 "Через системне меню Android":"Use the Android share menu",
 "Перегляд копії перед заміною даних":"Review the backup before replacing data",
 "Копія, створена перед відновленням":"Backup saved before restoring",

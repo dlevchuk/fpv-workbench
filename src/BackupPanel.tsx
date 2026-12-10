@@ -4,7 +4,7 @@ import {cabinetKey,placesKey,channelsKey,type RestoreExtras} from './workspace-s
 import {decodeCabinet,emptyCabinet,type CabinetData} from './inventory-store';
 import {decodePlaces} from './weather-locations';
 import {t,locale} from './i18n.ts';
-import {isAndroid,isMobile,useAndroidBackGuard} from './android';
+import {isAndroid,isIOS,isMobile,useAndroidBackGuard} from './android';
 import {openBinary,readPhoto,saveBinary} from './files';
 import {createBackup,parseBackup,restoreBackup,validateBackupPhotos,type BackupPreview} from './backup';
 import {validateChannels} from './backup-format';
@@ -58,7 +58,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
  async function showPreview(next:BackupPreview,pickedFile=false){
   await validateBackupPhotos(next);
   const externalZip=pickedFile&&next.date!==null;
-  if(externalZip&&!demo&&!blocked)await onRecordAchievement?.('backup-verified');
+  if(externalZip&&!isIOS&&!demo&&!blocked)await onRecordAchievement?.('backup-verified');
   setPreview({...next,externalZip});
  }
 
@@ -82,7 +82,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
  }
 
  function pick(){
-  if(!isAndroid){input.current?.click();return;}
+  if(!isMobile){input.current?.click();return;}
   return run(async()=>{
    const bytes=await openBinary('archive');
    if(!bytes)return;
@@ -170,18 +170,16 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
     <button disabled={busy} onClick={()=>setPreview(null)}>{t("Скасувати")}</button>
    </div>
   </section>}
-  {isAndroid&&<>
-   <div className="settings-card settings-nav backup-secondary">
-    <button type="button" aria-labelledby="backup-share-title" disabled={busy||blocked} onClick={()=>void backup(true)}><Icon name="external"/><span><strong id="backup-share-title">{t("Поділитися ZIP")}</strong><small>{t("Через системне меню Android")}</small></span><Icon name="chevron"/></button>
+  {isMobile&&<div className="settings-card settings-nav backup-secondary">
+    <button type="button" aria-labelledby="backup-share-title" disabled={busy||blocked} onClick={()=>void backup(true)}><Icon name="external"/><span><strong id="backup-share-title">{t("Поділитися ZIP")}</strong><small>{t(isIOS?"Через системне меню":"Через системне меню Android")}</small></span><Icon name="chevron"/></button>
     <button type="button" aria-labelledby="backup-rollback-title" disabled={busy} onClick={()=>void rollback()}><Icon name="clock"/><span><strong id="backup-rollback-title">{t("Попередній стан")}</strong><small>{t("Копія, створена перед відновленням")}</small></span><Icon name="chevron"/></button>
-   </div>
-   <section className="settings-group backup-danger" aria-labelledby="backup-delete">
+   </div>}
+  {isAndroid&&<section className="settings-group backup-danger" aria-labelledby="backup-delete">
     <h2 id="backup-delete">{t("Видалення даних")}</h2>
     <div className="settings-card settings-inset">
      <p className="settings-caption">{t("Зовнішні ZIP-файли не видаляються.")}</p>
      <button type="button" className="danger-action" disabled={busy} onClick={()=>void reset()}><Icon name="trash"/>{t("Скинути дані")}</button>
     </div>
-   </section>
-  </>}
+   </section>}
  </section>;
 }

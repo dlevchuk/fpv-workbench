@@ -5,7 +5,7 @@ import {placesKey,channelsKey,type RestoreExtras} from './workspace-store';
 import {BackupPanel} from './BackupPanel';
 import {earnedAchievementIds,getAchievements,isAchievementId,mergeAchievementUnlocks} from './achievements';
 import {androidBackDestination} from './navigation';
-import {useAndroidShortcuts} from './android-shortcuts';
+import {useMobileShortcuts} from './android-shortcuts';
 import {lastOpenedActiveDrone,type AndroidShortcut} from './shortcut-links';
 import {commitDocuments,documents,readDocument} from './storage';
 import React, { useCallback,useEffect,useLayoutEffect,useRef,useState } from 'react';
@@ -110,7 +110,7 @@ function App() {
     else minimizeAndroid();
   }
   useAndroidBack(goBack,()=>!savingLock.current);
-  useAndroidShortcuts(ready,action=>{void openShortcut(action);});
+  useMobileShortcuts(ready,action=>{void openShortcut(action);});
   async function openShortcut(action:AndroidShortcut) {
     if(savingLock.current||!(await requestLeave())||savingLock.current)return;
     const target=action==='last-drone'?lastOpenedActiveDrone(data.drones)?.id:undefined;

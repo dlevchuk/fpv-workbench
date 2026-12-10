@@ -38,3 +38,76 @@ test('iOS channel form and stepper fit a narrow viewport without sideways scroll
  await expect(page.getByRole('heading',{name:'Варіанти розподілу',exact:true})).toBeVisible();
  expect(await pane.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('iOS floating navigation and controls respect landscape safe areas',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}}));
+ await page.setViewportSize({width:700,height:360});
+ await page.goto('/');
+ const shell=page.locator('.native-ios');
+ await shell.evaluate(el=>{
+  el.setAttribute('style','--safe-area-inset-top: 20px; --safe-area-inset-left: 45px; --safe-area-inset-right: 25px; --safe-area-inset-bottom: 20px');
+ });
+ const nav=page.getByRole('navigation',{name:'Навігація',exact:true});
+ const bounds=await nav.boundingBox();
+ const first=await nav.getByRole('button',{name:'Дрони',exact:true}).boundingBox();
+ const last=await nav.getByRole('button',{name:'Налаштування',exact:true}).boundingBox();
+ expect(bounds!.x).toBeGreaterThanOrEqual(57);
+ expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(663);
+ expect(first!.x).toBeGreaterThanOrEqual(45);
+ expect(last!.x+last!.width).toBeLessThanOrEqual(675);
+ expect(first!.y+first!.height).toBeLessThanOrEqual(340);
+ await expect(nav.getByRole('button',{name:'Дрони',exact:true})).toHaveCSS('border-top-left-radius','999px');
+ await nav.getByRole('button',{name:'Інструменти',exact:true}).click();
+ const title=page.getByRole('heading',{name:'Інструменти',exact:true});
+ expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(20);
+});
+
+test('iOS Back swipe starts at the left edge and protects unsaved entries',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}}));
+ await page.goto('/');
+ const nav=page.getByRole('navigation',{name:'Навігація',exact:true});
+ await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
+ async function swipe(x:number,y:number,dx:number,dy:number){
+  await page.evaluate(({x,y,dx,dy})=>{
+   const t=(type:string,prop:string,clientX:number,clientY:number)=>{
+    const event=new Event(type,{bubbles:true});
+    Object.defineProperty(event,prop,{value:[{identifier:1,clientX,clientY}]});
+    document.dispatchEvent(event);
+   };
+   t('touchstart','touches',x,y);
+   t('touchend','changedTouches',x+dx,y+dy);
+  },{x,y,dx,dy});
+ }
+ const settings=page.getByRole('heading',{name:'Налаштування',exact:true});
+ await swipe(80,200,100,0);
+ await expect(settings).toBeVisible();
+ await swipe(12,200,85,60);
+ await expect(settings).toBeVisible();
+ await swipe(12,200,85,0);
+ await expect(page.getByRole('heading',{name:'Дрони',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
+ await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
+ const name=page.getByLabel('Назва дрона',{exact:true});
+ await name.fill('Unsaved iOS fixture');
+ await swipe(12,200,85,0);
+ const dialog=page.getByRole('dialog',{name:'Картку не збережено'});
+ await expect(dialog).toBeVisible();
+ await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await expect(name).toHaveValue('Unsaved iOS fixture');
+});
+
+test('iOS settings put the selection below a long label and align trailing controls',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}}));
+ await page.setViewportSize({width:320,height:620});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Налаштування',exact:true}).click();
+ const row=page.getByRole('button',{name:'Сортування за замовчуванням',exact:true});
+ const title=await row.locator('strong').boundingBox();
+ const value=await row.locator('.android-preference-value').boundingBox();
+ const arrow=await row.locator('svg').boundingBox();
+ const aboutArrow=await page.getByRole('button',{name:'Про застосунок',exact:true}).locator('svg').last().boundingBox();
+ expect(value!.y).toBeGreaterThanOrEqual(title!.y+title!.height);
+ expect(value!.x).toBeCloseTo(title!.x,0);
+ expect(Math.abs(arrow!.x-aboutArrow!.x)).toBeLessThanOrEqual(1);
+ expect(await page.getByRole('main').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+});

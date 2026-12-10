@@ -16,6 +16,38 @@ export function dispatchAndroidBack(onBack:()=>void) {
 export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
   const latest=useRef({onBack,canHandle});latest.current={onBack,canHandle};
   useEffect(()=>{
+    if(isIOS){
+      // This shell handles Back in React, so WKWebView has no page history to swipe.
+      let start:{id:number;x:number;y:number}|undefined;
+      function begin(event:TouchEvent){
+        const touch=event.touches[0];
+        start=event.touches.length===1&&touch&&touch.clientX<=24&&
+          !(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable], [role=slider]'))
+          ?{id:touch.identifier,x:touch.clientX,y:touch.clientY}:undefined;
+      }
+      function move(event:TouchEvent){
+        const touch=event.touches[0];
+        if(start&&(event.touches.length!==1||!touch||Math.abs(touch.clientY-start.y)>35))start=undefined;
+      }
+      function end(event:TouchEvent){
+        const initial=start;start=undefined;
+        const touch=event.changedTouches[0];
+        if(!initial||!touch||touch.identifier!==initial.id||!latest.current.canHandle())return;
+        const dx=touch.clientX-initial.x,dy=Math.abs(touch.clientY-initial.y);
+        if(dx>=65&&dy<=35&&dx>2*dy)dispatchAndroidBack(latest.current.onBack);
+      }
+      function cancel(){start=undefined;}
+      document.addEventListener('touchstart',begin,{passive:true});
+      document.addEventListener('touchmove',move,{passive:true});
+      document.addEventListener('touchend',end,{passive:true});
+      document.addEventListener('touchcancel',cancel,{passive:true});
+      return ()=>{
+        document.removeEventListener('touchstart',begin);
+        document.removeEventListener('touchmove',move);
+        document.removeEventListener('touchend',end);
+        document.removeEventListener('touchcancel',cancel);
+      };
+    }
     if(!isAndroid)return;
     const listener=App.addListener('backButton',()=>{
       if(latest.current.canHandle())dispatchAndroidBack(latest.current.onBack);

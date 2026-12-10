@@ -1,12 +1,18 @@
 import {t,localizedNativeError} from './i18n.ts';
 import {registerPlugin} from '@capacitor/core';
-import {isAndroid} from './android';
+import {isAndroid,isIOS} from './android';
+import {zipLimit} from './zip';
 
 const NativeFiles=registerPlugin<{
   open(options:{kind:'cabinet'|'cli'|'archive'|'photo'}):Promise<{cancelled:boolean;text?:string;base64?:string}>;
   save(options:{name:string;text?:string;base64?:string;mime:string}):Promise<{cancelled:boolean}>;
   share(options:{name:string;text?:string;base64?:string;mime:string}):Promise<void>;
 putPhoto(options:{id:string;base64:string}):Promise<void>;readPhoto(options:{id:string}):Promise<{base64:string}>;removePhoto(options:{id:string}):Promise<void>;}>('WorkbenchFiles');
+const NativeZip=registerPlugin<{
+ open():Promise<{cancelled:boolean;base64?:string}>;
+ save(options:{name:string;base64:string}):Promise<{cancelled:boolean}>;
+ share(options:{name:string;base64:string}):Promise<{cancelled:boolean}>;
+}>('WorkbenchZip');
 let pickerBusy=false;
 async function nativeAction<T>(action:()=>Promise<T>){if(pickerBusy)throw new Error(t("Завершіть поточну операцію з файлом."));pickerBusy=true;try{return await action();}catch(error){throw localizedNativeError(error);}finally{pickerBusy=false;}}
 export async function openNativeFile(kind:'cabinet'|'cli'|'archive'|'photo'){
@@ -29,8 +35,22 @@ export async function saveText(text:string,name:string,type='application/json',s
 
 export function toBase64(bytes:Uint8Array){let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw);}
 export function fromBase64(raw:string){return Uint8Array.from(atob(raw),c=>c.charCodeAt(0));}
-export async function openBinary(kind:'archive'|'photo'){const r=await nativeAction(()=>NativeFiles.open({kind}));if(r.cancelled)return null;if(!r.base64)throw new Error(t("Файл недоступний."));const bytes=fromBase64(r.base64);if(bytes.length>(kind==='photo'?2:25)*1024*1024)throw new Error(t("Файл перевищує дозволений розмір."));return bytes;}
+export async function openBinary(kind:'archive'|'photo'){
+ const r=await nativeAction(()=>isIOS&&kind==='archive'?NativeZip.open():NativeFiles.open({kind}));
+ if(r.cancelled)return null;
+ if(!r.base64)throw new Error(t("Файл недоступний."));
+ const limit=kind==='photo'?2*1024*1024:zipLimit;
+ if(r.base64.length>Math.ceil(limit/3)*4)throw new Error(t("Файл перевищує дозволений розмір."));
+ const bytes=fromBase64(r.base64);
+ if(bytes.length>limit)throw new Error(t("Файл перевищує дозволений розмір."));
+ return bytes;
+}
 export async function saveBinary(bytes:Uint8Array,name:string,share=false){
+ if(isIOS){
+  if(bytes.length>zipLimit)throw new Error(t("Копія перевищує 25 MiB."));
+  const options={name,base64:toBase64(bytes)};
+  return !(await nativeAction(()=>share?NativeZip.share(options):NativeZip.save(options))).cancelled;
+ }
  if(isAndroid){const options={base64:toBase64(bytes),name,mime:'application/zip'};if(share){await nativeAction(()=>NativeFiles.share(options));return true;}return !(await nativeAction(()=>NativeFiles.save(options))).cancelled;}
  const url=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/zip'}));const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
 }

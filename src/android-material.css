@@ -576,10 +576,52 @@
  margin-top: 8px;
 }
 
-/* iOS paints behind the system bars; only the content and tab hit targets are inset. */
-.native-ios.android-material { padding-bottom: 0; }
+/* Keep the canvas and tab background full width, including in landscape.
+   Inset only interactive content from the camera cutout and home gesture. */
+.native-ios.android-material {
+  --ios-safe-start: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+  --ios-safe-end: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+  --ios-safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+.native-ios.android-material.graphite > .ide-titlebar {
+  padding-left: calc(20px + var(--ios-safe-start));
+  padding-right: calc(20px + var(--ios-safe-end));
+}
+.native-ios.android-material > .ide-layout {
+  padding-left: var(--ios-safe-start);
+  padding-right: var(--ios-safe-end);
+}
 .native-ios.android-material .android-bottom-nav {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  margin: 6px 12px calc(6px + var(--ios-safe-bottom));
+  margin-left: calc(12px + var(--ios-safe-start));
+  margin-right: calc(12px + var(--ios-safe-end));
+  padding: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 4px 18px #0002;
+}
+.native-ios.android-material .android-bottom-nav button {
+  min-inline-size: 0;
+  min-height: 48px;
+  border-radius: 999px;
+  gap: 2px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.native-ios.android-material .android-bottom-nav button[aria-current=page] {
+  color: var(--accent);
+  background: var(--primary-container);
+}
+.native-ios.android-material .android-bottom-nav button[aria-current=page] .android-nav-indicator {
+  color: currentColor;
+  background: transparent;
 }
 
 .native-ios.android-material .editor-content { overflow-x: hidden; }
