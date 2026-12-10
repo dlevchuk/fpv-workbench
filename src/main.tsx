@@ -149,9 +149,9 @@ function App() {
     setDemoStep('drone');setCabinetTab('inventory');setPage('cabinet'); setSelected(''); setSnapshot('');
   }
   if(!demo&&!ready)return <div className="loading-workspace" role="status">{t("Завантаження кабінету…")}</div>;
-  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} droneOpen={Boolean(selected)} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
+  return <Workbench saving={saving} key={demo ? `demo-${demoRevision}` : 'personal'} page={page} onNavigate={navigate} onBack={pressBack} backups={<BackupPanel data={data} blocked={blocked} onRestore={commit} onRecordAchievement={recordAchievement}/>} achievementViews={isAndroid?getAchievements(data):[]} achievementNotice={achievementNotice} onDismissAchievementNotice={dismissAchievementNotice} notice={demo ? demoError : error}
     demoStep={demoStep} onDemoStep={showDemoStep} demo={demo} onToggleDemo={changeDemo} onResetDemo={resetDemo}
-    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
+    cabinet={<Cabinet key={`${isAndroid?cabinetHome:selected}-${cabinetTab}-${demoAction}`} active={page==='cabinet'} initialTab={cabinetTab} data={activeData} initialShortcut={initialShortcut} selectedId={selected} onBack={pressBack} onSelect={id=>{setInitialShortcut(undefined);setSelected(id);setCabinetTab('inventory');}} demo={demo}
       onSave={commit} onDronesChange={updateDrones} onOpenConfigs={openConfigs} blocked={!demo && blocked}/>}
     vault={<ConfigVault key={`${selected}-${demoAction}-${vaultEntry.revision}`} startCreating={isAndroid&&vaultEntry.create} active={page==='vault'} drones={activeData.drones} selectedId={selected} snapshotId={snapshot}
       onSelect={id => {setSelected(id); setSnapshot('');}} onChange={updateDrones}

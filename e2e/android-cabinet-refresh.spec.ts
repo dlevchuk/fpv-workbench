@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {installNativeBridge,type NativeWindow} from './native-bridge';
+import {emptyCabinet,newDrone,storageKey} from '../src/inventory-store';
 
 test('Android drone registry keeps filters and detail sections visible and creates a card in a short viewport',async({page})=>{
  await installNativeBridge(page);
@@ -7,8 +8,8 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await page.goto('/');
  const search=page.getByRole('searchbox',{name:'Пошук у реєстрі'});
  const status=page.getByRole('group',{name:'Фільтр за статусом'});
- await expect(search).toBeVisible();
- await expect(status.getByRole('button',{name:'Усі статуси'})).toHaveAttribute('aria-pressed','true');
+ await expect(search).toBeHidden();
+ await expect(status).toBeHidden();
  await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
  await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
  const form=page.getByRole('form',{name:'Власна збірка'});
@@ -24,6 +25,10 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await expect(sections.getByRole('button',{name:'Огляд'})).toHaveAttribute('aria-current','page');
  await expect(page.getByText('Fixture frame',{exact:true})).toBeVisible();
  const detail=page.getByRole('heading',{name:'Test quad',exact:true});
+ const detailHeader=detail.locator('xpath=ancestor::header');
+ await expect(detailHeader.getByRole('button',{name:'Назад',exact:true})).toBeVisible();
+ await expect(detailHeader.getByRole('button',{name:'Додаткові дії',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Назад',exact:true})).toHaveCount(1);
  const content=page.getByRole('main');
  await expect(detail).toBeInViewport({ratio:1});
  expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
@@ -61,6 +66,8 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await back();
  await expect(sections.getByRole('button',{name:'Огляд'})).toHaveAttribute('aria-current','page');
  await back();
+ await expect(search).toHaveAttribute('placeholder','Пошук дронів');
+ await expect(status.getByRole('button',{name:'Усі статуси'})).toHaveAttribute('aria-pressed','true');
  await search.fill('  Fixture FRAME  ');
  await expect(page.getByRole('button',{name:/Test quad.*Fixture model/})).toBeVisible();
  await status.getByRole('button',{name:'На обслуговуванні'}).click();
@@ -71,6 +78,10 @@ test('Android drone registry keeps filters and detail sections visible and creat
 
 test('Android registry controls stay aligned and sorting opens an in-app dialog',async({page},testInfo)=>{
  await installNativeBridge(page);
+ const seed={...emptyCabinet(),drones:[{...newDrone(),name:'Registry fixture',model:'Sample'}]};
+ await page.addInitScript(({key,seed})=>{
+  if(!sessionStorage.getItem('mock-native-documents'))sessionStorage.setItem('mock-native-documents',JSON.stringify({[key]:JSON.stringify(seed)}));
+ },{key:storageKey,seed});
  await page.setViewportSize({width:393,height:800});
  await page.goto('/');
  const status=page.getByRole('group',{name:'Фільтр за статусом'});
@@ -177,5 +188,6 @@ test('preset changes preserve hand edits and a saved draft can be resumed after 
  await expect(flight).toBeVisible();
  await flight.getByRole('button',{name:'Скасувати',exact:true}).click();
  await page.getByRole('button',{name:'Додати конфіг',exact:true}).click();
+ await page.getByRole('dialog',{name:'Додати конфіг',exact:true}).getByRole('button',{name:'З файлу або тексту',exact:true}).click();
  await expect(page.getByRole('form',{name:'Новий конфіг',exact:true})).toBeVisible();
 });

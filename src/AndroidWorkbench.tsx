@@ -24,7 +24,6 @@ type Props = {
   page: Page;
   onNavigate: (page: Page) => void;
   onBack: () => void;
-  droneOpen: boolean;
   notice: string;
   saving?: boolean;
   achievementViews: AchievementView[];
@@ -32,7 +31,7 @@ type Props = {
   onDismissAchievementNotice?: () => void;
 };
 
-export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, droneOpen, notice, saving = false, achievementViews, achievementNotice, onDismissAchievementNotice}: Props) {
+export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onBack, notice, saving = false, achievementViews, achievementNotice, onDismissAchievementNotice}: Props) {
   const appearance = useAppearance();
   useEffect(()=>{
     if(!achievementNotice || !onDismissAchievementNotice)return;
@@ -45,7 +44,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   }
   const drone = page === 'cabinet' || page === 'vault';
   const tools = page === 'tools' || page === 'weather' || page === 'calculators';
-  const showBack = page === 'achievements' || page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators' || (page === 'cabinet' && droneOpen);
+  const showBack = page === 'achievements' || page === 'updates' || page === 'about' || page === 'backups' || page === 'vault' || page === 'weather' || page === 'calculators';
   const title = page === 'settings' ? t('Налаштування')
     : page === 'achievements' ? t('Відзнаки')
     : page === 'backups' ? t('Резервні копії')
@@ -59,7 +58,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
   ] as const;
 
   return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
-    {(page!=='cabinet'||droneOpen)&&<header className="ide-titlebar">
+    {page!=='cabinet'&&<header className="ide-titlebar">
       {showBack
         ? <button type="button" className="android-back" aria-label={t('Назад')} disabled={saving} onClick={onBack}><Icon name="back"/></button>
         : <Quad/>}

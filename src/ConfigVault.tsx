@@ -1,6 +1,6 @@
 import {captureComparison,captureKind,detectCliCaptureKind,fullBaseline,type CaptureKind} from './config-capture';
 import {readBetaflight} from './betaflight-usb';
-import {confirmAction,promptAction} from './AndroidDialogs';
+import {chooseAction,confirmAction,promptAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 import {t,locale} from './i18n.ts';
@@ -22,7 +22,7 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
   const [showAll,setShowAll]=useState(false),[preview,setPreview]=useState(false);
   const [name,setName]=useState(''),[notes,setNotes]=useState('');
   useAndroidBackFallback(isAndroid&&active,()=>{if(screen==='list')return false;setScreen('list');return true;});
-  const [creating, setCreating] = useState(isAndroid&&startCreating);
+  const [creating, setCreating] = useState(false);
   const [changeFilter, setChangeFilter] = useState<ChangeFilter>('all');
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -34,7 +34,7 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
     {value:'diff',label:'diff all'},
   ] as const;
   const [reading,setReading]=useState(false);
-  const readingLock=useRef(false), saveLock=useRef(false);
+  const readingLock=useRef(false), saveLock=useRef(false), openedFromShortcut=useRef(false);
   async function close(){if(readingLock.current||saveLock.current)return false;if((isAndroid&&!name&&!draft&&!notes)||await confirmAction({title:t("Відхилити зміни?"),message:t("Закрити незбережений snapshot?"),confirmLabel:t("Відхилити зміни"),destructive:true})){setCreating(false);return true;}return false;}
   useAndroidBackGuard(active,()=>creating?preview&&!usbKind?(setPreview(false),true):close():undefined,()=>creating?close():undefined);
   useEffect(() => { setNext(snapshotId); }, [snapshotId]);
@@ -70,6 +70,22 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
     }catch(e){setError(e instanceof Error?e.message:t('Помилка імпорту'));}
     finally{readingLock.current=false;setReading(false);}
   }
+  async function startAddingConfig(){
+    const source=await chooseAction({title:t('Додати конфіг'),currentValue:'',choices:[
+      {value:'usb',label:t('Зчитати через USB')},
+      {value:'manual',label:t('З файлу або тексту')},
+    ]});
+    if(source==='usb')await startUsbImport();
+    if(source==='manual'){
+      setUsbKind(undefined);setManualKind(undefined);setName('');setNotes('');setDraft('');
+      setPreview(false);setError('');setCreating(true);
+    }
+  }
+  useEffect(()=>{
+    if(!isAndroid||!active||!startCreating||!drone||openedFromShortcut.current)return;
+    openedFromShortcut.current=true;
+    void startAddingConfig();
+  },[active,startCreating,drone?.id]);
   useAndroidBackGuard(active,()=>readingLock.current?false:undefined,()=>readingLock.current?false:undefined);
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!drone||saveLock.current) return;
@@ -122,13 +138,19 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
       </div>
       {snapshots.length>0&&<div className="android-row-group">
       {[...snapshots].sort((l,r)=>Date.parse(r.date)-Date.parse(l.date)).map(snapshot=><button disabled={reading} className="android-list-link" key={snapshot.id} onClick={()=>{const savedBase=fullBaseline(snapshots,snapshot.date);if(captureKind(snapshot)==='diff'&&savedBase)openCompare(savedBase.id,snapshot.id);else{setNext(snapshot.id);setScreen('detail');}}}>
-        <span><strong>{snapshot.name}{snapshot.verified&&' ✓'}{captureKind(snapshot)&&<code className="android-config-chip">{captureKind(snapshot)==='dump'?'dump all':'diff all'}</code>}</strong><small>{new Date(snapshot.date).toLocaleString(locale)} · Betaflight {parseCli(snapshot.cli).version||'—'}</small>{snapshot.notes&&<small className="android-line-preview">{snapshot.notes}</small>}</span><Icon name="chevron"/>
+        <span><strong>{snapshot.name}</strong>
+          <span className="android-snapshot-labels">
+            <small className="android-config-chip">{captureKind(snapshot)==='dump'?t('Повний дамп'):captureKind(snapshot)==='diff'?'diff all':t('Тип не визначено')}</small>
+            {snapshot.verified&&<small className="android-config-verified">{t('Перевірено')}</small>}
+          </span>
+          <small>{new Date(snapshot.date).toLocaleString(locale)} · Betaflight {parseCli(snapshot.cli).version||'—'}</small>
+          {snapshot.notes&&<small className="android-line-preview">{snapshot.notes}</small>}
+        </span><Icon name="chevron"/>
       </button>)}</div>}
       {!snapshots.length&&<p>{t('Конфігурацій ще немає')}</p>}
       <div className="android-config-actions">
-        <button disabled={reading||snapshots.length<2} onClick={()=>openCompare()}>{t('Порівняти')}</button>
-        <button className="primary" disabled={reading} onClick={()=>void startUsbImport()}>{t(reading?'Зчитую конфігурацію…':'Зчитати через USB')}</button>
-        <button disabled={reading} onClick={()=>{setUsbKind(undefined);setManualKind(undefined);setName('');setNotes('');setDraft('');setPreview(false);setCreating(true);}}>{t('+ Конфіг')}</button>
+        <button className="primary" disabled={reading} aria-haspopup="dialog" onClick={()=>void startAddingConfig()}>{t(reading?'Зчитую конфігурацію…':'Додати конфіг')}</button>
+        {snapshots.length>=2&&<button disabled={reading} onClick={()=>openCompare()}>{t('Порівняти')}</button>}
       </div>
     </>}
     {screen==='detail'&&b&&<>

@@ -197,7 +197,15 @@
   overflow-wrap: anywhere;
 }
 
-.android-material .android-drone-heading .drone-photo,
+.android-material .android-drone-heading {
+  gap: 6px;
+}
+
+.android-material .android-drone-heading .drone-photo {
+  width: 36px;
+  height: 36px;
+}
+
 .android-material .android-drone-editor .photo-editor .drone-photo {
   width: 48px;
   height: 48px;
