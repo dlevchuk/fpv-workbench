@@ -2,8 +2,8 @@ package com.dlevchuk.fpvworkbench;
 
 import android.content.Context;
 import android.content.Intent;
-import android.text.format.DateFormat;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -11,7 +11,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.json.JSONArray;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import java.util.Date;
 
 import static org.junit.Assert.*;
 
@@ -29,25 +28,23 @@ public class WorkbenchWidgetTest {
         assertNull(WorkbenchWidget.selectLastBoard(new JSONArray()));
     }
 
-    @Test public void widgetInflatesWithActualOrEmptyLabels() {
+    @Test public void widgetShowsOnlyBoardLabelAndRecordingActions() {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
         instrumentation.runOnMainSync(() -> {
             FrameLayout parent = new FrameLayout(context);
-            View empty = WorkbenchWidget.views(context, null, 0).apply(context, parent);
+            View empty = WorkbenchWidget.views(context, null).apply(context, parent);
             assertText(empty, R.id.widget_board_name, context.getString(R.string.widget_no_board));
-            assertText(empty, R.id.widget_zip_label, context.getString(R.string.widget_zip_never));
+            assertEquals(1, ((ViewGroup) empty.findViewById(R.id.widget_last_board)).getChildCount());
             assertText(empty, R.id.widget_record_flight, context.getString(R.string.widget_record_flight));
             assertText(empty, R.id.widget_record_simulator, context.getString(R.string.widget_record_simulator));
             assertTrue(empty.findViewById(R.id.widget_record_flight).hasOnClickListeners());
             assertTrue(empty.findViewById(R.id.widget_record_simulator).hasOnClickListeners());
             assertTrue(empty.findViewById(R.id.widget_last_board).hasOnClickListeners());
 
-            long savedAt = 1796925600000L;
-            View saved = WorkbenchWidget.views(context, "Actual last board", savedAt).apply(context, parent);
-            assertText(saved, R.id.widget_board_name, "Actual last board");
-            assertText(saved, R.id.widget_zip_label,
-                context.getString(R.string.widget_zip_saved, DateFormat.getDateFormat(context).format(new Date(savedAt))));
+            View recent = WorkbenchWidget.views(context, "Actual last board").apply(context, parent);
+            assertText(recent, R.id.widget_board_name, "Actual last board");
+            assertEquals(1, ((ViewGroup) recent.findViewById(R.id.widget_last_board)).getChildCount());
         });
     }
 

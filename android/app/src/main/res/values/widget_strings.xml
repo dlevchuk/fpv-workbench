@@ -4,6 +4,4 @@
     <string name="widget_record_flight">Record flight</string>
     <string name="widget_record_simulator">Simulator</string>
     <string name="widget_no_board">No recent board</string>
-    <string name="widget_zip_never">No ZIP export yet</string>
-    <string name="widget_zip_saved">ZIP saved: %1$s</string>
 </resources>

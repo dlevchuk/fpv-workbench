@@ -73,7 +73,6 @@ public class WorkbenchFilesPlugin extends Plugin {
                 while ((count = source.read(buffer)) != -1) stream.write(buffer, 0, count);
                 stream.flush();
             }
-            if ("application/zip".equals(call.getString("mime"))) WorkbenchWidget.zipSaved(getContext());
             JSObject response = new JSObject(); response.put("cancelled", false); call.resolve(response);
         } catch (Exception error) { call.reject("Не вдалося записати файл.", "FILE_SAVE", error); }
         finally { pending.delete(); }

@@ -6,22 +6,18 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
-import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.util.Date;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A read-only view of local cabinet state and the last completed native ZIP save. */
+/** A read-only view of local cabinet state and recording shortcuts. */
 public final class WorkbenchWidget extends AppWidgetProvider {
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
-    private static final String ZIP_SAVED = "zipSavedAt";
     private static final String SHORTCUT = "com.dlevchuk.fpvworkbench://shortcut/";
 
     @Override
@@ -44,35 +40,15 @@ public final class WorkbenchWidget extends AppWidgetProvider {
         });
     }
 
-    static void zipSaved(Context context) {
-        try { preferences(context).edit().putLong(ZIP_SAVED, System.currentTimeMillis()).apply(); }
-        catch (RuntimeException ignored) { /* The destination file was still saved. */ }
-        refresh(context);
-    }
-
-    static void reset(Context context) {
-        try { preferences(context).edit().remove(ZIP_SAVED).apply(); }
-        catch (RuntimeException ignored) { /* A widget is optional. */ }
-        refresh(context);
-    }
-
-    private static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences("workbench_widget", Context.MODE_PRIVATE);
-    }
-
     private static void render(Context context, AppWidgetManager manager, int[] ids) {
         if (ids.length == 0) return;
         String board = lastBoardName(context);
-        long timestamp = preferences(context).getLong(ZIP_SAVED, 0L);
-        manager.updateAppWidget(ids, views(context, board, timestamp));
+        manager.updateAppWidget(ids, views(context, board));
     }
 
-    static RemoteViews views(Context context, String board, long timestamp) {
+    static RemoteViews views(Context context, String board) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.workbench_widget);
         views.setTextViewText(R.id.widget_board_name, board == null ? context.getString(R.string.widget_no_board) : board);
-        views.setTextViewText(R.id.widget_zip_label, timestamp > 0
-            ? context.getString(R.string.widget_zip_saved, DateFormat.getDateFormat(context).format(new Date(timestamp)))
-            : context.getString(R.string.widget_zip_never));
         views.setOnClickPendingIntent(R.id.widget_record_flight, shortcut(context, 1, "record-flight"));
         views.setOnClickPendingIntent(R.id.widget_record_simulator, shortcut(context, 2, "record-simulator"));
         views.setOnClickPendingIntent(R.id.widget_last_board, shortcut(context, 3, "last-drone"));
