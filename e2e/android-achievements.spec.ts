@@ -19,11 +19,12 @@ test('Android shows achievements only in Settings and filters historic progress'
  const collection=page.getByRole('region',{name:'Колекція відзнак'});
  await expect(collection.getByText('3 із 10 отримано')).toBeVisible();
  await expect(collection.getByText('Перший борт')).toBeVisible();
+ await expect(collection.getByRole('listitem')).toHaveCount(10);
  await collection.getByRole('button',{name:'Льотний журнал',exact:true}).click();
  await expect(collection.getByText('Перший борт')).toHaveCount(0);
  await expect(collection.getByText('Перший виліт')).toBeVisible();
  await expect(collection.getByRole('region',{name:'Отримані'}).getByText('Не просто політав')).toBeVisible();
- await expect(collection.getByRole('region',{name:'У плані'}).getByText('На сьогодні досить')).toBeVisible();
+ await expect(collection.getByRole('region',{name:'У плані'})).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=> (window as NativeWindow).nativeState.storageWrites)).toBe(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  const screenshot=testInfo.outputPath('android-achievements.png');

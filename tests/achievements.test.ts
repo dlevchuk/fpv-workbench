@@ -27,15 +27,15 @@ test('only dated notes on the same board count toward distinct local calendar da
  assert.equal(view(data,'note-days').unlocked,true);
 });
 
-test('events deduplicate, historical unlocks survive empty contents, and planned entries stay locked',()=>{
+test('events deduplicate, historical unlocks survive empty contents, and removed entries do not appear',()=>{
  const data=emptyCabinet();
  const merged=mergeAchievementUnlocks(data,['backup-verified','first-drone'],['backup-verified','backup-restored','service-book']);
  const after={...data,profile:{...data.profile,achievementUnlocks:merged}};
  assert.equal(merged.filter(x=>x==='backup-verified').length,1);
  assert.equal(view(after,'first-drone').unlocked,true);
  assert.equal(view(after,'backup-restored').unlocked,true);
- assert.equal(view(after,'service-book').planned,true);
- assert.equal(view(after,'service-book').unlocked,false);
+ assert.equal(getAchievements(after).length,10);
+ assert.equal(getAchievements(after).some(entry=>entry.id==='service-book'),false);
 });
 
 test('a simulator entry unlocks only its badge, not the real flight award',()=>{

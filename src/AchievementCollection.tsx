@@ -38,8 +38,7 @@ export function Achievements({views}:{views:readonly AchievementView[]}) {
       {filters.map(entry=><button type="button" key={entry.id} aria-pressed={entry.id===filter} onClick={()=>setFilter(entry.id)}>{t(entry.label)}</button>)}
     </div>
     <AchievementGroup title={t('Отримані')} entries={display.filter(item=>item.unlocked)}/>
-    <AchievementGroup title={t('Ще не отримані')} entries={display.filter(item=>!item.unlocked&&!item.planned)}/>
-    <AchievementGroup title={t('У плані')} entries={display.filter(item=>item.planned)}/>
+    <AchievementGroup title={t('Ще не отримані')} entries={display.filter(item=>!item.unlocked)}/>
   </section>;
 }
 
@@ -53,9 +52,9 @@ function AchievementGroup({title,entries}:{title:string;entries:AchievementView[
         <div className="achievement-detail">
           <strong>{item.name}</strong>
           <small>{item.description}</small>
-          {!item.unlocked&&!item.planned&&item.target>1&&<progress className="achievement-progress" value={item.value} max={item.target} aria-label={t('Прогрес: {0}',[item.name])}/>}
+          {!item.unlocked&&item.target>1&&<progress className="achievement-progress" value={item.value} max={item.target} aria-label={t('Прогрес: {0}',[item.name])}/>}
         </div>
-        {item.unlocked?<span className="achievement-state">{t('Отримано')}</span>:!item.planned&&item.target>1?<span className="achievement-state">{t('{0} із {1}',[item.value,item.target])}</span>:null}
+        {item.unlocked?<span className="achievement-state">{t('Отримано')}</span>:item.target>1?<span className="achievement-state">{t('{0} із {1}',[item.value,item.target])}</span>:null}
       </li>)}
     </ul>
   </section>;
