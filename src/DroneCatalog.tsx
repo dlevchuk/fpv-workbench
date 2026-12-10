@@ -9,12 +9,15 @@ import {preparePhoto} from './photos';
 import {manufacturerGallery,presetPhotoUrl,removePresetPhoto,savePresetPhoto} from './preset-photos';
 import {confirmAction} from './AndroidDialogs';
 import './preset-photos.css';
+import air65FreestyleArt from './preset-art/air65-freestyle-anime.png';
+
+const presetArt=(id:string)=>id==='air65-freestyle'?air65FreestyleArt:undefined;
 const labels=currentLanguage==='en'?{
- gallery:'Manufacturer photos',add:'Add my photo',mine:'My preset photo',
+ gallery:'Manufacturer photos',add:'Add my photo',mine:'My preset photo',art:'Preset illustration',
  local:'Preset photos stay on this device. A photo copied to a drone card is included in its ZIP backup.',
  remove:'Remove only the preset photo? Photos already copied to drone cards will not change.'
 }:{
- gallery:'Фото виробника',add:'Додати своє фото',mine:'Моє фото пресету',
+ gallery:'Фото виробника',add:'Додати своє фото',mine:'Моє фото пресету',art:'Ілюстрація пресету',
  local:'Фото пресетів зберігаються на цьому пристрої. Фото, скопійоване в картку дрона, увійде в її ZIP-копію.',
  remove:'Прибрати лише фото пресету? Фото, скопійовані в картки дронів, не зміняться.'
 };
@@ -25,9 +28,19 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const picking=useRef(false);
  function back(){if(picking.current)return true;if(model){setModel('');setError('');}else onBack();return true;}
- function choose(preset:DronePreset){
-  const photo=photos[preset.id];
-  onChoose(preset,photo?fromBase64(photo.slice('data:image/jpeg;base64,'.length)):undefined);
+ async function choose(preset:DronePreset){
+  if(picking.current)return;
+  const photo=photos[preset.id],art=presetArt(preset.id);
+  if(photo){onChoose(preset,fromBase64(photo.slice('data:image/jpeg;base64,'.length)));return;}
+  if(!art){onChoose(preset);return;}
+  picking.current=true;setBusy(true);
+  let bytes:Uint8Array|undefined;
+  try{
+   const response=await fetch(art);
+   if(response.ok)bytes=await preparePhoto(new Uint8Array(await response.arrayBuffer()),384);
+  }catch{/* A missing bundled illustration must not block choosing the preset. */}
+  finally{picking.current=false;setBusy(false);}
+  onChoose(preset,bytes);
  }
  async function editPhoto(preset:DronePreset,remove=false){
   if(picking.current)return;
@@ -65,20 +78,20 @@ export function DroneCatalog({onChoose,onBack}:{onChoose:(preset:DronePreset,pho
   <div className="android-row-group preset-photo-list">
    {filtered.map(item=>{
     if(typeof item!=='string'){
-     const photo=photos[item.id];
+     const ownPhoto=photos[item.id],photo=ownPhoto??presetArt(item.id);
      return <div className="preset-variant" key={item.id}>
-      <button type="button" className="android-list-link" disabled={busy} onClick={()=>choose(item)}>
+      <button type="button" className="android-list-link" disabled={busy} onClick={()=>void choose(item)}>
        {photo?<img className="preset-thumbnail" src={photo} alt=""/>:<Quad/>}
-       <span><strong>{item.variant}</strong><small>{item.manufacturer}{photo?' · '+labels.mine:''}</small></span><Icon name="chevron"/>
+       <span><strong>{item.variant}</strong><small>{item.manufacturer}{photo?' · '+(ownPhoto?labels.mine:labels.art):''}</small></span><Icon name="chevron"/>
       </button>
       {photoActions(item)}
      </div>;
     }
     const variants=droneCatalog.filter(preset=>preset.model===item);
-    const photo=variants.map(preset=>photos[preset.id]).find(Boolean);
+    const photo=variants.map(preset=>photos[preset.id]).find(Boolean)??variants.map(preset=>presetArt(preset.id)).find(Boolean);
     const only=variants.length===1?variants[0]:undefined;
     return <div className="preset-model-row" key={item}>
-     <button type="button" className="android-list-link" disabled={busy} onClick={()=>{if(only)choose(only);else{setModel(item);setError('');}}}>
+     <button type="button" className="android-list-link" disabled={busy} onClick={()=>{if(only)void choose(only);else{setModel(item);setError('');}}}>
       {photo?<img className="preset-thumbnail" src={photo} alt=""/>:<Quad/>}
       <span><strong>{item}</strong><small>BETAFPV · Whoop</small></span><Icon name="chevron"/>
      </button>
