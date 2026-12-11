@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cloudDisplay,parseTomorrowCloudForecast,tomorrowForecastUrl} from '../src/weather-cloud-source.ts';
+import {cloudDisplay,parseCeilingFeed,ceilingFeedUrl,ceilingCoverage} from '../src/weather-cloud-source.ts';
 import {weatherFields,type WeatherHour} from '../src/weather.ts';
 
 test('distinguishes clear sky, fog, a direct forecast, an LCL estimate and missing data',()=>{
@@ -16,24 +16,25 @@ test('distinguishes clear sky, fog, a direct forecast, an LCL estimate and missi
  assert.deepEqual(cloudDisplay({...cloudy,dew_point_2m:11}),{kind:'unknown'});
 });
 
-test('Tomorrow.io uses hourly metric input and preserves known clear without inventing a numeric base',()=>{
- const url=tomorrowForecastUrl(50,30,'fixture-key');
- assert.equal(url.origin,'https://api.tomorrow.io');
- assert.equal(url.searchParams.get('location'),'50,30');
- assert.equal(url.searchParams.get('timesteps'),'1h');
- assert.equal(url.searchParams.get('units'),'metric');
- const data=parseTomorrowCloudForecast({timelines:{hourly:[
-  {time:'2026-12-10T13:00:00+02:00',values:{cloudBase:.65,cloudCover:60}},
-  {time:'2026-12-10T12:00:00Z',values:{cloudBase:0,cloudCover:0}},
-  {time:'2026-12-10T13:00:00Z',values:{cloudBase:null,cloudCover:85}},
-  {time:'2026-12-10T14:00:00Z',values:{cloudBase:-2,cloudCover:85}},
-  {time:'2026-12-10T15:00:00',values:{cloudBase:2}},
-  {time:'bad',values:{cloudBase:2}},
- ]}});
- assert.deepEqual(Array.from(data),[
-  [Date.UTC(2026,11,10,11),{base:650,clear:false}],
-  [Date.UTC(2026,11,10,12),{base:null,clear:true}],
- ]);
- assert.throws(()=>parseTomorrowCloudForecast(null));
- assert.throws(()=>parseTomorrowCloudForecast({timelines:{hourly:[]}}));
+test('DWD feed selects the requested cell, skips missing hours and rejects stale or invalid data',()=>{
+ const run=Date.UTC(2026,11,11,6)/1000;
+ const now=(run+3600)*1000;
+ const heights=Array(91*191).fill(-1);heights[60*191+80]=420;
+ const empty=Array(91*191).fill(-1);
+ const input={version:1,run,grid:[44,22,.1,91,191],frames:[[run+3600,heights],[run+7200,empty]]};
+ assert.deepEqual(Array.from(parseCeilingFeed(input,50,30,now)),[[(run+3600)*1000,{base:420,clear:false}]]);
+ assert.equal(parseCeilingFeed(input,51,30,now).size,0);
+ assert.throws(()=>parseCeilingFeed(input,55,30,now));
+ assert.throws(()=>parseCeilingFeed(input,50,30,(run+13*3600)*1000));
+ assert.throws(()=>parseCeilingFeed({...input,grid:[44,22,.1,90,191]},50,30,now));
+ assert.throws(()=>parseCeilingFeed({...input,frames:[...input.frames,input.frames[0]]},50,30,now));
+ assert.throws(()=>parseCeilingFeed({...input,frames:[[run+3600,[0]]]},50,30,now));
+ assert.equal(ceilingCoverage(46.48,30.73),true);
+});
+
+test('feed URL is the same for all locations and does not accept credentials or tracking parameters',()=>{
+ assert.equal(ceilingFeedUrl(undefined,'http://127.0.0.1:4173/').href,'http://127.0.0.1:4173/weather/ceiling-ua.json');
+ assert.throws(()=>ceilingFeedUrl('https://weather.example/?key=test','https://example.org/'));
+ assert.throws(()=>ceilingFeedUrl('https://abc:123@example.org/','https://example.org/'));
+ assert.throws(()=>ceilingFeedUrl('http://weather.example/','https://example.org/'));
 });

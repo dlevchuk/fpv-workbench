@@ -84,6 +84,6 @@ export function WeatherChart({forecast,supplement,selected,onSelect}:{forecast:F
    <h3>{dateTime.format(hour.time)} <span>· {value(hour.temperature_2m,'°C')}</span></h3>
    <dl>{metrics.map(metric=><div key={metric.title} className={'aw-layer--'+metric.type}><dt>{metric.title}</dt><dd>{metric.value}</dd></div>)}</dl>
   </div>
-   <p className="aw-note">{t('Хмари: суцільна лінія — прогноз Tomorrow.io, пунктир — оцінка LCL. Пропуск може означати ясне небо, туман або брак даних. Пунктир на шкалі вітру — пориви.')}</p>
+   <p className="aw-note">{t('Хмари: суцільна лінія — прогноз DWD ICON‑EU, пунктир — оцінка LCL. Пропуск може означати ясне небо, туман або брак даних. Пунктир на шкалі вітру — пориви.')}</p>
  </section>;
 }

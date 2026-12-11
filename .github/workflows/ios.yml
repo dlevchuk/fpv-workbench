@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  VITE_QUADLOG_CEILING_FEED: ${{ vars.QUADLOG_CEILING_FEED_URL }}
+
 concurrency:
   group: ios-ci-${{ github.ref }}
   cancel-in-progress: true
