@@ -6,9 +6,9 @@ export type CloudForecast=ReadonlyMap<number,CloudHour>;
 export type CloudDisplay={kind:'forecast'|'lcl';height:number}|{kind:'clear'|'fog'|'unknown'};
 
 export function cloudDisplay(hour:WeatherHour,model?:CloudHour):CloudDisplay{
+ if(model?.base!=null)return {kind:'forecast',height:model.base};
  if(hour.weather_code===45||hour.weather_code===48)return {kind:'fog'};
  if(model?.clear)return {kind:'clear'};
- if(model?.base!=null)return {kind:'forecast',height:model.base};
  if(hour.cloud_cover===0||hour.weather_code===0)return {kind:'clear'};
  const lcl=cloudBase(hour.temperature_2m,hour.dew_point_2m);
  return lcl===null?{kind:'unknown'}:{kind:'lcl',height:lcl};
@@ -58,4 +58,14 @@ export function parseCeilingFeed(input:unknown,lat:number,lon:number,now=Date.no
   if(base>=0&&time>=Math.floor(now/(hour*1000))*hour)forecast.set(time*1000,{base,clear:false});
  }
  return forecast;
+}
+
+export async function fetchCeiling(lat:number,lon:number,signal:AbortSignal){
+ const env=(import.meta as ImportMeta&{env?:Record<string,string|undefined>}).env;
+ const url=ceilingFeedUrl(env?.VITE_QUADLOG_CEILING_FEED,window.location.href);
+ const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+ if(!response.ok||Number(response.headers.get('content-length'))>8_000_000)throw new Error('Ceiling feed unavailable');
+ const text=await response.text();
+ if(text.length>8_000_000)throw new Error('Ceiling feed too large');
+ return parseCeilingFeed(JSON.parse(text),lat,lon);
 }

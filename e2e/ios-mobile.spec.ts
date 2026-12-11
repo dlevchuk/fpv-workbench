@@ -16,7 +16,14 @@ test('iOS gets the mobile workspace, local records and no Android updater',async
  await page.getByRole('button',{name:'Створити дрон',exact:true}).click();
  await expect(page.getByRole('heading',{name:'iOS fixture',exact:true})).toBeVisible();
  const cardTabs=page.getByRole('navigation',{name:'Розділи картки'});
- await cardTabs.getByRole('button',{name:'Історія',exact:true}).click();
+ await expect(cardTabs.getByRole('button')).toHaveText(['Огляд','Конфігурації','Примітки']);
+ const flightLink=page.getByRole('region',{name:'Огляд',exact:true}).getByRole('button',{name:/^Наліт/});
+ await flightLink.click();
+ await expect(page.getByRole('region',{name:'Журнал польотів дрона'})).toBeFocused();
+ await page.locator('.android-drone-heading').getByRole('button',{name:'Назад',exact:true}).click();
+ await expect(flightLink).toBeFocused();
+ await page.getByRole('button',{name:'Додаткові дії',exact:true}).click();
+ await page.getByRole('group',{name:'Додаткові дії',exact:true}).getByRole('button',{name:'Історія',exact:true}).click();
  await expect(page.getByRole('button',{name:'Додати конфіг',exact:true})).toHaveCount(0);
  const filter=page.getByRole('button',{name:'Тип: Усі'});
  await filter.click();

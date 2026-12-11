@@ -52,13 +52,13 @@ test('Android drone registry keeps filters and detail sections visible and creat
   const {x,y,width,height}=el.getBoundingClientRect();
   return {x,y,width,height};
  }));
- expect(tabBoxes).toHaveLength(5);
+ expect(tabBoxes).toHaveLength(3);
  for(const box of tabBoxes){
   expect(box.y).toBeCloseTo(tabBoxes[0].y,0);
   expect(box.height).toBeCloseTo(tabBoxes[0].height,0);
   expect(box.height).toBeGreaterThanOrEqual(44);
  }
- await expect(sections.getByRole('button',{name:'Польоти'})).toBeVisible();
+ await expect(sections.getByRole('button',{name:'Польоти'})).toHaveCount(0);
  const back=()=>page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
  await back();
  await expect(sections.getByRole('button',{name:'Огляд'})).toHaveAttribute('aria-current','page');

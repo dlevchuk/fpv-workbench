@@ -54,7 +54,7 @@ test('drone flight period and snapshot comparison are in-app choices',async({pag
  await page.goto('/');
  await page.getByRole('button',{name:/^Freestyle 5″/}).click();
  const tabs=page.getByRole('navigation',{name:'Розділи картки'});
- await tabs.getByRole('button',{name:'Польоти',exact:true}).click();
+ await page.getByRole('region',{name:'Огляд',exact:true}).getByRole('button',{name:/^Наліт/}).click();
  const trigger=page.getByRole('button',{name:'Період',exact:true});
  await trigger.click();
  const picker=page.getByRole('dialog',{name:'Період',exact:true});

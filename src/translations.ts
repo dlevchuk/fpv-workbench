@@ -48,6 +48,7 @@ export const english:Record<string,string>={
 ...simulatorEnglish,
 "Історія":"History",
 "Історія борта":"Drone history",
+"Журнал польотів дрона":"Drone flight log",
 "Фільтр історії":"History filter",
 "Тип: {0}":"Type: {0}",
 "Статуси":"Statuses",

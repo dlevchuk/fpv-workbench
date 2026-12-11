@@ -1,10 +1,20 @@
 export const weatherRefreshEnglish={
+ 'Години прогнозу':'Forecast hours',
+ 'Погодинний графік основи хмар':'Hourly cloud-base chart',
+ 'Показники вибраної години':'Selected hour conditions',
+ 'Вітер і опади за годинами':'Hourly wind and precipitation',
+ 'Як читати графік':'How to read the chart',
+ 'Суцільна: DWD ICON‑EU. Пунктир: оцінка LCL. Пропуск: немає значення для цієї години.':'Solid: DWD ICON‑EU. Dashed: LCL estimate. A gap means no value for that hour.',
+ 'Завантажуємо прогноз DWD…':'Loading DWD forecast…',
+ 'На ці години немає висоти від DWD.':'No DWD cloud-base height for these hours.',
+ 'DWD не завантажився. Доступна оцінка LCL.':'Could not load DWD. The LCL estimate is available where applicable.',
+
  'Немає свіжих даних DWD.':'No fresh DWD data.',
  'Немає свіжих даних DWD. Основний прогноз доступний.':'No fresh DWD data. The main forecast remains available.',
  'Прогноз основи хмар доступний для України та сусідніх районів.':'Cloud-base forecast covers Ukraine and nearby areas.',
  'Прогноз основи хмар додано.':'Cloud-base forecast added.',
  'На доступні години немає значення висоти від DWD.':'No DWD ceiling height for the available hours.',
- 'Основа нижнього суцільного шару хмар у метрах над землею. Без ключа; завантажується за кнопкою в прогнозі.':'Lowest widespread cloud layer, metres above ground. No key; load it from the forecast.',
+ 'Основа нижнього суцільного шару хмар у метрах над землею. Без ключа; оновлюється разом із прогнозом на телефоні.':'Lowest widespread cloud layer, metres above ground. No key; refreshes with the forecast on mobile.',
 
  'Джерела погоди':'Weather sources',
  'Основний прогноз. API-ключ не потрібен.':'Primary forecast. No API key needed.',

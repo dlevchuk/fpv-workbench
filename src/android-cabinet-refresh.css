@@ -109,24 +109,20 @@
 }
 
 .android-material .android-drone-tabs {
-  display: flex;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
   gap: .25rem;
   min-inline-size: 0;
-  max-inline-size: 100%;
   margin-block: .25rem .5rem;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
   border-bottom: 1px solid var(--border);
 }
 
 .android-material .android-drone-tabs > button {
-  flex: 0 0 auto;
   min-inline-size: 0;
   min-block-size: 44px;
-  padding: .375rem .65rem;
-  white-space: nowrap;
+  padding: .375rem .25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 0;
   border-block-end: 2px solid transparent;
   border-radius: .5rem .5rem 0 0;
@@ -216,14 +212,38 @@
 }
 
 .android-material .android-drone-summary {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 8px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: .5rem;
 }
-.android-material .android-drone-summary > div {
+.android-material .android-drone-summary > div,
+.android-material .android-drone-flight-link > span {
   display: grid;
   gap: 4px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.android-material .android-drone-summary > .android-drone-flight-link {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: .25rem;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: .375rem .5rem;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+}
+.android-material .android-drone-flight-link > svg {
+  width: 1rem;
+  height: 1rem;
+}
+.android-material .android-drone-flight-link:focus-visible {
+  outline-offset: -2px;
 }
 
 .android-material .android-drone-summary + .android-drone-hardware {

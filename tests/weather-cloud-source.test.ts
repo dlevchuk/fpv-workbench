@@ -8,7 +8,7 @@ test('distinguishes clear sky, fog, a direct forecast, an LCL estimate and missi
  const cloudy={...blank,temperature_2m:10,dew_point_2m:6,cloud_cover:70};
  assert.deepEqual(cloudDisplay(cloudy),{kind:'lcl',height:500});
  assert.deepEqual(cloudDisplay({...cloudy,cloud_cover:0}),{kind:'clear'});
- assert.deepEqual(cloudDisplay({...cloudy,weather_code:45,temperature_2m:6},{base:350,clear:false}),{kind:'fog'});
+ assert.deepEqual(cloudDisplay({...cloudy,weather_code:45,temperature_2m:6},{base:350,clear:false}),{kind:'forecast',height:350});
  assert.deepEqual(cloudDisplay({...cloudy,weather_code:48}),{kind:'fog'});
  assert.deepEqual(cloudDisplay(cloudy,{base:400,clear:false}),{kind:'forecast',height:400});
  assert.deepEqual(cloudDisplay(cloudy,{base:null,clear:true}),{kind:'clear'});

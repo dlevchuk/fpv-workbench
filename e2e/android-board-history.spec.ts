@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {emptyCabinet,newDrone,storageKey} from '../src/inventory-store';
-import {installNativeBridge} from './native-bridge';
+import {installNativeBridge,type NativeWindow} from './native-bridge';
 
 test('Android board history filters local records and adds only real status transitions',async({page},testInfo)=>{
  await installNativeBridge(page);
@@ -15,7 +15,27 @@ test('Android board history filters local records and adds only real status tran
  await page.goto('/');
  await page.getByRole('button',{name:/^History fixture Fixture board/}).click();
  const tabs=page.getByRole('navigation',{name:'Розділи картки'});
- await tabs.getByRole('button',{name:'Історія',exact:true}).click();
+ await expect(tabs.getByRole('button')).toHaveText(['Огляд','Конфігурації','Примітки']);
+ const menuTrigger=page.getByRole('button',{name:'Додаткові дії'});
+ const menu=page.getByRole('group',{name:'Додаткові дії'});
+ const nativeBack=()=>page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
+ const flightLink=page.getByRole('region',{name:'Огляд',exact:true}).getByRole('button',{name:/^Наліт/});
+ await flightLink.click();
+ const flightLog=page.getByRole('region',{name:'Журнал польотів дрона'});
+ await expect(flightLog).toBeFocused();
+ await expect(flightLog.getByRole('heading',{name:'Польоти',exact:true})).toBeVisible();
+ await nativeBack();
+ await expect(flightLink).toBeFocused();
+ await tabs.getByRole('button',{name:'Примітки',exact:true}).click();
+ await menuTrigger.click();
+ await expect(menu.getByRole('button').first()).toHaveText('Історія');
+ await menu.getByRole('button',{name:'Історія',exact:true}).click();
+ await expect(page.getByRole('group',{name:'Історія',exact:true})).toBeFocused();
+ await nativeBack();
+ await expect(menuTrigger).toBeFocused();
+ await expect(tabs.getByRole('button',{name:'Примітки',exact:true})).toHaveAttribute('aria-current','page');
+ await menuTrigger.click();
+ await menu.getByRole('button',{name:'Історія',exact:true}).click();
  const history=page.getByRole('region',{name:'Історія борта'});
  await expect(history.getByRole('listitem')).toHaveCount(3);
  await expect(history.getByText('Saved copy',{exact:true})).toBeVisible();
@@ -23,12 +43,11 @@ test('Android board history filters local records and adds only real status tran
  await expect(history.getByText('synthetic snapshot content')).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Записати політ',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Додати конфіг',exact:true})).toHaveCount(0);
- const layout=await tabs.evaluate(row=>{
-  const rect=row.getBoundingClientRect(),chosen=row.querySelector('[aria-current="page"]')!.getBoundingClientRect();
-  return {scrolling:row.scrollWidth>row.clientWidth,visible:chosen.left>=rect.left-1&&chosen.right<=rect.right+1,
-   singleLine:new Set([...row.children].map(button=>button.getBoundingClientRect().top)).size===1};
- });
- expect(layout).toEqual({scrolling:true,visible:true,singleLine:true});
+ const layout=await tabs.evaluate(row=>({
+  scrolling:row.scrollWidth>row.clientWidth+1,
+  singleLine:new Set([...row.children].map(button=>button.getBoundingClientRect().top)).size===1,
+ }));
+ expect(layout).toEqual({scrolling:false,singleLine:true});
  const filter=history.getByRole('button',{name:/^Тип: /});
  const dialog=page.getByRole('dialog',{name:'Фільтр історії'});
  const pick=async(label:string)=>{
@@ -53,9 +72,8 @@ test('Android board history filters local records and adds only real status tran
   const {x,y,width,height}=button.getBoundingClientRect();return {x,y,width,height};
  }));
  await page.getByRole('button',{name:'Додаткові дії'}).click();
- const menu=page.getByRole('group',{name:'Додаткові дії'});
  const menuBoxes=await dimensions(menu);
- expect(menuBoxes).toHaveLength(3);
+ expect(menuBoxes).toHaveLength(4);
  for(const box of menuBoxes){
   expect(box.x).toBeCloseTo(menuBoxes[0].x,0);
   expect(box.width).toBeCloseTo(menuBoxes[0].width,0);

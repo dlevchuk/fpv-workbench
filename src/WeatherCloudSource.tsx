@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {t} from './i18n';
-import {ceilingCoverage,ceilingFeedUrl,parseCeilingFeed,type CloudForecast} from './weather-cloud-source';
+import {ceilingCoverage,fetchCeiling,type CloudForecast} from './weather-cloud-source';
 
 export function WeatherCloudSource({latitude,longitude,offline,onForecast}:{
  latitude:number;longitude:number;offline:boolean;onForecast:(result:CloudForecast)=>void;
@@ -14,15 +14,7 @@ export function WeatherCloudSource({latitude,longitude,offline,onForecast}:{
   const controller=new AbortController();request.current=controller;setState('loading');
   const timeout=window.setTimeout(()=>controller.abort(),10000);
   try{
-   const env=(import.meta as ImportMeta&{env?:Record<string,string|undefined>}).env;
-   const url=ceilingFeedUrl(env?.VITE_QUADLOG_CEILING_FEED,window.location.href);
-   const response=await fetch(url,{
-    signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',redirect:'error',
-   });
-   if(!response.ok||Number(response.headers.get('content-length'))>8_000_000)throw new Error('Ceiling feed unavailable');
-   const text=await response.text();
-   if(text.length>8_000_000)throw new Error('Ceiling feed too large');
-   const result=parseCeilingFeed(JSON.parse(text),latitude,longitude);
+   const result=await fetchCeiling(latitude,longitude,controller.signal);
    if(!controller.signal.aborted){onForecast(result);setState(result.size?'ready':'missing');}
   }catch{if(request.current===controller)setState('failed');}
   finally{window.clearTimeout(timeout);if(request.current===controller)request.current=null;}

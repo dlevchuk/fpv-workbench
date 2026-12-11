@@ -2,7 +2,7 @@
 
 Quadlog shows the modelled base of the lowest widespread cloud layer in metres above model terrain. It is not a direct observation, an estimate from surface dew point, or a forecast for scattered clouds. NOAA or airport observations are not substituted. The available grid covers Ukraine and nearby areas. The existing Open-Meteo forecast, offline cache, and separately labelled LCL estimate remain available.
 
-The optional request fetches one static JSON file identical for every saved place. No accounts, keys or coordinates go to the ceiling feed. Only the existing Open-Meteo request uses location coordinates. Fetching is opt-in via the cloud-ceiling button, never on screen open. Source data: [Deutscher Wetterdienst (DWD), ICON-EU CEILING](https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CEILING/).
+The optional request fetches one static JSON file identical for every saved place. No accounts, keys or coordinates go to the ceiling feed. Only the existing Open-Meteo request uses location coordinates. On mobile, both sources refresh after explicitly choosing a location or tapping Refresh, never on screen open. The desktop secondary button remains explicit. Source data: [Deutscher Wetterdienst (DWD), ICON-EU CEILING](https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CEILING/).
 
 ## Generate and serve
 
