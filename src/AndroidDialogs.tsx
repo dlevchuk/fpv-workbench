@@ -1,7 +1,7 @@
 import {CompactNoteField} from './CompactNoteField';
 import {useLayoutEffect,useRef,useState,type FormEvent,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
-import {isAndroid,androidBackEvent} from './android';
+import {isMobile,androidBackEvent} from './android';
 import {t} from './i18n.ts';
 import './android-dialogs.css';
 
@@ -13,11 +13,11 @@ type Request={options:PromptOptions&{choice?:ChoiceOptions};kind:'confirm'|'prom
 let present:((request:Request)=>void)|undefined;
 
 export async function confirmAction(options:Options){
- if(!isAndroid)return window.confirm(options.message||options.title);
+ if(!isMobile)return window.confirm(options.message||options.title);
  return (await ask(options,'confirm'))!==null;
 }
 export async function promptAction(options:PromptOptions){
- if(!isAndroid)return window.prompt(options.message||options.title,options.initialValue??'');
+ if(!isMobile)return window.prompt(options.message||options.title,options.initialValue??'');
  return ask(options,'prompt');
 }
 export function chooseAction(options:ChoiceOptions){

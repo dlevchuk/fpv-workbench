@@ -84,3 +84,7 @@ Actions зафіксовані commit SHA. npm-кеш вимкнений для 
 Android-код розвивається в тому самому репозиторії та проходить той самий PR-процес. Інструкції й поточні обмеження: [docs/android.md](docs/android.md).
 
 Для змін Android-коду або Capacitor-залежностей запускайте `npm run android:sync`; за наявності JDK/SDK — `npm run android:debug` і `./gradlew --no-daemon lintDebug` у `android/`. У PR job **Android debug APK** перевіряє збірку, lint і JVM-тести; підписаний APK створюється у повному запуску (нова версія в `main`, тег, ручний або щотижневий). Для злиття потрібні зелені **CI checks** і **Android debug APK**. Якщо JDK/SDK локально відсутні, явно вказуйте це у PR та перевіряйте результат Android-job на GitHub.
+
+## iOS preview
+
+Підготовка локальної збірки, підпису та CI: [docs/ios.md](docs/ios.md).

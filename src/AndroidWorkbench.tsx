@@ -15,6 +15,7 @@ import {ChannelCalculator} from './ChannelCalculator';
 import './graphite.css';
 import './android-material.css';
 import './android-settings.css';
+import {isAndroid,isIOS} from './android';
 import {AndroidDialogHost} from './AndroidDialogs';
 import {AndroidPreferencePicker} from './AndroidPreferencePicker';
 import {registrySortOptions,type RegistrySort} from './registry-sort';
@@ -69,7 +70,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
     {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'weather-sources' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
   ] as const;
 
-  return <div className="ide-app native-android graphite android-material" aria-busy={saving}>
+  return <div className={'ide-app native-android graphite android-material'+(isIOS?' native-ios':'')} aria-busy={saving}>
     {page!=='cabinet'&&<header className="ide-titlebar">
       {showBack
         ? <button type="button" className="android-back" aria-label={t('Назад')} disabled={saving} onClick={onBack}><Icon name="back"/></button>
@@ -91,7 +92,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
             </div>
           </section>}
           {page === 'weather-sources' && <WeatherSourceSettings configured={Boolean(tomorrowKey)} onChange={setTomorrowKey} onReturn={sourcesFromForecast?()=>onNavigate('weather'):undefined}/>}
-          {page === 'updates' && <Updates/>}
+          {isAndroid && page === 'updates' && <Updates/>}
           {page === 'about' && <Updates about/>}
           {page === 'backups' && <section className="workspace-page settings-page" aria-label={t('Резервні копії')}>
             {backups}
@@ -126,7 +127,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
               <div className="settings-card settings-nav">
                 <button aria-labelledby="settings-backups-title" onClick={() => onNavigate('backups')}><Icon name="inventory"/><span><strong id="settings-backups-title">{t('Дані та резервні копії')}</strong><small>{t('Створення ZIP, відновлення')}</small></span><Icon name="chevron"/></button>
                 <button aria-labelledby="settings-weather-sources-title" onClick={() => showWeatherSources(false)}><Icon name="weather"/><span><strong id="settings-weather-sources-title">{t('Джерела погоди')}</strong><small>Open-Meteo · Tomorrow.io</small></span><Icon name="chevron"/></button>
-                <button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong><small>{t('Стабільний')}</small></span><Icon name="chevron"/></button>
+                {isAndroid&&<button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong><small>{t('Стабільний')}</small></span><Icon name="chevron"/></button>}
                 <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong><small>Quadlog · {t("FPV журнал")}</small></span><Icon name="chevron"/></button>
               </div>
             </section>
@@ -135,7 +136,7 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
         </main>
       </div>
     </div>
-    <nav className="android-bottom-nav" aria-label={t('Навігація Android')}>
+    <nav className="android-bottom-nav" aria-label={t(isAndroid?'Навігація Android':'Навігація')}>
       {tabs.map(item => <button key={item.id} aria-current={item.active ? 'page' : undefined} disabled={saving} onClick={() => onNavigate(item.id)}>
         <span className="android-nav-indicator"><Icon name={item.icon}/></span>
         <span>{item.label}</span>

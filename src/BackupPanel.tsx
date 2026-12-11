@@ -4,7 +4,7 @@ import {cabinetKey,placesKey,channelsKey,type RestoreExtras} from './workspace-s
 import {decodeCabinet,emptyCabinet,type CabinetData} from './inventory-store';
 import {decodePlaces} from './weather-locations';
 import {t,locale} from './i18n.ts';
-import {isAndroid,useAndroidBackGuard} from './android';
+import {isAndroid,isMobile,useAndroidBackGuard} from './android';
 import {openBinary,readPhoto,saveBinary} from './files';
 import {createBackup,parseBackup,restoreBackup,validateBackupPhotos,type BackupPreview} from './backup';
 import {validateChannels} from './backup-format';
@@ -28,7 +28,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
 
- useAndroidBackGuard(isAndroid,()=>{
+ useAndroidBackGuard(isMobile,()=>{
   if(busyLock.current)return false;
   if(preview){setPreview(null);return true;}
  });
@@ -135,7 +135,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
  }
 
  return <section className="backup-panel" aria-label={t("Резервні копії")} aria-busy={busy}>
-  {isAndroid
+  {isMobile
    ? <div className="settings-group backup-primary">
       <p className="settings-caption">{t("Збережіть копію або відновіть дані з файлу.")}</p>
       <button type="button" className="primary settings-primary" disabled={busy||blocked} onClick={()=>void backup()}><Icon name="download"/>{t("Створити ZIP-копію")}</button>
@@ -161,7 +161,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
   }}/>
   {error&&<p className="warning" role="alert">{error}</p>}
   {message&&<p role="status">{message}</p>}
-  {preview&&<section className={isAndroid?"settings-card settings-inset backup-preview":"surface"} aria-label={t("Перегляд резервної копії")}>
+  {preview&&<section className={isMobile?"settings-card settings-inset backup-preview":"surface"} aria-label={t("Перегляд резервної копії")}>
    <h2>{t("Перегляд резервної копії")}</h2>
    <p>{preview.date?new Date(preview.date).toLocaleString(locale):t("Старий JSON · без місць і параметрів каналів")}</p>
    <p>{t("Дрони:")} {preview.data.drones.length} {t("· Конфігурації:")} {preview.data.drones.reduce((n,d)=>n+d.snapshots.length,0)} {t("· Примітки:")} {preview.data.drones.reduce((n,d)=>n+d.noteCommits.length,0)} {t("· Польоти:")} {preview.data.drones.reduce((n,d)=>n+d.flights.length,0)} {t("· Фото:")} {Object.keys(preview.photos).length}</p>

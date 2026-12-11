@@ -1,4 +1,4 @@
-import {isAndroid} from './android';
+import {isMobile} from './android';
 import {AndroidChannelCalculator} from './AndroidChannelCalculator';
 import {documents,readDocument} from './storage';
 import {channelsKey} from './workspace-store';
@@ -9,7 +9,7 @@ import { allocateChannels, bands, channels } from './channels';
 import { ChannelSpectrum } from './ChannelSpectrum';
 
 export function ChannelCalculator({ demo = false,active=true }: { demo?: boolean;active?:boolean }){
-  return isAndroid ? <AndroidChannelCalculator demo={demo} active={active}/> : <WebChannelCalculator demo={demo}/>;
+  return isMobile ? <AndroidChannelCalculator demo={demo} active={active}/> : <WebChannelCalculator demo={demo}/>;
 }
 function WebChannelCalculator({demo}: {demo:boolean}) {
   const [enabled,setEnabled]=useState(demo ? ['R','L','X'] : ['R']);

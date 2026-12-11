@@ -3,7 +3,7 @@ import {t} from './i18n.ts';
 import {Quad} from './Quad';
 import {useAppearance} from './useAppearance';
 import './web-graphite.css';
-import { isAndroid } from './android';
+import { isMobile } from './android';
 import {AndroidWorkbench} from './AndroidWorkbench';
 import type {RegistrySort} from './registry-sort';
 import type {AchievementView} from './achievements';
@@ -24,7 +24,7 @@ const modules: {id:Page; label:string; icon:IconName; description:string}[] = [
 ];
 const pages = [{id:'overview' as Page,label:'Welcome',file:'welcome.md',icon:'home' as IconName}, ...modules.map(m=>({...m,file:m.id==='cabinet'?t("Мої дрони"):m.id==='weather'?'weather.ts':m.id==='resources'?'resources.md':'channels.ts'}))];
 export function Workbench(props:Parameters<typeof WebWorkbench>[0] & {registrySort:RegistrySort;registrySortError:string;onRegistrySortChange:(sort:RegistrySort)=>void;onBack:()=>void;backups:ReactNode;achievementViews:AchievementView[];achievementNotice?:number;onDismissAchievementNotice?:()=>void}) {
-  return isAndroid?<AndroidWorkbench {...props}/>:<WebWorkbench {...props}/>;
+  return isMobile?<AndroidWorkbench {...props}/>:<WebWorkbench {...props}/>;
 }
 function WebWorkbench({vault,cabinet,page,onNavigate,notice,demo,onToggleDemo,onResetDemo,demoStep,onDemoStep,saving=false}:{vault:ReactNode;cabinet:ReactNode;page:Page;onNavigate:(page:Page)=>void;notice:string;demo:boolean;onToggleDemo:()=>void;onResetDemo:()=>void;demoStep:DemoStep;onDemoStep:(step:DemoStep)=>void;saving?:boolean}) {
   const appearance=useAppearance();
@@ -37,9 +37,9 @@ function WebWorkbench({vault,cabinet,page,onNavigate,notice,demo,onToggleDemo,on
   const current=pages.find(p=>p.id===activePage)??{file:page==='tools'?'tools':'settings'};
 
   return <div aria-busy={saving} className="ide-app graphite web-graphite">
-    <header className="ide-titlebar"><Quad/><strong>Quadlog</strong><span className="title-divider">/</span><span className="title-project">{demo ? 'demo-workspace' : 'fpv-workspace'}</span><div className="web-language"><LanguageSelector/></div><select className="web-theme" aria-label={t("Тема")} value={appearance.theme} disabled={appearance.disabled} onChange={event=>appearance.change(event.target.value as 'dark'|'light'|'system')}><option value="dark">{t("Темна")}</option><option value="light">{t("Світла")}</option><option value="system">{t("Як у системі")}</option></select>{!isAndroid&&<button className="demo-toggle" aria-pressed={demo} onClick={onToggleDemo}><Icon name="flask"/>{demo ? t("Вийти з демо") : t("Демо")}</button>}<button className="title-account" aria-label={demo ? t("Демо-кабінет") : t("Мій кабінет")} onClick={()=>setPage('cabinet')}><Icon name="user"/>{demo ? t("Демо-кабінет") : t("Мій кабінет")}</button></header>
-    {!isAndroid&&demo && <div className="demo-banner" role="status"><div><strong>{t("Демонстраційний простір")}</strong><span>{t("Вигадані дрони та CLI-приклади. Зміни діють лише до перезавантаження.")}</span></div><div className="demo-guide-actions"><button onClick={()=>setGuideVisible(!guideVisible)}>{guideVisible?t("Приховати підказки"):t("Показати підказки")}</button><button onClick={onResetDemo}>{t("Скинути демо")}</button></div></div>}
-    {!isAndroid&&demo&&guideVisible&&<nav className="demo-walkthrough" aria-label={t("Знайомство з Quadlog")}>{([{id:'drone',title:t("1. Обрати дрон"),text:t("Відкрити картку демодрона та її комплектацію.")},{id:'history',title:t("2. Переглянути історію"),text:t("Побачити snapshot, позначку перевірки й підсумки змін.")},{id:'compare',title:t("3. Порівняти конфіги"),text:t("Відкрити CLI Diff двох останніх snapshot.")}] as const).map(step=><button key={step.id} aria-current={demoStep===step.id?'step':undefined} onClick={()=>onDemoStep(step.id)}><strong>{step.title}</strong><small>{step.text}</small></button>)}</nav>}
+    <header className="ide-titlebar"><Quad/><strong>Quadlog</strong><span className="title-divider">/</span><span className="title-project">{demo ? 'demo-workspace' : 'fpv-workspace'}</span><div className="web-language"><LanguageSelector/></div><select className="web-theme" aria-label={t("Тема")} value={appearance.theme} disabled={appearance.disabled} onChange={event=>appearance.change(event.target.value as 'dark'|'light'|'system')}><option value="dark">{t("Темна")}</option><option value="light">{t("Світла")}</option><option value="system">{t("Як у системі")}</option></select>{!isMobile&&<button className="demo-toggle" aria-pressed={demo} onClick={onToggleDemo}><Icon name="flask"/>{demo ? t("Вийти з демо") : t("Демо")}</button>}<button className="title-account" aria-label={demo ? t("Демо-кабінет") : t("Мій кабінет")} onClick={()=>setPage('cabinet')}><Icon name="user"/>{demo ? t("Демо-кабінет") : t("Мій кабінет")}</button></header>
+    {!isMobile&&demo && <div className="demo-banner" role="status"><div><strong>{t("Демонстраційний простір")}</strong><span>{t("Вигадані дрони та CLI-приклади. Зміни діють лише до перезавантаження.")}</span></div><div className="demo-guide-actions"><button onClick={()=>setGuideVisible(!guideVisible)}>{guideVisible?t("Приховати підказки"):t("Показати підказки")}</button><button onClick={onResetDemo}>{t("Скинути демо")}</button></div></div>}
+    {!isMobile&&demo&&guideVisible&&<nav className="demo-walkthrough" aria-label={t("Знайомство з Quadlog")}>{([{id:'drone',title:t("1. Обрати дрон"),text:t("Відкрити картку демодрона та її комплектацію.")},{id:'history',title:t("2. Переглянути історію"),text:t("Побачити snapshot, позначку перевірки й підсумки змін.")},{id:'compare',title:t("3. Порівняти конфіги"),text:t("Відкрити CLI Diff двох останніх snapshot.")}] as const).map(step=><button key={step.id} aria-current={demoStep===step.id?'step':undefined} onClick={()=>onDemoStep(step.id)}><strong>{step.title}</strong><small>{step.text}</small></button>)}</nav>}
     {appearance.error&&<p className="warning" role="alert">{appearance.error}</p>}
     <div className="ide-layout">
       <nav className="activity-bar" aria-label={t("Інструменти")}>
