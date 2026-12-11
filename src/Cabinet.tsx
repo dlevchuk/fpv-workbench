@@ -39,9 +39,9 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
   : undefined;
  const [tab,setTab]=useState<'inventory'|'configs'|'notes'|'flights'|'specs'|'history'>(initialTab),[quickDrone,setQuickDrone]=useState(startingFlightDrone?.id??''),[ownerName,setOwnerName]=useState(data.profile.name),[profileOpen,setProfileOpen]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[photoBusy,setPhotoBusy]=useState(false);
  const [menuOpen,setMenuOpen]=useState(false);
- const actionsToggle=useRef<HTMLButtonElement>(null),flightLink=useRef<HTMLButtonElement>(null),subview=useRef<HTMLElement>(null);
+ const actionsToggle=useRef<HTMLButtonElement>(null),flightLink=useRef<HTMLButtonElement>(null),hardwareEdit=useRef<HTMLButtonElement>(null),subview=useRef<HTMLElement>(null);
  const subviewBack=useRef<{tab:typeof tab;trigger:'menu'|'flights'}|null>(null);
- const nextCardFocus=useRef<'menu'|'flights'|'subview'|null>(null);
+ const nextCardFocus=useRef<'menu'|'flights'|'subview'|'hardware'|null>(null);
  const [journalOpen,setJournalOpen]=useState(initialShortcut==='record-simulator');
  const [startSimulatorDraft,setStartSimulatorDraft]=useState(initialShortcut==='record-simulator');
  const [chooseFlightDrone,setChooseFlightDrone]=useState(flightShortcut&&!startingFlightDrone);
@@ -84,11 +84,11 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
   if(isMobile&&active)document.querySelector('.android-material .editor-content')?.scrollTo(0,0);
  },[active,tab,journalOpen,selectedId,showingDroneCard]);
  useLayoutEffect(()=>{
-  if(!isMobile||!active)return;
+  if(!isMobile||!active||!showingDroneCard)return;
   const target=nextCardFocus.current;
   nextCardFocus.current=null;
-  (target==='menu'?actionsToggle.current:target==='flights'?flightLink.current:target==='subview'?subview.current:null)?.focus({preventScroll:true});
- },[active,tab]);
+  (target==='menu'?actionsToggle.current:target==='flights'?flightLink.current:target==='subview'?subview.current:target==='hardware'?hardwareEdit.current:null)?.focus({preventScroll:true});
+ },[active,tab,showingDroneCard]);
  const [adding,setAdding]=useState(false),[catalog,setCatalog]=useState(false);
  const [preset,setPreset]=useState<DronePreset|null>(null);
  const touched=useRef(new Set<PresetKey>()), launchedFromCatalog=useRef(false),photoTouched=useRef(false);
@@ -286,7 +286,6 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
     </header>
     {menuOpen&&<div className="surface android-menu-panel" role="group" aria-label={t('Додаткові дії')}>
      <button type="button" disabled={blocked} aria-current={tab==='history'?'page':undefined} onClick={()=>{if(tab==='history'){setMenuOpen(false);subview.current?.focus({preventScroll:true});}else openSubview('history');}}><span>{t('Історія')}</span><Icon name="clock"/></button>
-     <button type="button" disabled={blocked} onClick={()=>{setMenuOpen(false);startDroneDraft({...drone});}}><span>{t('Редагувати картку')}</span><Icon name="edit"/></button>
      <button type="button" disabled={blocked} onClick={()=>{setMenuOpen(false);void changeStatus(drone);}}><span>{drone.status==='archived'?t('Відновити з архіву'):t('Додати в архів')}</span><Icon name="inventory"/></button>
      <button type="button" disabled={blocked} className="danger-action" onClick={()=>{setMenuOpen(false);void remove(drone);}}><span>{t('Видалити дрон')}</span><Icon name="trash"/></button>
     </div>}
@@ -304,8 +303,13 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
        <span><small>{t('Наліт')}</small><strong>{stats(drone)}</strong></span><Icon name="chevron"/>
       </button>
      </section>
-     <section className="surface android-drone-hardware">
-      <h2>{t('Комплектація')}</h2>
+     <section className="surface android-drone-hardware" aria-label={t('Комплектація')}>
+      <header className="android-drone-hardware-heading">
+       <h2>{t('Комплектація')}</h2>
+       <button ref={hardwareEdit} type="button" className="android-icon-action" disabled={blocked||Boolean(quickDrone)}
+        aria-label={t('Редагувати картку')} title={t('Редагувати картку')}
+        onClick={()=>{setMenuOpen(false);nextCardFocus.current='hardware';startDroneDraft({...drone});}}><Icon name="edit"/></button>
+      </header>
       {specs.length>0?<dl className="android-specs">{specs.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:<p>{t('Комплектацію не вказано')}</p>}
      </section>
     </>}

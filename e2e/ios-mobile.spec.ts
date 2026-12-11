@@ -15,6 +15,15 @@ test('iOS gets the mobile workspace, local records and no Android updater',async
  await page.getByLabel('Назва дрона',{exact:true}).fill('iOS fixture');
  await page.getByRole('button',{name:'Створити дрон',exact:true}).click();
  await expect(page.getByRole('heading',{name:'iOS fixture',exact:true})).toBeVisible();
+ const components=page.getByRole('region',{name:'Комплектація'});
+ const editComponents=components.getByRole('button',{name:'Редагувати картку'});
+ await expect(editComponents).toBeVisible();
+ expect((await editComponents.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+ await editComponents.click();
+ await expect(page.getByRole('form',{name:'Редагувати дрон'})).toBeVisible();
+ await page.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await page.getByRole('dialog',{name:'Картку не збережено'}).getByRole('button',{name:'Закрити картку'}).click();
+ await expect(editComponents).toBeFocused();
  const cardTabs=page.getByRole('navigation',{name:'Розділи картки'});
  await expect(cardTabs.getByRole('button')).toHaveText(['Огляд','Конфігурації','Примітки']);
  const flightLink=page.getByRole('region',{name:'Огляд',exact:true}).getByRole('button',{name:/^Наліт/});
