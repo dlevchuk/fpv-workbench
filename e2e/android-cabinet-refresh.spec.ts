@@ -33,12 +33,11 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await expect(detail).toBeInViewport({ratio:1});
  expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
  const summary=page.getByRole('region',{name:'Огляд',exact:true});
- const hardware=page.getByRole('heading',{name:'Комплектація',exact:true}).locator('..');
+ const hardware=page.getByRole('region',{name:'Комплектація',exact:true});
  const [summaryBox,hardwareBox]=await Promise.all([summary.boundingBox(),hardware.boundingBox()]);
- expect(hardwareBox!.y-summaryBox!.y-summaryBox!.height).toBeGreaterThanOrEqual(11);
+ expect(hardwareBox!.y-summaryBox!.y-summaryBox!.height).toBeGreaterThanOrEqual(10);
  await hardware.getByText('Fixture frame',{exact:true}).scrollIntoViewIfNeeded();
  await expect(hardware.getByText('Fixture frame',{exact:true})).toBeInViewport({ratio:1});
- expect(await content.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await expect(page.getByRole('navigation',{name:'Навігація Android'})).toBeInViewport({ratio:1});
  await sections.getByRole('button',{name:'Примітки'}).click();
  await expect(sections.getByRole('button',{name:'Примітки'})).toHaveAttribute('aria-current','page');

@@ -269,6 +269,9 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
   const newDraft=()=>setAdding(true);
   const quickEditor=quick&&<DroneFlights key={quick.id} compact active={active} drone={quick} drones={data.drones} onChange={onDronesChange} onChooseOther={quickFlightFromShortcut&&activeDrones.length>1?()=>setChooseFlightDrone(true):undefined} onClose={saved=>{setQuickDrone('');setQuickFlightFromShortcut(false);if(saved)setMessage(t('Політ додано. Наліт оновлено.'));}}/>;
   if(drone){
+   const {totalSeconds,count}=flightStats(drone.flights);
+   const flightPlural=new Intl.PluralRules(locale).select(count);
+   const flightCount=t(flightPlural==='one'?'{0} політ':flightPlural==='few'?'{0} польоти':'{0} польотів',[count.toLocaleString(locale)]);
    const specs=([
     [t('Модель'),drone.model],[t('Рама'),drone.frame],
     ...Object.entries(componentFields).map(([field,label])=>[field==='fc'?t('Польотний контролер'):label,drone[field as keyof typeof componentFields]]),
@@ -298,9 +301,11 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
     {alerts}
     {tab==='inventory'&&<>
      <section className="surface android-drone-summary" aria-label={t('Огляд')}>
-      <div><small>{t('Статус')}</small><span className={'drone-status '+drone.status}>{statusText(drone)}</span></div>
+      <div><small>{t('Статус')}</small><span className={'drone-status android-overview-status '+drone.status}>{statusText(drone)}</span></div>
       <button ref={flightLink} type="button" className="android-drone-flight-link" disabled={blocked} onClick={()=>openSubview('flights')}>
-       <span><small>{t('Наліт')}</small><strong>{stats(drone)}</strong></span><Icon name="chevron"/>
+       <span><small>{t('Наліт')}</small><span className="android-overview-flight-stats">
+        <strong>{formatFlightDuration(totalSeconds)}</strong>{' '}<span><span aria-hidden="true">· </span>{flightCount}</span>
+       </span></span><Icon name="chevron"/>
       </button>
      </section>
      <section className="surface android-drone-hardware" aria-label={t('Комплектація')}>
