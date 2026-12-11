@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId "com.dlevchuk.fpvworkbench"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode = (project.findProperty('fpvVersionCode') ?: '15').toInteger()
+        versionCode = (project.findProperty('fpvVersionCode') ?: '16').toInteger()
         versionName = (project.findProperty('fpvVersionName') ?: '0.9.1')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
