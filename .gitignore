@@ -10,3 +10,6 @@ playwright-report/
 test-results/
 .playwright-cli/
 dist-android/
+
+# Local, generated weather feed
+/public/weather/ceiling-ua.json

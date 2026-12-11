@@ -10,10 +10,10 @@ import {Icon} from './Icon';
 import './android-weather-refresh.css';
 import {confirmAction,promptAction} from './AndroidDialogs';
 import {forecastUrl,parseForecast,weatherConcerns,type Forecast} from './weather';
-import {WeatherCloudSource,type AndroidWeatherSource} from './WeatherCloudSource';
-import {cloudDisplay,cloudLabel,type CloudForecast,type CloudDisplay} from './weather-cloud-source';
+import {WeatherCloudSource} from './WeatherCloudSource';
+import {ceilingCoverage,fetchCeiling,cloudDisplay,cloudLabel,type CloudForecast,type CloudDisplay} from './weather-cloud-source';
 
-export function FlightWeather({demo=false,active=true,retainForecast=false,androidSource}:{demo?:boolean;active?:boolean;retainForecast?:boolean;androidSource?:AndroidWeatherSource}){
+export function FlightWeather({demo=false,active=true}:{demo?:boolean;active?:boolean}){
   const [locationOpen,setLocationOpen]=useState(isMobile),[cached,setCached]=useState(false);
   const [newPlaceOpen,setNewPlaceOpen]=useState(false);
   useAndroidBackFallback(isMobile&&active,()=>{
@@ -27,12 +27,12 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
     if(!isMobile)return;
     if(!active){
       request.current++;searchRequest.current++;setBusy(false);setSearchBusy(false);
-      if(!retainForecast)setLocationOpen(true);
+      setLocationOpen(true);
       setNewPlaceOpen(false);setError('');return;
     }
     if(locationOpen)pickerTitle.current?.focus();
     else placeButton.current?.focus();
-  },[active,locationOpen,newPlaceOpen,retainForecast]);
+  },[active,locationOpen,newPlaceOpen]);
   const [offline,setOffline]=useState(()=>isMobile&&!navigator.onLine);
   useEffect(()=>{
     if(!isMobile)return;
@@ -96,6 +96,30 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
   const [latitude,setLatitude]=useState('');const [longitude,setLongitude]=useState('');
   const [forecast,setForecast]=useState<Forecast|null>(null);const [selected,setSelected]=useState(0);
   const [extra,setExtra]=useState<{forForecast:Forecast;data:CloudForecast}|undefined>();
+  const [ceilingStatus,setCeilingStatus]=useState<{forForecast:Forecast;text:string}|undefined>();
+  const dwdRequest=useRef<AbortController|null>(null);
+  useEffect(()=>()=>dwdRequest.current?.abort(),[]);
+  useEffect(()=>{if(!active||locationOpen)dwdRequest.current?.abort();},[active,locationOpen]);
+  async function loadCeiling(lat:number,lon:number,id:number,main:Forecast){
+    if(!isMobile||demo)return;
+    if(!ceilingCoverage(lat,lon)){setCeilingStatus({forForecast:main,text:t('Прогноз основи хмар доступний для України та сусідніх районів.')});return;}
+    dwdRequest.current?.abort();
+    const controller=new AbortController();dwdRequest.current=controller;
+    const timer=window.setTimeout(()=>controller.abort(),25000);
+    setCeilingStatus({forForecast:main,text:t('Завантажуємо прогноз DWD…')});
+    try{
+      const data=await fetchCeiling(lat,lon,controller.signal);
+      if(request.current!==id||controller.signal.aborted)return;
+      setExtra({forForecast:main,data});
+      setCeilingStatus({forForecast:main,text:main.hours.some(h=>data.has(h.time))?'':t('На ці години немає висоти від DWD.')});
+    }catch{
+      if(request.current===id&&dwdRequest.current===controller)
+        setCeilingStatus({forForecast:main,text:t('DWD не завантажився. Доступна оцінка LCL.')});
+    }finally{
+      window.clearTimeout(timer);
+      if(dwdRequest.current===controller)dwdRequest.current=null;
+    }
+  }
   const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [updated,setUpdated]=useState<Date|null>(null);
   const [place,setPlace]=useState('');const request=useRef(0);
   useEffect(()=>{
@@ -118,6 +142,7 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
       if(!response.ok) throw new Error(t("Погодний сервіс недоступний (")+response.status+t("). Спробуйте пізніше."));
       const raw=await response.json();const result=parseForecast(raw);if(request.current!==id)return;
       setForecast(result);setSelected(0);setUpdated(new Date());setCached(false);setLocationOpen(false);setNewPlaceOpen(false);const title=name??lat.toFixed(4)+'°, '+lon.toFixed(4)+'°';setPlace(title);const current={id:'current',name:title,latitude:lat,longitude:lon};setLocation(current);
+      void loadCeiling(lat,lon,id,result);
       if(!demo)try{localStorage.setItem('fpv-weather-cache:v1',JSON.stringify({version:1,date:Date.now(),location:current,raw}));}catch{setError(t('Не вдалося зберегти прогноз для офлайн-перегляду.'));}
     }catch(e){if(request.current===id){if(isMobile&&forecast)setCached(true);setError(e instanceof Error&&e.name==='TimeoutError'?t("Час очікування минув. Повторіть запит."):e instanceof Error?e.message:t("Не вдалося отримати прогноз."));}}
     finally{if(request.current===id)setBusy(false);}
@@ -130,9 +155,8 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
       const lat=position.coords.latitude,lon=position.coords.longitude;setLatitude(String(lat));setLongitude(String(lon));await load(lat,lon,id);
     }catch(error){if(request.current!==id)return;setBusy(false);setError(error instanceof Error?error.message:t("Не вдалося визначити місце. Введіть координати вручну."));}
   }
-  useEffect(()=>{setExtra(undefined);},[androidSource?.key]);
   const supplement=extra&&extra.forForecast===forecast?extra.data:undefined;
-  const cloudSource=active&&forecast&&location&&!demo?<WeatherCloudSource android={androidSource} key={request.current} latitude={location.latitude} longitude={location.longitude} offline={offline} onForecast={data=>setExtra(data?{forForecast:forecast,data}:undefined)}/>:null;
+  const cloudSource=!isMobile&&active&&forecast&&location&&!demo?<WeatherCloudSource key={request.current} latitude={location.latitude} longitude={location.longitude} offline={offline} onForecast={data=>setExtra(data?{forForecast:forecast,data}:undefined)}/>:null;
   const hour=forecast?.hours[selected];
   const cloudAt=(h:Forecast['hours'][number])=>cloudDisplay(h,supplement?.get(h.time));
   const currentCloud:CloudDisplay=hour?cloudAt(hour):{kind:'unknown'};
@@ -170,8 +194,7 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
     {offline&&<p className="aw-status" role="status">{t('Немає з’єднання. Для оновлення потрібен інтернет.')}</p>}
     {error&&<p className="warning" role="alert">{error}</p>}
     {placesError&&<p role="alert">{placesError}</p>}{placeMessage&&<p role="status">{placeMessage}</p>}
-    {forecast?<WeatherChart forecast={forecast} supplement={supplement} selected={selected} onSelect={setSelected}/>:<div className="aw-empty"><Icon name="weather"/><h2>{t('Прогноз ще не завантажено')}</h2><p>{t('Виберіть місце, щоб отримати погодинний прогноз.')}</p></div>}
-    {cloudSource}
+    {forecast?<WeatherChart forecast={forecast} supplement={supplement} selected={selected} onSelect={setSelected} sourceStatus={ceilingStatus?.forForecast===forecast?ceilingStatus.text:undefined}/>:<div className="aw-empty"><Icon name="weather"/><h2>{t('Прогноз ще не завантажено')}</h2><p>{t('Виберіть місце, щоб отримати погодинний прогноз.')}</p></div>}
     {forecast&&<button className="aw-save-place" disabled={!placesReady||placesSaving||placesBlocked} onClick={()=>void savePlace()}>{t("Зберегти місце")}</button>}
     <p className="aw-source">{t('Дані:')} <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
    </div>}
@@ -201,7 +224,7 @@ export function FlightWeather({demo=false,active=true,retainForecast=false,andro
     {[0,1,2,3,4].map(i=><div key={i} className="cloud-tick" style={{bottom:(i*25)+'%'}}><span>{Math.round(ceiling*i/4)} {t("м")}</span></div>)}
     {base!==null&&<div className="cloud-level" style={{bottom:(base/ceiling*100)+'%'}}><Icon name="weather"/><span>{currentCloud.kind==='lcl'?'≈ ':''}{base} {t("м")}</span></div>}<span className="cloud-ground">{t("Земля · 0 м AGL")}</span></div>
     <p>{t("Хмарність:")} {format(hour.cloud_cover,'%')}. </p><p className="weather-small">{t("LCL ≈ 125 × (температура − точка роси). Оцінка для добре перемішаного повітря; не визначає фактичну нижню межу всіх типів хмар, товщину шару чи авіаційну стелю.")}</p>{cloudSource}</section></div>
-    <div className="weather-table"><table><caption>{t("Погодинний прогноз ·")} {forecast.timezone}</caption><thead><tr><th>{t("Час")}</th><th>{t("Вітер, м/с")}</th><th>{t("Пориви, м/с")}</th><th>{t("Опади, %")}</th><th>{t("Хмари / LCL")}</th></tr></thead><tbody>{forecast.hours.map((h,i)=><tr key={h.time} className={selected===i?'weather-selected':''}><td><button aria-pressed={selected===i} onClick={()=>setSelected(i)}>{time(h.time)}</button></td><td>{format(h.wind_speed_10m,'')}</td><td>{format(h.wind_gusts_10m,'')}</td><td>{format(h.precipitation_probability,'')}</td><td>{(() => {const c=cloudAt(h);return c.kind==='lcl'?'≈ '+format(c.height,t('м'))+' · LCL':c.kind==='forecast'?format(c.height,t('м'))+' · Tomorrow.io':cloudLabel(c);})()}</td></tr>)}</tbody></table></div></>}
+    <div className="weather-table"><table><caption>{t("Погодинний прогноз ·")} {forecast.timezone}</caption><thead><tr><th>{t("Час")}</th><th>{t("Вітер, м/с")}</th><th>{t("Пориви, м/с")}</th><th>{t("Опади, %")}</th><th>{t("Хмари / LCL")}</th></tr></thead><tbody>{forecast.hours.map((h,i)=><tr key={h.time} className={selected===i?'weather-selected':''}><td><button aria-pressed={selected===i} onClick={()=>setSelected(i)}>{time(h.time)}</button></td><td>{format(h.wind_speed_10m,'')}</td><td>{format(h.wind_gusts_10m,'')}</td><td>{format(h.precipitation_probability,'')}</td><td>{(() => {const c=cloudAt(h);return c.kind==='lcl'?'≈ '+format(c.height,t('м'))+' · LCL':c.kind==='forecast'?format(c.height,t('м'))+' · DWD ICON‑EU':cloudLabel(c);})()}</td></tr>)}</tbody></table></div></>}
     <footer className="weather-footer"><p>{t("Дані:")} <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>{t(". Пошук місць:")} <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> {t("через Open-Meteo. Безкоштовний API для некомерційного використання. Потрібне інтернет-з’єднання.")}</p><p>{t("Це модельний прогноз, а не авіаційний метеобрифінг.")} <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">{t("Показники API")}</a> · <a href="https://about.metservice.com/assets/downloads/aviation/PPL-2023-digital-edition.pdf" target="_blank" rel="noreferrer">{t("Метод оцінки хмарності (MetService)")}</a></p></footer>
   </section>;
 }

@@ -39,3 +39,69 @@
 .fpv-app-dialog .fpv-dialog-choices button[aria-pressed=true]{
  color:var(--dialog-on-primary);background:var(--dialog-primary);border-color:var(--dialog-primary)
 }
+
+/* Only mobile single-choice prompts use the bottom sheet. Confirmation and
+   text input keep their distinct, centered presentation. */
+.fpv-app-dialog.fpv-choice-sheet {
+  --sheet-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --sheet-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset: auto max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px)) 0 max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+  margin: 0 auto;
+  inline-size: min(32rem, 100%);
+  max-inline-size: calc(100% - max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px)) - max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px)));
+  max-block-size: calc(100dvh - var(--sheet-top) - .5rem);
+  box-sizing: border-box;
+  border-color: color-mix(in srgb, var(--dialog-outline) 48%, transparent);
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+.fpv-choice-sheet::backdrop { background: #0b101b84; }
+.fpv-choice-sheet form {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .375rem;
+  padding: 1rem 1rem calc(.375rem + var(--sheet-bottom));
+  box-sizing: border-box;
+  max-block-size: inherit;
+}
+.fpv-choice-sheet h2 { padding-inline: .5rem; line-height: 1.3; }
+.fpv-choice-sheet .fpv-dialog-choices {
+  gap: 0;
+  align-self: start;
+  max-block-size: min(58dvh, 25rem, calc(100dvh - var(--sheet-top) - var(--sheet-bottom) - 7.75rem));
+  padding: .125rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--dialog-outline) 32%, transparent);
+}
+.fpv-choice-sheet .fpv-dialog-choices button {
+  min-block-size: 48px;
+  padding: .625rem .625rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dialog-text);
+  font: inherit;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fpv-choice-sheet .fpv-dialog-choices button + button {
+  border-block-start: 1px solid color-mix(in srgb, var(--dialog-outline) 32%, transparent);
+}
+.fpv-choice-sheet .fpv-dialog-choices button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--dialog-primary) 12%, transparent);
+  color: var(--dialog-text);
+}
+.fpv-choice-sheet .fpv-dialog-choices button :first-child { min-inline-size: 0; }
+.fpv-choice-sheet .fpv-dialog-choices button span[aria-hidden=true] {
+  flex: none;
+  color: var(--dialog-primary);
+}
+.fpv-choice-sheet .fpv-dialog-actions button {
+  min-block-size: 48px;
+  padding: .375rem .625rem;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--dialog-primary);
+  background: transparent;
+}
+.fpv-choice-sheet .fpv-dialog-choices button:focus-visible { outline-offset: -2px; }

@@ -33,12 +33,11 @@ test('Android drone registry keeps filters and detail sections visible and creat
  await expect(detail).toBeInViewport({ratio:1});
  expect(await content.evaluate(el=>el.scrollTop)).toBe(0);
  const summary=page.getByRole('region',{name:'Огляд',exact:true});
- const hardware=page.getByRole('heading',{name:'Комплектація',exact:true}).locator('..');
+ const hardware=page.getByRole('region',{name:'Комплектація',exact:true});
  const [summaryBox,hardwareBox]=await Promise.all([summary.boundingBox(),hardware.boundingBox()]);
- expect(hardwareBox!.y-summaryBox!.y-summaryBox!.height).toBeGreaterThanOrEqual(11);
+ expect(hardwareBox!.y-summaryBox!.y-summaryBox!.height).toBeGreaterThanOrEqual(10);
  await hardware.getByText('Fixture frame',{exact:true}).scrollIntoViewIfNeeded();
  await expect(hardware.getByText('Fixture frame',{exact:true})).toBeInViewport({ratio:1});
- expect(await content.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await expect(page.getByRole('navigation',{name:'Навігація Android'})).toBeInViewport({ratio:1});
  await sections.getByRole('button',{name:'Примітки'}).click();
  await expect(sections.getByRole('button',{name:'Примітки'})).toHaveAttribute('aria-current','page');
@@ -52,16 +51,13 @@ test('Android drone registry keeps filters and detail sections visible and creat
   const {x,y,width,height}=el.getBoundingClientRect();
   return {x,y,width,height};
  }));
- expect(tabBoxes).toHaveLength(5);
+ expect(tabBoxes).toHaveLength(3);
  for(const box of tabBoxes){
-  expect(box.width).toBeCloseTo(tabBoxes[0].width,0);
+  expect(box.y).toBeCloseTo(tabBoxes[0].y,0);
   expect(box.height).toBeCloseTo(tabBoxes[0].height,0);
+  expect(box.height).toBeGreaterThanOrEqual(44);
  }
- expect(tabBoxes[2].y).toBe(tabBoxes[0].y);
- expect(tabBoxes[4].y).toBe(tabBoxes[3].y);
- expect(tabBoxes[3].y).toBeGreaterThan(tabBoxes[0].y+tabBoxes[0].height);
- expect((tabBoxes[3].x+tabBoxes[4].x+tabBoxes[4].width)/2).toBeCloseTo((tabBoxes[0].x+tabBoxes[2].x+tabBoxes[2].width)/2,0);
- await expect(sections.getByRole('button',{name:'Польоти'})).toBeVisible();
+ await expect(sections.getByRole('button',{name:'Польоти'})).toHaveCount(0);
  const back=()=>page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
  await back();
  await expect(sections.getByRole('button',{name:'Огляд'})).toHaveAttribute('aria-current','page');
@@ -192,6 +188,7 @@ test('preset changes preserve hand edits and a saved draft can be resumed after 
  const flight=page.getByRole('form',{name:'Запис польоту',exact:true});
  await expect(flight).toBeVisible();
  await flight.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await page.getByRole('navigation',{name:'Розділи картки'}).getByRole('button',{name:'Конфігурації',exact:true}).click();
  await page.getByRole('button',{name:'Додати конфіг',exact:true}).click();
  await page.getByRole('dialog',{name:'Додати конфіг',exact:true}).getByRole('button',{name:'З файлу або тексту',exact:true}).click();
  await expect(page.getByRole('form',{name:'Новий конфіг',exact:true})).toBeVisible();

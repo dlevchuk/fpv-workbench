@@ -179,8 +179,8 @@ export function ConfigVault({ active=true, startCreating=false, drones, selected
       </div>
       {captureKind(b)==='diff'&&<div className="android-config-baseline"><span>{t('Базовий snapshot')}: {new Date(a.date).toLocaleString(locale)}</span><small>{t('Показано лише параметри, присутні в diff all.')}</small><details><summary>{t('Переглянути оригінал CLI')}</summary><pre className="android-cli-original">{b.cli}</pre></details></div>}
       <div className="android-filter-fields">
-        <label>{t('Базовий snapshot')}<select value={a.id} onChange={event=>setBase(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label>{t('Порівняти з')}<select value={b.id} onChange={event=>setNext(event.target.value)}>{snapshots.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <AndroidPreferencePicker title={t('Базовий snapshot')} value={a.id} onChange={setBase} choices={snapshots.map(s=>({value:s.id,label:s.name}))}/>
+        <AndroidPreferencePicker title={t('Порівняти з')} value={b.id} onChange={setNext} choices={snapshots.map(s=>({value:s.id,label:s.name}))}/>
         <button onClick={()=>{setBase(b.id);setNext(a.id);}}>{t('Поміняти місцями')}</button>
         <label>{t('Пошук параметрів')}<input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></label>
       </div>

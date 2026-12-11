@@ -5,6 +5,7 @@ import {confirmAction} from './AndroidDialogs';
 import {useAndroidBackGuard} from './android';
 import {EditorForm} from './EditorForm';
 import {Icon} from './Icon';
+import {JournalMonthSummary} from './JournalMonthSummary';
 import {locale,t} from './i18n.ts';
 import {formatFlightDuration,type Drone} from './inventory-store';
 import {decodePriorSimulatorSeconds,decodePriorSimulatorTimes,maxPriorSimulatorHours,orderSimulatorSessions,saveSimulatorSession,selectJournalPeriod,type PriorSimulatorTime,type SimulatorSession} from './simulator-sessions.ts';
@@ -52,8 +53,9 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,le
   const [busy,setBusy]=useState(false);
   const ordered=orderSimulatorSessions(sessions);
   const days=period==='all'?null:period==='7'?7:30;
-  const visibleSessions=selectJournalPeriod(ordered,today(),days);
-  const realFlights=selectJournalPeriod(drones.flatMap(drone=>drone.flights.map(flight=>({ ...flight, droneId:drone.id, droneName:drone.name }))),today(),days)
+  const journalDay=today(),allRealFlights=drones.flatMap(drone=>drone.flights.map(flight=>({ ...flight, droneId:drone.id, droneName:drone.name })));
+  const visibleSessions=selectJournalPeriod(ordered,journalDay,days);
+  const realFlights=selectJournalPeriod(allRealFlights,journalDay,days)
     .sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
   const shown=tab==='simulator'?visibleSessions:realFlights;
   const prior=draft?.priorHours!==undefined;
@@ -143,6 +145,7 @@ export function SimulatorJournal({active,blocked,initialCreate=false,sessions,le
       <strong>{formatFlightDuration(total)}</strong>
       <small>{t('Записи за період: {0}',[shown.length])}</small>
     </div>
+    <JournalMonthSummary today={journalDay} records={tab==='simulator'?sessions:allRealFlights}/>
     {tab==='simulator'&&<>
       {priorSeconds>0&&<div className="surface simulator-prior-time">
         <p className="caption simulator-prior-time-caption">{t('Враховується лише за весь час.')}</p>

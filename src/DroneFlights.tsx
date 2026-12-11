@@ -1,9 +1,9 @@
 import {CompactNoteField} from './CompactNoteField';
-import {confirmAction} from './AndroidDialogs';
+import {chooseAction,confirmAction} from './AndroidDialogs';
 import {EditorForm} from './EditorForm';
 import {t,locale,currentLanguage} from './i18n.ts';
 import {isMobile,useAndroidBackGuard} from './android';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
 import { buildFlightTimeline, flightPeriodStats } from './insights';
 import { AndroidFlightChart } from './AndroidFlightChart';
@@ -35,6 +35,12 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
   const [from,setFrom]=useState(()=>daysBefore(today(),6));
   const [to,setTo]=useState(today);
   const [periodOpen,setPeriodOpen]=useState(false);
+  const periodDescriptionId=useId();
+  const periodChoices=[{value:'all',label:t('Усі')},{value:'7',label:t('7 днів')},{value:'30',label:t('30 днів')},{value:'custom',label:t('Власний період')}];
+  async function choosePeriod(){
+    const next=await chooseAction({title:t('Період'),choices:periodChoices,currentValue:period});
+    if(next!==null){setPeriod(next);setPeriodOpen(next==='custom');}
+  }
   const original=drone.flights.find(flight=>flight.id===editing);
   const changed=day!==(original?.date??today())||minutes!==(original?String(Math.floor(original.durationSeconds/60)):'')||
     seconds!==(original?String(original.durationSeconds%60):'0')||notes!==(original?.notes??'')
@@ -89,20 +95,12 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
     {!compact&&<>
       <header className="android-screen-heading">
         <div><h1>{t('Польоти')}</h1><small>{drone.name}</small></div>
-        <button type="button" aria-expanded={periodOpen} onClick={()=>setPeriodOpen(!periodOpen)}>{t('Період')}</button>
+        <button type="button" aria-haspopup="dialog" aria-label={t('Період')} aria-describedby={periodDescriptionId} onClick={()=>void choosePeriod()}>{t('Період')}: <span id={periodDescriptionId}>{periodChoices.find(choice=>choice.value===period)?.label}</span></button>
       </header>
-      {periodOpen&&<div className="surface android-filter-fields">
-        <label>{t('Період')}<select value={period} onChange={event=>{setPeriod(event.target.value);if(event.target.value!=='custom')setPeriodOpen(false);}}>
-          <option value="all">{t('Усі')}</option>
-          <option value="7">{t('7 днів')}</option>
-          <option value="30">{t('30 днів')}</option>
-          <option value="custom">{t('Власний період')}</option>
-        </select></label>
-        {period==='custom'&&<>
-          <label>{t('Від')}<input type="date" value={from} max={to} onChange={event=>{const day=event.target.value;if(day&&day<=to)setFrom(day);}}/></label>
-          <label>{t('До')}<input type="date" value={to} min={from} onChange={event=>{const day=event.target.value;if(day&&day>=from)setTo(day);}}/></label>
-          <button type="button" onClick={()=>setPeriodOpen(false)}>{t('Готово')}</button>
-        </>}
+      {periodOpen&&period==='custom'&&<div className="surface android-filter-fields">
+        <label>{t('Від')}<input type="date" value={from} max={to} onChange={event=>{const day=event.target.value;if(day&&day<=to)setFrom(day);}}/></label>
+        <label>{t('До')}<input type="date" value={to} min={from} onChange={event=>{const day=event.target.value;if(day&&day>=from)setTo(day);}}/></label>
+        <button type="button" onClick={()=>setPeriodOpen(false)}>{t('Готово')}</button>
       </div>}
       <div className="android-flight-summary">
         <strong>{formatFlightDuration(stats.totalSeconds)}</strong><small>{t('Увесь наліт')}</small>

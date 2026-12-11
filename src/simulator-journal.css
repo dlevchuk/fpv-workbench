@@ -63,3 +63,54 @@
   max-inline-size: 38%;
   text-align: end;
 }
+
+.android-material .journal-month-summary {
+  margin-block: .625rem;
+  padding: .625rem .75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+}
+
+.android-material .journal-month-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .125rem .625rem;
+  overflow-wrap: anywhere;
+}
+
+.android-material .journal-month-heading h2,
+.android-material .journal-month-summary > p { margin: 0; }
+.android-material .journal-month-heading h2 { font-size: .95rem; }
+
+.android-material .journal-month-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  block-size: 1.5rem;
+  margin: .375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.android-material .journal-month-bars > li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.android-material .journal-month-bars > li > span {
+  border-radius: 2px;
+  background: var(--border);
+}
+.android-material .journal-month-bars > li[data-active=true] > span { background: var(--accent); }
+
+.android-material .journal-month-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: .68rem;
+}

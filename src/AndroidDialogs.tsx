@@ -31,11 +31,13 @@ export function AndroidDialogHost(){
  const [request,setRequest]=useState<Request|null>(null),pending=useRef<Request|null>(null);
  const ref=useRef<HTMLDialogElement>(null),cancel=useRef<HTMLButtonElement>(null);
  const previous=useRef<HTMLElement|null>(null);
+ const backdropDown=useRef(false);
  const [value,setValue]=useState('');
  function finish(result:string|null){
   if(!pending.current)return;
   const {settle}=pending.current;
   pending.current=null;
+  backdropDown.current=false;
   ref.current?.close();
   previous.current?.focus({preventScroll:true});
   previous.current=null;
@@ -80,6 +82,7 @@ export function AndroidDialogHost(){
  const options=request.options;
  const prompt=request.kind==='prompt';
  const choice=options.choice;
+ const sheet=isMobile&&Boolean(choice);
  const matched=options.expectedValue===undefined||value===options.expectedValue;
  function trapFocus(event:KeyboardEvent<HTMLDialogElement>){
   if(event.key!=='Tab')return;
@@ -92,7 +95,10 @@ export function AndroidDialogHost(){
   event.preventDefault();
   if(!choice&&matched)finish(prompt?value:'');
  }
- return createPortal(<dialog className="fpv-app-dialog" ref={ref} aria-labelledby="fpv-dialog-title" aria-describedby={options.message&&options.message!==options.title?'fpv-dialog-message':undefined} onKeyDown={trapFocus} onCancel={event=>{event.preventDefault();finish(null);}}>
+ return createPortal(<dialog className={sheet?'fpv-app-dialog fpv-choice-sheet':'fpv-app-dialog'} ref={ref} aria-labelledby="fpv-dialog-title" aria-describedby={options.message&&options.message!==options.title?'fpv-dialog-message':undefined} onKeyDown={trapFocus}
+  onPointerDown={event=>{backdropDown.current=sheet&&event.target===event.currentTarget;}}
+  onClick={event=>{if(backdropDown.current&&event.target===event.currentTarget)finish(null);backdropDown.current=false;}}
+  onCancel={event=>{event.preventDefault();finish(null);}}>
   <form onSubmit={submit}>
    <h2 id="fpv-dialog-title">{options.title}</h2>
    {options.message&&options.message!==options.title&&<p id="fpv-dialog-message">{options.message}</p>}

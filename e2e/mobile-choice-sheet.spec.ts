@@ -1,0 +1,87 @@
+import {expect,test} from '@playwright/test';
+import {createDemoCabinet} from '../src/demo';
+import {installNativeBridge} from './native-bridge';
+
+for(const platform of ['Android','iOS'] as const)test(platform+' choice sheet fits safe areas and dismisses without changing the selection',async({page})=>{
+ if(platform==='Android')await installNativeBridge(page);
+ else await page.addInitScript(()=>Object.defineProperty(window,'webkit',{value:{messageHandlers:{bridge:{}}}}));
+ await page.setViewportSize({width:320,height:420});
+ await page.goto('/');
+ await page.locator('html').evaluate(el=>{
+  (el as HTMLElement).style.setProperty('--safe-area-inset-top','23px');
+  (el as HTMLElement).style.setProperty('--safe-area-inset-bottom','21px');
+ });
+ await page.getByRole('button',{name:'Льотний журнал',exact:true}).click();
+ const trigger=page.getByRole('button',{name:'Період',exact:true});
+ const sheet=page.getByRole('dialog',{name:'Період',exact:true});
+ await trigger.click();
+ await expect(sheet).toHaveClass(/fpv-choice-sheet/);
+ const all=sheet.getByRole('button',{name:'Усі',exact:true});
+ const seven=sheet.getByRole('button',{name:'7 днів',exact:true});
+ const cancel=sheet.getByRole('button',{name:'Скасувати',exact:true});
+ await expect(seven).toBeFocused();
+ await expect(seven).toHaveAttribute('aria-pressed','true');
+ await expect(seven).toHaveCSS('border-left-width','0px');
+ const [box,last]=await Promise.all([sheet.boundingBox(),cancel.boundingBox()]);
+ expect(box!.y).toBeGreaterThanOrEqual(23);
+ expect(box!.y+box!.height).toBe(420);
+ expect(last!.y+last!.height).toBeLessThanOrEqual(399);
+ await page.keyboard.press('Shift+Tab');
+ await expect(cancel).toBeFocused();
+ await page.keyboard.press('Tab');
+ await expect(seven).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ await expect(trigger).toBeFocused();
+ await trigger.click();
+ await page.mouse.click(12,30);
+ await expect(sheet).toBeHidden();
+ await expect(trigger).toHaveAccessibleDescription('7 днів');
+ await trigger.click();
+ await all.click();
+ await expect(sheet).toBeHidden();
+ await expect(trigger).toHaveAccessibleDescription('Усі');
+});
+
+test('drone flight period and snapshot comparison are in-app choices',async({page})=>{
+ await installNativeBridge(page);
+ const seed=createDemoCabinet();
+ const [original]=seed.drones[0].snapshots;
+ const longName='Довганазва'.repeat(10);
+ seed.drones[0].snapshots.push(...Array.from({length:16},(_,i)=>({...original,id:'choice-'+i,name:i===0?longName:'Архів '+i})));
+ await page.setViewportSize({width:320,height:470});
+ await page.addInitScript(seed=>sessionStorage.setItem('mock-native-documents',JSON.stringify({'betaflight-vault:v1':JSON.stringify(seed)})),seed);
+ await page.goto('/');
+ await page.getByRole('button',{name:/^Freestyle 5″/}).click();
+ const tabs=page.getByRole('navigation',{name:'Розділи картки'});
+ await page.getByRole('region',{name:'Огляд',exact:true}).getByRole('button',{name:/^Наліт/}).click();
+ const trigger=page.getByRole('button',{name:'Період',exact:true});
+ await trigger.click();
+ const picker=page.getByRole('dialog',{name:'Період',exact:true});
+ await expect(picker).toHaveClass(/fpv-choice-sheet/);
+ await picker.getByRole('button',{name:'Власний період',exact:true}).click();
+ await expect(page.getByLabel('Від',{exact:true})).toHaveAttribute('type','date');
+ await page.getByRole('button',{name:'Готово',exact:true}).click();
+ await trigger.click();
+ await picker.getByRole('button',{name:'Власний період',exact:true}).click();
+ await expect(page.getByLabel('До',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Готово',exact:true}).click();
+ await tabs.getByRole('button',{name:'Конфігурації',exact:true}).click();
+ await page.getByRole('button',{name:'Імпортувати / порівняти CLI',exact:true}).click();
+ await page.getByRole('button',{name:'Порівняти',exact:true}).click();
+ for(const title of ['Базовий snapshot','Порівняти з']){
+  const entry=page.getByRole('button',{name:title,exact:true});
+  await entry.click();
+  const choose=page.getByRole('dialog',{name:title,exact:true});
+  await expect(choose).toHaveClass(/fpv-choice-sheet/);
+  await expect(choose.locator('button[aria-pressed=true]')).toHaveCount(1);
+  const list=choose.getByRole('group');
+  const dimensions=await list.evaluate(el=>[el.clientWidth,el.scrollWidth,el.clientHeight,el.scrollHeight]);
+  expect(dimensions[1]).toBeLessThanOrEqual(dimensions[0]+1);
+  expect(dimensions[3]).toBeGreaterThan(dimensions[2]);
+  const cancel=choose.getByRole('button',{name:'Скасувати',exact:true});
+  await expect(cancel).toBeInViewport({ratio:1});
+  await cancel.click();
+  await expect(entry).toBeFocused();
+ }
+});

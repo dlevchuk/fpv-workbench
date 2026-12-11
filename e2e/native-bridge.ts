@@ -1,10 +1,11 @@
 import type {Page} from '@playwright/test';
 export type NativeState={listeners:Record<string,()=>void>;shortcutListeners:Record<string,(event:{url:string})=>void>;minimized:number;storageWrites:number;failWrite:boolean;exports:{text:string;base64?:string;name:string;mime:string;mode:string}[];files:Record<string,string>;cancelFile:boolean;locationAllowed:boolean;locationRequests:number;positions:number;systemBars:string[];usbKinds: string[];usbFailure:boolean;updateCalls:{method:string;tag:string}[];updatePermission:boolean;updateFailure:boolean};
 export type NativeWindow=Window&{androidBridge:object;nativeState:NativeState;Capacitor:object};
-export async function installNativeBridge(page:Page,launchUrl?:string,retainedColdEvent=false){
- await page.addInitScript(({launchUrl,retainedColdEvent})=>{
+export async function installNativeBridge(page:Page,launchUrl?:string,retainedColdEvent=false,platform:'android'|'ios'='android'){
+ await page.addInitScript(({launchUrl,retainedColdEvent,platform})=>{
   const win=window as NativeWindow;
-  win.androidBridge={};win.nativeState={listeners:{},shortcutListeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0,systemBars:[],usbKinds:[],usbFailure:false,updateCalls:[],updatePermission:false,updateFailure:false};
+  if(platform==='ios')Object.defineProperty(win,'webkit',{value:{messageHandlers:{bridge:{}}}});else win.androidBridge={};
+  win.nativeState={listeners:{},shortcutListeners:{},minimized:0,storageWrites:0,failWrite:false,exports:[],files:{},cancelFile:false,locationAllowed:false,locationRequests:0,positions:0,systemBars:[],usbKinds:[],usbFailure:false,updateCalls:[],updatePermission:false,updateFailure:false};
   let id=0;
   const promise=(name:string)=>({name,rtype:'promise'});
   win.Capacitor={
@@ -67,5 +68,5 @@ export async function installNativeBridge(page:Page,launchUrl?:string,retainedCo
     throw new Error('Unexpected native call: '+plugin+'.'+method);
    },
   };
- },{launchUrl,retainedColdEvent});
+ },{launchUrl,retainedColdEvent,platform});
 }

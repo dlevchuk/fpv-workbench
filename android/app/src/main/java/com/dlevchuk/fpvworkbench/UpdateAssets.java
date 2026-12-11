@@ -12,7 +12,7 @@ import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
 final class UpdateAssets {
-    static final String ROOT = "https://github.com/dlevchuk/fpv-workbench/releases/download/";
+    static final String ROOT = "https://github.com/dlevchuk/quadlog/releases/download/";
     static final long APK_MAX = 64L * 1024 * 1024;
     static final int HASH_MAX = 8192;
     private static final Pattern TAG = Pattern.compile("v[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?");

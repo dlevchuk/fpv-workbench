@@ -8,8 +8,8 @@ test('updates require an explicit request and expose newer preview APKs',async({
   requests++;
   expect(route.request().headers().authorization).toBeUndefined();
   await route.fulfill({json:[{tag_name:'v9.0.0-rc.1',prerelease:true,draft:false,published_at:'2026-12-04T00:00:00Z',body:'Release notes',assets:[
-   {name:'fpv-workbench-9.0.0-rc.1-android.apk',size:14_000_000,browser_download_url:'https://github.com/dlevchuk/fpv-workbench/releases/download/v9.0.0-rc.1/fpv-workbench-9.0.0-rc.1-android.apk'},
-   {name:'SHA256SUMS',browser_download_url:'https://github.com/dlevchuk/fpv-workbench/releases/download/v9.0.0-rc.1/SHA256SUMS'},
+   {name:'fpv-workbench-9.0.0-rc.1-android.apk',size:14_000_000,browser_download_url:'https://github.com/dlevchuk/quadlog/releases/download/v9.0.0-rc.1/fpv-workbench-9.0.0-rc.1-android.apk'},
+   {name:'SHA256SUMS',browser_download_url:'https://github.com/dlevchuk/quadlog/releases/download/v9.0.0-rc.1/SHA256SUMS'},
   ]}]});
  });
  await page.goto('/');
