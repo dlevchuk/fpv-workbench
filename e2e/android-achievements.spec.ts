@@ -38,7 +38,7 @@ test('Android awards persisted badges only after ZIP operations succeed',async({
  await page.goto('/');
  const nav=page.getByRole('navigation',{name:'Навігація Android'});
  await nav.getByRole('button',{name:'Налаштування',exact:true}).click();
- await page.getByRole('button',{name:'Дані та резервні копії',exact:true}).click();
+ await page.getByRole('button',{name:'Резервні копії',exact:true}).click();
  const stored=()=>page.evaluate(key=>{
   const raw=JSON.parse(sessionStorage.getItem('mock-native-documents')??'{}')[key];
   return raw?JSON.parse(raw).profile.achievementUnlocks??[]:[];

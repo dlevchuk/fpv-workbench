@@ -19,7 +19,8 @@ test('iOS gets the mobile workspace, local records and no Android updater',async
  await expect(page.getByRole('button',{name:/^iOS fixture Власна збірка/})).toBeVisible();
  await nav.getByRole('button',{name:'Налаштування'}).click();
  await expect(page.getByText('Оновлення',{exact:true})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Дані та резервні копії'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Резервні копії',exact:true})).toBeVisible();
+ await expect(page.getByText('Створення ZIP, відновлення',{exact:true})).toHaveCount(0);
  await nav.getByRole('button',{name:'Інструменти'}).click();
  await expect(page.getByRole('button',{name:'Погода для польотів'})).toBeVisible();
 });
@@ -30,6 +31,7 @@ test('iOS channel form and stepper fit a narrow viewport without sideways scroll
  await page.goto('/');
  await page.getByRole('button',{name:'Інструменти',exact:true}).click();
  await page.getByRole('button',{name:'Розподіл відеоканалів',exact:true}).click();
+ await expect(page.getByText('Вкажи зайняті канали. Решту підберемо.',{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Розподіл відеоканалів',exact:true})).toBeInViewport({ratio:1});
  const more=page.getByRole('button',{name:'Додати пілота',exact:true});
  await expect(more).toBeInViewport({ratio:1});

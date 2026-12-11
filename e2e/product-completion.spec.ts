@@ -60,7 +60,7 @@ test('Android backups preview before restore and reset requires exact confirmati
  await installNativeBridge(page);
  await page.goto('/');
  await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування',exact:true}).click();
- await page.getByRole('button',{name:'Дані та резервні копії',exact:true}).click();
+ await page.getByRole('button',{name:'Резервні копії',exact:true}).click();
  await page.getByRole('button',{name:'Створити ZIP-копію',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'ZIP-копію створено.'})).toBeVisible();
  await page.evaluate(()=>{

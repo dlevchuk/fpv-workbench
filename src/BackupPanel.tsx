@@ -137,7 +137,7 @@ export function BackupPanel({data,demo=false,blocked,onRestore,onRecordAchieveme
  return <section className="backup-panel" aria-label={t("Резервні копії")} aria-busy={busy}>
   {isMobile
    ? <div className="settings-group backup-primary">
-      <p className="settings-caption">{t("Збережіть копію або відновіть дані з файлу.")}</p>
+      <p className="settings-caption">{t("Дані зберігаються на цьому пристрої.")}</p>
       <button type="button" className="primary settings-primary" disabled={busy||blocked} onClick={()=>void backup()}><Icon name="download"/>{t("Створити ZIP-копію")}</button>
       <div className="settings-card settings-nav">
        <button type="button" aria-labelledby="backup-restore-title" disabled={busy} onClick={()=>void pick()}><Icon name="upload"/><span><strong id="backup-restore-title">{t("Відновити з файлу")}</strong><small>{t("Перегляд копії перед заміною даних")}</small></span><Icon name="chevron"/></button>

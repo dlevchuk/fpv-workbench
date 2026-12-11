@@ -181,6 +181,33 @@
   scroll-padding-block: 72px 96px;
 }
 
+.native-android.android-material .entry-editor.full-screen-form {
+  inset-block-start: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px), var(--editor-viewport-top, 0px));
+  inset-block-end: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px), var(--editor-viewport-bottom, 0px));
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.android-material .entry-editor :is(label, .form-header, .actions, .android-drone-editor-actions, .android-drone-preset-row) {
+  min-inline-size: 0;
+}
+
+.android-material .entry-editor :is(label > input, label > textarea, label > select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.android-material .entry-editor button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.android-material .entry-editor :is(.actions, .android-drone-editor-actions) > button {
+  flex-shrink: 1;
+}
+
 .android-material .form-header {
   flex-wrap: wrap;
 }

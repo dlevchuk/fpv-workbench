@@ -26,7 +26,7 @@ test('iOS ZIP save, share and restore use the native bridge and require confirma
  });
  await page.goto('/');
  await page.getByRole('navigation',{name:'Навігація',exact:true}).getByRole('button',{name:'Налаштування'}).click();
- await page.getByRole('button',{name:'Дані та резервні копії',exact:true}).click();
+ await page.getByRole('button',{name:'Резервні копії',exact:true}).click();
  await page.getByRole('button',{name:'Створити ZIP-копію',exact:true}).click();
  await expect(page.getByText('ZIP-копію створено.',{exact:true})).toBeVisible();
  const saved=JSON.parse((await page.evaluate(()=>sessionStorage.getItem('fixture-save')))!);
@@ -49,7 +49,7 @@ test('iOS ZIP save, share and restore use the native bridge and require confirma
  await page.getByRole('navigation',{name:'Навігація',exact:true}).getByRole('button',{name:'Дрони',exact:true}).click();
  await expect(page.getByRole('button',{name:/^ZIP fixture/})).toHaveCount(0);
  await page.getByRole('navigation',{name:'Навігація',exact:true}).getByRole('button',{name:'Налаштування'}).click();
- await page.getByRole('button',{name:'Дані та резервні копії',exact:true}).click();
+ await page.getByRole('button',{name:'Резервні копії',exact:true}).click();
  await panel.getByRole('button',{name:'Відновити з файлу',exact:true}).click();
  await panel.getByRole('button',{name:'Підтвердити відновлення',exact:true}).click();
  await page.getByRole('dialog',{name:'Підтвердити відновлення'}).getByRole('button',{name:'Підтвердити відновлення',exact:true}).click();

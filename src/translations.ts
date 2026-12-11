@@ -94,7 +94,7 @@ export const english:Record<string,string>={
 "Стало":"After",
 "Кілька пілотів мають однакову частоту. Змініть один із фіксованих каналів.":"Some pilots are using the same frequency. Change one of the fixed channels.",
 "Деякі фіксовані канали вимкнені. Поверніть їх або змініть канали пілотів.":"Some fixed channels are disabled. Enable them or change the pilot assignments.",
-"Зафіксуйте вже обрані канали. Для решти пілотів підберемо кілька варіантів.":"Lock in the channels already picked. We’ll suggest options for the remaining pilots.",
+"Вкажи зайняті канали. Решту підберемо.":"Mark occupied channels. We’ll suggest the rest.",
 "Прибрати останнього пілота":"Remove last pilot",
 "Додати пілота":"Add pilot",
 "Канали пілотів":"Pilot channels",
