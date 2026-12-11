@@ -124,11 +124,11 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon --max-workers=2 :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
 
-      - name: Fetch the published v0.8.1 upgrade baseline
+      - name: Fetch the published v0.9.0 upgrade baseline
         if: github.event_name != 'pull_request'
         run: |
-          curl --fail --location --max-time 60 --max-filesize 30000000 --output "$RUNNER_TEMP/fpv-baseline.apk" https://github.com/dlevchuk/fpv-workbench/releases/download/v0.8.1/fpv-workbench-0.8.1-android.apk
-          printf '%s  %s\n' d79ca9b63ec6b5d948cfa89388f5368432c9e53114b45c5d1bde2016dbf1deeb "$RUNNER_TEMP/fpv-baseline.apk" | sha256sum --check
+          curl --fail --location --max-time 60 --max-filesize 30000000 --output "$RUNNER_TEMP/fpv-baseline.apk" https://github.com/dlevchuk/fpv-workbench/releases/download/v0.9.0/fpv-workbench-0.9.0-android.apk
+          printf '%s  %s\n' f97666772e40f18dd0732d21a299fe3d2b29271cde74aa9fbd293e0e4ade9253 "$RUNNER_TEMP/fpv-baseline.apk" | sha256sum --check
 
       - name: Build APKs with the stable preview signature
         id: preview
