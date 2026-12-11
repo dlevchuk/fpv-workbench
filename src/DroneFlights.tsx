@@ -20,8 +20,8 @@ function daysBefore(day:string,days:number) {
   return date.toISOString().slice(0,10);
 }
 const displayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale);
-type Props = { active?:boolean; drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => Promise<boolean>; compact?: boolean; onClose?:(saved?:boolean)=>void };
-export function DroneFlights({ drone, drones, onChange, compact=false, onClose, active=true }: Props) {
+type Props = { active?:boolean; drone: Drone; drones: Drone[]; onChange: (drones: Drone[]) => Promise<boolean>; compact?: boolean; onClose?:(saved?:boolean)=>void; onChooseOther?:()=>void };
+export function DroneFlights({ drone, drones, onChange, compact=false, onClose, onChooseOther, active=true }: Props) {
   const [open, setOpen] = useState(compact);
   const [editing, setEditing] = useState<string | undefined>();
   const [day, setDay] = useState(today);
@@ -131,6 +131,7 @@ export function DroneFlights({ drone, drones, onChange, compact=false, onClose, 
       </div>
       {!editing&&ordered.length>0&&<button type="button" className="android-text-action" onClick={repeat}>{t('Як минулого разу')}</button>}
       <label>{t('Дата')}<input type="date" required value={day} onChange={event=>setDay(event.target.value)}/></label>
+      {onChooseOther&&<button type="button" className="android-text-action" onClick={async()=>{if(await close())onChooseOther();}}>{t('Обрати інший борт')}</button>}
       <CompactNoteField label={t('Примітка (необов’язково)')} maxLength={8000} value={notes} onChange={event=>setNotes(event.target.value)}/>
       <button type="button" className="android-text-action" aria-expanded={reflectionOpen} onClick={()=>setReflectionOpen(!reflectionOpen)}>{currentLanguage==='en'?'Flight reflection (optional)':'Підсумок польоту (необов’язково)'}</button>
       {reflectionOpen&&<>

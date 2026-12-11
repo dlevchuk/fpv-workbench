@@ -13,6 +13,7 @@ export const simulatorEnglish: Record<string, string> = {
   'Зберегти минулий наліт': 'Save previous simulator time',
   'Минулий наліт збережено.': 'Previous simulator time saved.',
   'Не вдалося зберегти минулий наліт.': 'Could not save previous simulator time.',
+ 'Обрати інший борт':'Choose another drone',
  'Оберіть борт для запису.':'Choose a drone for this entry.',
  'Спочатку додайте активний дрон.':'Add an active drone first.',
   'Льотний журнал': 'Flight journal',

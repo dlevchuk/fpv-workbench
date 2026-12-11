@@ -34,6 +34,8 @@ test('Android touch navigation and Back follow the screen hierarchy',async({page
 
 test('Android Back protects an unsaved drone card and consumes cancellation',async({page})=>{
   await page.goto('/');
+ await expect(page.getByRole('navigation',{name:'Навігація Android',exact:true}).getByRole('button',{name:'Інструменти',exact:true}).locator('[data-fpv-icon="propeller-wrench"]')).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Навігація Android',exact:true}).getByRole('button',{name:'Налаштування',exact:true}).locator('[data-fpv-icon="flight-controller"]')).toBeVisible();
   await page.getByRole('button',{name:'Додати дрон',exact:true}).click();
   await page.getByRole('button',{name:'Власна збірка',exact:true}).click();
   await page.getByLabel('Назва дрона',{exact:true}).fill('Unsaved drone');
@@ -235,4 +237,17 @@ test('Android button labels stay readable at large system text sizes',async({pag
   await editor.getByRole('button',{name:'Скасувати',exact:true}).click();
   await page.getByRole('dialog',{name:'Картку не збережено'}).getByRole('button',{name:'Закрити картку',exact:true}).click();
   await expect(editor).toBeHidden();
+});
+
+test('Android settings put the current sorting value below the title at narrow widths',async({page})=>{
+ await installNativeBridge(page);
+ await page.setViewportSize({width:320,height:620});
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Навігація Android'}).getByRole('button',{name:'Налаштування'}).click();
+ const row=page.getByRole('button',{name:'Сортування за замовчуванням',exact:true});
+ const label=await row.locator('strong').boundingBox();
+ const value=await row.locator('.android-preference-value').boundingBox();
+ expect(value!.y).toBeGreaterThanOrEqual(label!.y+label!.height);
+ expect(value!.x).toBeCloseTo(label!.x,0);
+ expect(await page.getByRole('main').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
 });

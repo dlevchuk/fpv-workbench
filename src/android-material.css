@@ -181,6 +181,33 @@
   scroll-padding-block: 72px 96px;
 }
 
+.native-android.android-material .entry-editor.full-screen-form {
+  inset-block-start: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px), var(--editor-viewport-top, 0px));
+  inset-block-end: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px), var(--editor-viewport-bottom, 0px));
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.android-material .entry-editor :is(label, .form-header, .actions, .android-drone-editor-actions, .android-drone-preset-row) {
+  min-inline-size: 0;
+}
+
+.android-material .entry-editor :is(label > input, label > textarea, label > select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.android-material .entry-editor button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.android-material .entry-editor :is(.actions, .android-drone-editor-actions) > button {
+  flex-shrink: 1;
+}
+
 .android-material .form-header {
   flex-wrap: wrap;
 }
@@ -576,10 +603,68 @@
  margin-top: 8px;
 }
 
-/* iOS paints behind the system bars; only the content and tab hit targets are inset. */
-.native-ios.android-material { padding-bottom: 0; }
+/* Keep the canvas and tab background full width, including in landscape.
+   Inset only interactive content from the camera cutout and home gesture. */
+.native-ios.android-material {
+  --ios-safe-start: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+  --ios-safe-end: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+  --ios-safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+.native-ios.android-material.graphite > .ide-titlebar {
+  padding-left: calc(20px + var(--ios-safe-start));
+  padding-right: calc(20px + var(--ios-safe-end));
+}
+.native-ios.android-material > .ide-layout {
+  padding-left: var(--ios-safe-start);
+  padding-right: var(--ios-safe-end);
+}
 .native-ios.android-material .android-bottom-nav {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  margin: 6px 12px calc(6px + var(--ios-safe-bottom));
+  margin-left: calc(12px + var(--ios-safe-start));
+  margin-right: calc(12px + var(--ios-safe-end));
+  padding: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 4px 18px #0002;
+}
+.native-ios.android-material .android-bottom-nav button {
+  min-inline-size: 0;
+  min-height: 48px;
+  border-radius: 999px;
+  gap: 2px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.native-ios.android-material .android-bottom-nav button[aria-current=page] {
+  color: var(--accent);
+  background: var(--primary-container);
+}
+.native-ios.android-material .android-bottom-nav button[aria-current=page] .android-nav-indicator {
+  color: currentColor;
+  background: transparent;
 }
 
 .native-ios.android-material .editor-content { overflow-x: hidden; }
+
+/* Keep the iOS html canvas in sync with the native window and the workspace. */
+:root[data-native-canvas=dark], :root[data-native-canvas=dark] body { background: #181b28; }
+:root[data-native-canvas=light], :root[data-native-canvas=light] body { background: #f8f7ff; }
+
+/* Swift reports edge-pan progress. Keep the floating tabs fixed during Back. */
+@media (prefers-reduced-motion: no-preference) {
+  .native-ios.android-material > :is(.ide-layout, .ide-titlebar) {
+    translate: var(--ios-back-shift, none);
+    transition: translate 170ms ease-out;
+  }
+  :root[data-ios-back-tracking=true] .native-ios.android-material > :is(.ide-layout, .ide-titlebar) {
+    transition: none;
+    box-shadow: -12px 0 22px #0002;
+  }
+}

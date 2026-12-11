@@ -77,7 +77,7 @@ export function AndroidChannelCalculator({demo,active}:{demo:boolean;active:bool
     <h1>{t('Розподіл відеоканалів')}</h1>
     {settingsError&&<p className="warning" role="alert">{settingsError}</p>}
     {!result?<div className="android-channel-editor">
-      <p className="android-channel-description">{t('Зафіксуйте вже обрані канали. Для решти пілотів підберемо кілька варіантів.')}</p>
+      <p className="android-channel-description">{t('Вкажи зайняті канали. Решту підберемо.')}</p>
       <div className="android-channel-count" role="group" aria-label={t('Кількість пілотів')}>
         <span>{t('Кількість пілотів')}</span>
         <div>

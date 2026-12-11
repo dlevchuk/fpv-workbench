@@ -66,8 +66,8 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
     : page === 'tools' ? t('Інструменти') : '';
   const tabs = [
     {id: 'cabinet', label: t('Дрони'), icon: 'drone', active: drone},
-    {id: 'tools', label: t('Інструменти'), icon: 'tools', active: tools},
-    {id: 'settings', label: t('Налаштування'), icon: 'settings', active: page === 'settings' || page === 'weather-sources' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
+    {id: 'tools', label: t('Інструменти'), icon: 'fpvTools', active: tools},
+    {id: 'settings', label: t('Налаштування'), icon: 'fpvSettings', active: page === 'settings' || page === 'weather-sources' || page === 'achievements' || page === 'backups' || page === 'updates' || page === 'about'},
   ] as const;
 
   return <div className={'ide-app native-android graphite android-material'+(isIOS?' native-ios':'')} aria-busy={saving}>
@@ -125,13 +125,12 @@ export function AndroidWorkbench({vault, cabinet, backups, page, onNavigate, onB
             <section className="settings-group" aria-labelledby="settings-app">
               <h2 id="settings-app">{t('Дані й застосунок')}</h2>
               <div className="settings-card settings-nav">
-                <button aria-labelledby="settings-backups-title" onClick={() => onNavigate('backups')}><Icon name="inventory"/><span><strong id="settings-backups-title">{t('Дані та резервні копії')}</strong><small>{t('Створення ZIP, відновлення')}</small></span><Icon name="chevron"/></button>
-                <button aria-labelledby="settings-weather-sources-title" onClick={() => showWeatherSources(false)}><Icon name="weather"/><span><strong id="settings-weather-sources-title">{t('Джерела погоди')}</strong><small>Open-Meteo · Tomorrow.io</small></span><Icon name="chevron"/></button>
-                {isAndroid&&<button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong><small>{t('Стабільний')}</small></span><Icon name="chevron"/></button>}
-                <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong><small>Quadlog · {t("FPV журнал")}</small></span><Icon name="chevron"/></button>
+                <button aria-labelledby="settings-backups-title" onClick={() => onNavigate('backups')}><Icon name="inventory"/><span><strong id="settings-backups-title">{t('Резервні копії')}</strong></span><Icon name="chevron"/></button>
+                <button aria-labelledby="settings-weather-sources-title" onClick={() => showWeatherSources(false)}><Icon name="weather"/><span><strong id="settings-weather-sources-title">{t('Джерела погоди')}</strong></span><Icon name="chevron"/></button>
+                {isAndroid&&<button aria-labelledby="settings-updates-title" onClick={() => onNavigate('updates')}><Icon name="download"/><span><strong id="settings-updates-title">{t('Оновлення')}</strong></span><Icon name="chevron"/></button>}
+                <button aria-labelledby="settings-about-title" onClick={() => onNavigate('about')}><Icon name="book"/><span><strong id="settings-about-title">{t('Про застосунок')}</strong></span><Icon name="chevron"/></button>
               </div>
             </section>
-            <p className="settings-caption">{t('Дані зберігаються на цьому пристрої.')}</p>
           </section>}
         </main>
       </div>

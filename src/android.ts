@@ -16,6 +16,32 @@ export function dispatchAndroidBack(onBack:()=>void) {
 export function useAndroidBack(onBack:()=>void,canHandle:()=>boolean=()=>true) {
   const latest=useRef({onBack,canHandle});latest.current={onBack,canHandle};
   useEffect(()=>{
+    if(isIOS){
+      // UIKit recognizes the physical gesture; React still owns Back and draft guards.
+      const root=document.documentElement;
+      let tracking=false;
+      function reset(){
+        tracking=false;
+        delete root.dataset.iosBackTracking;
+        root.style.removeProperty('--ios-back-shift');
+      }
+      function onEdge(event:Event){
+        const {phase,progress}=(event as CustomEvent<{phase?:string;progress?:number}>).detail??{};
+        if(phase==='tracking'){
+          if(!latest.current.canHandle()||!Number.isFinite(progress))return;
+          tracking=true;
+          root.dataset.iosBackTracking='true';
+          root.style.setProperty('--ios-back-shift', `${Math.max(0,Math.min(progress!,0.9))*100}%`);
+          return;
+        }
+        if(phase!=='cancelled'&&phase!=='finished')return;
+        const wasTracking=tracking;
+        reset();
+        if(wasTracking&&phase==='finished'&&latest.current.canHandle())dispatchAndroidBack(latest.current.onBack);
+      }
+      window.addEventListener('fpv:ios-edge-back',onEdge);
+      return ()=>{window.removeEventListener('fpv:ios-edge-back',onEdge);reset();};
+    }
     if(!isAndroid)return;
     const listener=App.addListener('backButton',()=>{
       if(latest.current.canHandle())dispatchAndroidBack(latest.current.onBack);

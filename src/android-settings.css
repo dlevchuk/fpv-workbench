@@ -181,3 +181,72 @@
 
 .android-material .weather-source-card,.android-material .weather-key-form {display:grid;gap:.75rem}
 .android-material .weather-key-form input {width:100%}
+
+/* Mobile settings use one text column so labels do not compete with their values. */
+.android-material .native-settings {
+ gap: 1.125rem;
+}
+.android-material .native-settings .settings-group {
+ gap: .5rem;
+}
+.android-material .native-settings .settings-group > h2 {
+ padding-inline: .875rem;
+ color: var(--muted);
+ font-weight: 600;
+}
+.android-material .native-settings .settings-card,
+.android-material .native-settings .achievements-link {
+ border-radius: 1.125rem;
+}
+.android-material .native-settings .settings-card .android-preference {
+ display: block;
+ padding: 0;
+}
+.android-material .native-settings .android-preference-picker {
+ grid-template-columns: minmax(0,1fr) 1rem;
+ grid-template-areas: "label arrow" "value arrow";
+ gap: .2rem .75rem;
+ min-height: 60px;
+ padding: .625rem .875rem;
+ line-height: 1.35;
+}
+.android-material .native-settings .android-preference:first-child .android-preference-picker {
+ border-start-start-radius: 1.125rem;
+ border-start-end-radius: 1.125rem;
+}
+.android-material .native-settings .android-preference:last-child .android-preference-picker {
+ border-end-start-radius: 1.125rem;
+ border-end-end-radius: 1.125rem;
+}
+.android-material .native-settings .android-preference-picker > strong {
+ grid-area: label;
+ overflow-wrap: anywhere;
+}
+.android-material .native-settings .android-preference-value {
+ grid-area: value;
+ text-align: start;
+ font-size: .8125rem;
+}
+.android-material .native-settings .android-preference-picker > svg {
+ grid-area: arrow;
+}
+.android-material .native-settings .settings-nav > button {
+ grid-template-columns: 1.125rem minmax(0,1fr) 1rem;
+ min-height: 60px;
+ gap: .75rem;
+ padding: .625rem .875rem;
+ line-height: 1.35;
+}
+.android-material .native-settings .settings-nav > button > span {
+ min-inline-size: 0;
+ overflow-wrap: anywhere;
+}
+.android-material .native-settings .settings-nav > button > .icon:last-child {
+ width: 1rem;
+}
+.android-material .native-settings .achievements-link {
+ min-height: 60px;
+ gap: .75rem;
+ padding: .625rem .875rem;
+ border-color: transparent;
+}
