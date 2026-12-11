@@ -1,0 +1,66 @@
+name: DWD cloud ceiling
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '50 1,7,13,19 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quadlog-weather-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.QUADLOG_CEILING_FEED_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install GRIB decoder
+        run: python -m pip install eccodes==2.50.1 numpy==2.5.5 'scipy>=1.17,<2'
+      - name: Create public forecast data
+        run: |
+          mkdir -p forecast-site/weather
+          python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          import subprocess
+          start = datetime.now(timezone.utc) - timedelta(hours=3)
+          start = start.replace(hour=start.hour - start.hour % 3, minute=0, second=0, microsecond=0)
+          for back in (0, 3):
+              run = start - timedelta(hours=back)
+              result = subprocess.run([
+                  'python', 'scripts/icon-eu-ceiling.py', '--run', run.isoformat(),
+                  '--work', '/tmp/quadlog-dwd-' + str(back),
+                  '--output', 'forecast-site/weather/ceiling-ua.json',
+              ], check=False)
+              if result.returncode == 0:
+                  break
+          else:
+              raise SystemExit('No complete DWD run; leaving the prior site in place.')
+          PY
+          touch forecast-site/.nojekyll
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: forecast-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
