@@ -49,6 +49,7 @@ export const english:Record<string,string>={
 "Історія":"History",
 "Історія борта":"Drone history",
 "Фільтр історії":"History filter",
+"Тип: {0}":"Type: {0}",
 "Статуси":"Statuses",
 "Конфігурація":"Configuration",
 "Зміна статусу":"Status change",

@@ -7,3 +7,8 @@
 .board-history-text{display:grid;gap:.15rem;min-width:0;overflow-wrap:anywhere}
 .board-history-text small,.board-history-verified{color:var(--muted);font-size:.75rem}
 .board-history-text p{margin:0;white-space:pre-wrap}
+.android-material .board-history-filter{
+ display:inline-flex;justify-self:start;align-items:center;gap:.5rem;
+ min-block-size:44px;max-inline-size:100%;padding:.25rem .75rem;white-space:normal;text-align:start
+}
+.board-history-filter svg{width:.875rem;height:.875rem;flex:none;transform:rotate(90deg)}

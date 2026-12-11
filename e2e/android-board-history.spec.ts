@@ -21,24 +21,37 @@ test('Android board history filters local records and adds only real status tran
  await expect(history.getByText('Saved copy',{exact:true})).toBeVisible();
  await expect(history.getByText('Дата невідома',{exact:true})).toBeVisible();
  await expect(history.getByText('synthetic snapshot content')).toHaveCount(0);
- const filters=history.getByRole('group',{name:'Фільтр історії'});
- const dimensions=async(group:typeof filters)=>group.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{
-  const {x,y,width,height}=button.getBoundingClientRect();return {x,y,width,height};
- }));
- const filterBoxes=await dimensions(filters);
- expect(filterBoxes).toHaveLength(5);
- for(const box of filterBoxes){
-  expect(box.width).toBeCloseTo(filterBoxes[0].width,0);
-  expect(box.height).toBeCloseTo(filterBoxes[0].height,0);
- }
- const center=({x,width}:{x:number;width:number})=>x+width/2;
- const groups=Map.groupBy(filterBoxes,box=>box.y);
- for(const row of groups.values())expect((center(row[0])+center(row[row.length-1]))/2).toBeCloseTo(center((await filters.boundingBox())!),0);
- await filters.getByRole('button',{name:'Польоти',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Записати політ',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Додати конфіг',exact:true})).toHaveCount(0);
+ const layout=await tabs.evaluate(row=>{
+  const rect=row.getBoundingClientRect(),chosen=row.querySelector('[aria-current="page"]')!.getBoundingClientRect();
+  return {scrolling:row.scrollWidth>row.clientWidth,visible:chosen.left>=rect.left-1&&chosen.right<=rect.right+1,
+   singleLine:new Set([...row.children].map(button=>button.getBoundingClientRect().top)).size===1};
+ });
+ expect(layout).toEqual({scrolling:true,visible:true,singleLine:true});
+ const filter=history.getByRole('button',{name:/^Тип: /});
+ const dialog=page.getByRole('dialog',{name:'Фільтр історії'});
+ const pick=async(label:string)=>{
+  await filter.click();
+  await dialog.getByRole('button',{name:label,exact:true}).click();
+  await expect(filter).toHaveText('Тип: '+label);
+ };
+ await expect(filter).toHaveText('Тип: Усі');
+ await expect(history.getByRole('button')).toHaveCount(1);
+ await pick('Польоти');
  await expect(history.getByRole('listitem')).toHaveCount(1);
  await expect(history.getByText('Log fixture')).toBeVisible();
- await filters.getByRole('button',{name:'Статуси',exact:true}).click();
+ await filter.click();
+ await expect(dialog.getByRole('button',{name:'Польоти',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.keyboard.press('Escape');
+ await expect(dialog).toHaveCount(0);
+ await expect(filter).toBeFocused();
+ await expect(filter).toHaveText('Тип: Польоти');
+ await pick('Статуси');
  await expect(history.getByText('У цій категорії записів немає.')).toBeVisible();
+ const dimensions=async(group:typeof filter)=>group.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{
+  const {x,y,width,height}=button.getBoundingClientRect();return {x,y,width,height};
+ }));
  await page.getByRole('button',{name:'Додаткові дії'}).click();
  const menu=page.getByRole('group',{name:'Додаткові дії'});
  const menuBoxes=await dimensions(menu);
@@ -51,7 +64,7 @@ test('Android board history filters local records and adds only real status tran
  await page.getByRole('button',{name:'Додати в архів',exact:true}).click();
  await expect(history.getByRole('listitem')).toHaveCount(1);
  await expect(history.getByText('Зі статусу «На обслуговуванні» на «В архіві»')).toBeVisible();
- await filters.getByRole('button',{name:'Усі',exact:true}).click();
+ await pick('Усі');
  await expect(history.getByRole('listitem')).toHaveCount(4);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  const screenshot=testInfo.outputPath('android-board-history.png');
@@ -59,4 +72,6 @@ test('Android board history filters local records and adds only real status tran
  await testInfo.attach('Android board history',{path:screenshot,contentType:'image/png'});
  await tabs.getByRole('button',{name:'Огляд',exact:true}).click();
  await expect(history).toHaveCount(0);
+ await tabs.getByRole('button',{name:'Конфігурації',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Додати конфіг',exact:true})).toBeVisible();
 });

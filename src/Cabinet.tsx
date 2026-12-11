@@ -39,6 +39,7 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
   : undefined;
  const [tab,setTab]=useState<'inventory'|'configs'|'notes'|'flights'|'specs'|'history'>(initialTab),[quickDrone,setQuickDrone]=useState(startingFlightDrone?.id??''),[ownerName,setOwnerName]=useState(data.profile.name),[profileOpen,setProfileOpen]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[photoBusy,setPhotoBusy]=useState(false);
  const [menuOpen,setMenuOpen]=useState(false);
+ const mobileTabs=useRef<HTMLElement>(null);
  const [journalOpen,setJournalOpen]=useState(initialShortcut==='record-simulator');
  const [startSimulatorDraft,setStartSimulatorDraft]=useState(initialShortcut==='record-simulator');
  const [chooseFlightDrone,setChooseFlightDrone]=useState(flightShortcut&&!startingFlightDrone);
@@ -67,6 +68,21 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
  useLayoutEffect(()=>{
   if(isMobile&&active)document.querySelector('.android-material .editor-content')?.scrollTo(0,0);
  },[active,tab,journalOpen,selectedId,showingDroneCard]);
+ useLayoutEffect(()=>{
+  if(!isMobile||!active)return;
+  const row=mobileTabs.current,current=row?.querySelector<HTMLElement>('[aria-current="page"]');
+  if(!row||!current)return;
+  function scrollCurrentIntoView(){
+   if(!row||!current)return;
+   const bounds=row.getBoundingClientRect(),item=current.getBoundingClientRect();
+   if(item.left<bounds.left)row.scrollLeft+=item.left-bounds.left;
+   else if(item.right>bounds.right)row.scrollLeft+=item.right-bounds.right;
+  }
+  scrollCurrentIntoView();
+  const resize=new ResizeObserver(scrollCurrentIntoView);
+  resize.observe(row);
+  return ()=>resize.disconnect();
+ },[active,tab,selectedId,showingDroneCard]);
  const [adding,setAdding]=useState(false),[catalog,setCatalog]=useState(false);
  const [preset,setPreset]=useState<DronePreset|null>(null);
  const touched=useRef(new Set<PresetKey>()), launchedFromCatalog=useRef(false),photoTouched=useRef(false);
@@ -182,7 +198,7 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
  }
  async function exportCli(cli:string,name:string){try{await saveText(cli,name,'text/plain');}catch(e){setError(e instanceof Error?e.message:t("Помилка експорту."));}}
  const alerts=<>{error&&<p role="alert" className="warning">{error}</p>}{message&&<p role="status" className="save-message">{message}</p>}</>;
- const configs=drone&&(<section className="surface android-config-history"><div className="heading"><h2>{t("Історія конфігурацій")}</h2><button onClick={()=>onOpenConfigs(drone.id)}>{t("Імпортувати / порівняти CLI")}</button></div>{[...drone.snapshots].reverse().map(s=><article key={s.id} className="snapshot-record"><strong>{s.name}</strong><small>{displayDate(s.date)} · Betaflight {parseCli(s.cli).version||t("Невідома")}</small><SnapshotSummary snapshot={s} previous={drone.snapshots[drone.snapshots.findIndex(item=>item.id===s.id)-1]}/><p>{s.notes}</p><div className="actions"><button onClick={()=>onOpenConfigs(drone.id,s.id)}>{t("Порівняти")}</button><button onClick={()=>void exportCli(s.cli,`${s.id}.txt`)}>{t("Експорт CLI")}</button></div></article>)}{!drone.snapshots.length&&<p>{t("Конфігурацій ще немає")}</p>}</section>);
+ const configs=drone&&(<section className="surface android-config-history"><div className="heading"><h2>{t("Історія конфігурацій")}</h2><div className="android-card-config-actions"><button type="button" disabled={blocked} aria-haspopup={isAndroid?'dialog':undefined} onClick={()=>onOpenConfigs(drone.id,undefined,true)}>{t('Додати конфіг')}</button><button type="button" disabled={blocked} onClick={()=>onOpenConfigs(drone.id)}>{t("Імпортувати / порівняти CLI")}</button></div></div>{[...drone.snapshots].reverse().map(s=><article key={s.id} className="snapshot-record"><strong>{s.name}</strong><small>{displayDate(s.date)} · Betaflight {parseCli(s.cli).version||t("Невідома")}</small><SnapshotSummary snapshot={s} previous={drone.snapshots[drone.snapshots.findIndex(item=>item.id===s.id)-1]}/><p>{s.notes}</p><div className="actions"><button onClick={()=>onOpenConfigs(drone.id,s.id)}>{t("Порівняти")}</button><button onClick={()=>void exportCli(s.cli,`${s.id}.txt`)}>{t("Експорт CLI")}</button></div></article>)}{!drone.snapshots.length&&<p>{t("Конфігурацій ще немає")}</p>}</section>);
  if(isMobile&&catalog)return <DroneCatalog onBack={()=>setCatalog(false)} onChoose={selectPreset}/>;
  if(draft){
   const photoActions=<><button type="button" disabled={photoBusy} onClick={()=>void choosePhoto()}>{t(isMobile&&(draft.photo||pendingPhoto)?'Змінити фото':'Обрати фото')}</button>{(draft.photo||pendingPhoto)&&<button type="button" disabled={photoBusy} onClick={()=>{photoTouched.current=true;setPendingPhoto(null);setDraft({...draft,photo:null});}}>{t("Прибрати фото")}</button>}</>;
@@ -269,9 +285,8 @@ export function Cabinet({data,selectedId,onBack,blocked,onSelect,onSave,onDrones
     </div>}
     <div className="android-drone-card-actions">
      <button type="button" className="primary" disabled={blocked||Boolean(quickDrone)} onClick={()=>{setMessage('');setQuickDrone(drone.id);}}>{t('Записати політ')}</button>
-     <button type="button" disabled={blocked} onClick={()=>onOpenConfigs(drone.id,undefined,true)}>{t('Додати конфіг')}</button>
     </div>
-    <nav className="android-drone-tabs" aria-label={t('Розділи картки')}>
+    <nav ref={mobileTabs} className="android-drone-tabs" aria-label={t('Розділи картки')}>
      {tabs.map(([id,label])=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>changeTab(id)}>{label}</button>)}
     </nav>
     {alerts}

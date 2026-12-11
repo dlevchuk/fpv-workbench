@@ -54,13 +54,10 @@ test('Android drone registry keeps filters and detail sections visible and creat
  }));
  expect(tabBoxes).toHaveLength(5);
  for(const box of tabBoxes){
-  expect(box.width).toBeCloseTo(tabBoxes[0].width,0);
+  expect(box.y).toBeCloseTo(tabBoxes[0].y,0);
   expect(box.height).toBeCloseTo(tabBoxes[0].height,0);
+  expect(box.height).toBeGreaterThanOrEqual(44);
  }
- expect(tabBoxes[2].y).toBe(tabBoxes[0].y);
- expect(tabBoxes[4].y).toBe(tabBoxes[3].y);
- expect(tabBoxes[3].y).toBeGreaterThan(tabBoxes[0].y+tabBoxes[0].height);
- expect((tabBoxes[3].x+tabBoxes[4].x+tabBoxes[4].width)/2).toBeCloseTo((tabBoxes[0].x+tabBoxes[2].x+tabBoxes[2].width)/2,0);
  await expect(sections.getByRole('button',{name:'Польоти'})).toBeVisible();
  const back=()=>page.evaluate(()=>Object.values((window as NativeWindow).nativeState.listeners).forEach(callback=>callback()));
  await back();
@@ -192,6 +189,7 @@ test('preset changes preserve hand edits and a saved draft can be resumed after 
  const flight=page.getByRole('form',{name:'Запис польоту',exact:true});
  await expect(flight).toBeVisible();
  await flight.getByRole('button',{name:'Скасувати',exact:true}).click();
+ await page.getByRole('navigation',{name:'Розділи картки'}).getByRole('button',{name:'Конфігурації',exact:true}).click();
  await page.getByRole('button',{name:'Додати конфіг',exact:true}).click();
  await page.getByRole('dialog',{name:'Додати конфіг',exact:true}).getByRole('button',{name:'З файлу або тексту',exact:true}).click();
  await expect(page.getByRole('form',{name:'Новий конфіг',exact:true})).toBeVisible();

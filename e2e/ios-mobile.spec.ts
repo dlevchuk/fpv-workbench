@@ -15,6 +15,15 @@ test('iOS gets the mobile workspace, local records and no Android updater',async
  await page.getByLabel('Назва дрона',{exact:true}).fill('iOS fixture');
  await page.getByRole('button',{name:'Створити дрон',exact:true}).click();
  await expect(page.getByRole('heading',{name:'iOS fixture',exact:true})).toBeVisible();
+ const cardTabs=page.getByRole('navigation',{name:'Розділи картки'});
+ await cardTabs.getByRole('button',{name:'Історія',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Додати конфіг',exact:true})).toHaveCount(0);
+ const filter=page.getByRole('button',{name:'Тип: Усі'});
+ await filter.click();
+ await page.getByRole('dialog',{name:'Фільтр історії'}).getByRole('button',{name:'Примітки',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Тип: Примітки'})).toBeVisible();
+ await cardTabs.getByRole('button',{name:'Конфігурації',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Додати конфіг',exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByRole('button',{name:/^iOS fixture Власна збірка/})).toBeVisible();
  await nav.getByRole('button',{name:'Налаштування'}).click();
