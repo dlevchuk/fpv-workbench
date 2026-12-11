@@ -8,11 +8,18 @@ A local workspace for FPV drone inventory, configuration history, notes and anal
 
 ## Android download
 
-[**Download the signed Android APK**](https://github.com/dlevchuk/fpv-workbench/releases)
+[**Download the signed Android APK**](https://github.com/dlevchuk/quadlog/releases)
 
 Open a release and download `fpv-workbench-<version>-android.apk` under **Assets**. `SHA256SUMS` provides its checksum. Android 8.0+; preview builds use a stable test signature and contain no demo mode. The repository is public; APK downloads do not require signing in. New versions merged into `main` are automatically verified, signed and published with checksums by GitHub Actions.
 
-The existing repository, APK filenames, Android application ID, and local storage identifiers are unchanged for links and in-place updates. Older release titles are historical.
+The repository is now **dlevchuk/quadlog**. APK filenames, application/bundle IDs and local storage identifiers stay unchanged. On an older Android build, download the first post-rename APK here and install it over the existing app; the old in-app updater does not follow repository redirects.
+
+## Mobile app at a glance
+
+- **Drone card:** Overview, Configurations and Notes. Tap flight time to see that drone’s flights; open History from the ⋯ menu. The compact Components section has its own edit button.
+- **Flight journal:** real flights and simulator training stay separate. Monthly activity is based on dated records. Prior simulator hours can be entered per simulator without creating fake sessions.
+- **Weather:** pick a saved place or refresh explicitly. The hourly strip shows wind, precipitation and, where available, the DWD cloud ceiling. The Open-Meteo LCL estimate is labelled separately.
+- **iPhone:** the [local Xcode build](docs/ios.md) uses the same workspace and ZIP format. A signed iPhone build is not distributed in GitHub Releases.
 
 ## Start
 
@@ -83,7 +90,7 @@ Frame model, ESC, motor model and battery are no longer shown or edited in the i
 
 ## Flight time tracking
 
-Each drone card has a **Наліт** tab with a manual flight journal. Record the local calendar date, whole minutes and seconds, and an optional flight note. The UI shows per-drone total time, flight count, last flight date, and newest flights first. Flights can be corrected or deleted with confirmation; totals are derived from records rather than separately editable counters. The inventory list shows each drone’s accumulated time and the cabinet summarizes the fleet total. Time is displayed as hours:minutes:seconds, including totals above 24 hours.
+On mobile, tap **Наліт** on the Overview card to open the manual flight journal. Record the local calendar date, whole minutes and seconds, and an optional flight note. The UI shows per-drone total time, flight count, last flight date, and newest flights first. Flights can be corrected or deleted with confirmation; totals are derived from records rather than separately editable counters. The inventory list shows each drone’s accumulated time and the cabinet summarizes the fleet total. Time is displayed as hours:minutes:seconds, including totals above 24 hours.
 
 A single flight must last 1 second to 24 hours. Dates are stored as calendar strings, without UTC date shifts; creation timestamps are separate. This is manual tracking, not an automatic timer or telemetry import. General commit-style notes remain immutable, while flight comments are editable with their corresponding flight.
 
@@ -134,4 +141,4 @@ The responsive wind/gust graph uses the same hourly values as the table, shows g
 
 ## Android preview
 
-The same React application can be bundled as an Android app with Capacitor. Android has touch navigation and native Back handling while the browser retains its IDE layout. Build with `npm run android:debug`, or download the signed APK from [GitHub Releases](https://github.com/dlevchuk/fpv-workbench/releases). Android now stores the cabinet and flight locations in SQLite, imports/exports through the system file picker, shares files through Android Sharesheet, and requests approximate native location only on a button tap. Preview data is migrated without deleting the original WebView copy. Android has no demo mode or bundled demo records. Preview APKs use a stable test signature; CI verifies native persistence and signed APK replacement without losing cabinet data. Production release signing and real-device acceptance checks remain separate. See [Android development and limitations](docs/android.md).
+The same React application can be bundled as an Android app with Capacitor. Android has touch navigation and native Back handling while the browser retains its IDE layout. Build with `npm run android:debug`, or download the signed APK from [GitHub Releases](https://github.com/dlevchuk/quadlog/releases). Android now stores the cabinet and flight locations in SQLite, imports/exports through the system file picker, shares files through Android Sharesheet, and requests approximate native location only on a button tap. Preview data is migrated without deleting the original WebView copy. Android has no demo mode or bundled demo records. Preview APKs use a stable test signature; CI verifies native persistence and signed APK replacement without losing cabinet data. Production release signing and real-device acceptance checks remain separate. See [Android development and limitations](docs/android.md).

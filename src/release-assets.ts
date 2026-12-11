@@ -1,4 +1,4 @@
-const root='https://github.com/dlevchuk/fpv-workbench/releases';
+const root='https://github.com/dlevchuk/quadlog/releases';
 const maxApkBytes=64*1024*1024;
 export const releaseTag=/^v[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/;
 

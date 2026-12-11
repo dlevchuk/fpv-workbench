@@ -30,3 +30,8 @@ to `true`. Dispatch **DWD cloud ceiling** from main and verify the public
 verified HTTPS URL. Both build workflows pass it to Vite; local Xcode packaging
 still requires setting `VITE_QUADLOG_CEILING_FEED` before `npm run ios:sync`.
 Scheduled refreshes do not require a release or a weather API account.
+
+Production feed: [weather/ceiling-ua.json](https://dlevchuk.github.io/quadlog/weather/ceiling-ua.json).
+Preview builds made before the repository rename refer to the old Pages URL;
+update to a build made with the new feed URL. GitHub repository redirects are
+not GitHub Pages redirects.

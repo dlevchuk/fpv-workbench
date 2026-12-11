@@ -1,3 +1,4 @@
+import {releasesUrl} from './release-updates';
 import {useEffect,useRef,useState} from 'react';
 import {Quad} from './Quad';
 import {Icon} from './Icon';
@@ -26,7 +27,7 @@ export function Updates({about=false}:{about?:boolean}){
  async function check(){
   if(!info||busy||installLock.current)return;setBusy(true);setError('');setResult(null);setPrepared(null);setInstallError('');
   try{
-   const response=await fetch('https://api.github.com/repos/dlevchuk/fpv-workbench/releases?per_page=100',{headers:{Accept:'application/vnd.github+json'},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
+   const response=await fetch(releasesUrl,{headers:{Accept:'application/vnd.github+json'},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
    if(!response.ok){
     const reset=response.headers.get('x-ratelimit-reset');
     throw new Error(response.status===403||response.status===429?t('Ліміт запитів GitHub. Спробуйте пізніше.')+(reset?' '+new Date(Number(reset)*1000).toLocaleString(locale):''):t('Сервіс оновлень недоступний.'));
@@ -60,7 +61,7 @@ export function Updates({about=false}:{about?:boolean}){
  if(about)return <section className="workspace-page settings-page" aria-label={t('Про застосунок')}>
   <div className="settings-card settings-inset settings-about"><Quad/><div><strong>Quadlog</strong><p className="settings-caption">{t("FPV журнал")}</p><p className="settings-caption">{version}</p></div></div>
   {error&&<p role="alert">{error}</p>}
-  <a className="settings-link" href="https://github.com/dlevchuk/fpv-workbench" target="_blank" rel="noreferrer"><Icon name="external"/>{t('Репозиторій GitHub')}</a>
+  <a className="settings-link" href="https://github.com/dlevchuk/quadlog" target="_blank" rel="noreferrer"><Icon name="external"/>{t('Репозиторій GitHub')}</a>
  </section>;
  const release=result?.release;
  const newer=release&&info&&compareVersions(release.tag_name,info.version)>0;
