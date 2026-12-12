@@ -3,7 +3,7 @@ name: DWD cloud ceiling
 on:
   workflow_dispatch:
   schedule:
-    - cron: '50 1,7,13,19 * * *'
+    - cron: '47 1,4,7,10,13,16,19,22 * * *'
 
 permissions:
   contents: read
